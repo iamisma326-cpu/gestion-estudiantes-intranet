@@ -25,7 +25,6 @@ HTML5 + CSS3 + JavaScript vanilla (sin frameworks). Los datos se simulan con `lo
 Abrir `sistema/index.html` directamente en el navegador, o servir la carpeta:
 
 ```bash
-cd sistema
 python -m http.server 8899
 # → http://localhost:8899
 ```
@@ -45,13 +44,12 @@ python -m http.server 8899
 ## Estructura
 
 ```
-sistema/
-├── index.html
-├── css/            # base (tokens), layout, componentes, print
-└── js/
-    ├── datos/      # esquema, store (localStorage), semillas
-    ├── negocio/    # autenticación, pagos, matrículas, trámites
-    └── ui/         # componentes, documentos imprimibles, router, vistas
+index.html            # punto de entrada
+css/                  # base (tokens), layout, componentes, print
+js/
+├── datos/            # esquema, store (localStorage), semillas
+├── negocio/          # autenticación, pagos, matrículas, trámites
+└── ui/               # componentes, documentos imprimibles, router, vistas
 tests/
 └── pruebas-logicas.js   # 18 pruebas de negocio (node tests/pruebas-logicas.js)
 ```
