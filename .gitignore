@@ -1,0 +1,12 @@
+# Material de referencia (tesis de terceros) — no subir
+*.pdf
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Entornos
+node_modules/
+.venv/

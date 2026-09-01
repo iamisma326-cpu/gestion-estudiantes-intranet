@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instituto Argentina — Sistema de Gestión de Estudiantes</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/componentes.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="vista-login" class="login-wrap oculto">
+  <div class="login-card">
+    <div class="login-logo">IA</div>
+    <h1>Instituto Argentina</h1>
+    <p class="login-sub">Sistema de Gestión de Estudiantes — Matrículas y Trámites</p>
+    <form id="form-login" autocomplete="off">
+      <label for="login-usuario">Usuario</label>
+      <input type="text" id="login-usuario" required placeholder="admin">
+      <label for="login-clave">Contraseña</label>
+      <input type="password" id="login-clave" required placeholder="••••••">
+      <button type="submit" class="btn btn-primario btn-bloque">Iniciar sesión</button>
+    </form>
+    <div id="login-error" class="alerta alerta-error oculto"></div>
+    <div class="login-ayuda">
+      <strong>Cuentas demo:</strong><br>
+      admin / admin123 — Secretaría: secretaria / sec123 — Tesorería: tesoreria / tes123 —<br>
+      Jefe dpto: jefe / jefe123 — Estudiante: estudiante / est123
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP (shell) ============ -->
+<div id="app" class="app oculto">
+  <aside class="sidebar">
+    <div class="sidebar-marca">
+      <span class="marca-inicial">IA</span>
+      <div><strong>Instituto Argentina</strong><small>Gestión de Estudiantes</small></div>
+    </div>
+    <nav id="menu-lateral"><!-- menú por rol (router.js) --></nav>
+    <div class="sidebar-pie">
+      <div id="usuario-info" class="usuario-info"></div>
+      <button id="btn-salir" class="btn btn-fantasma btn-chico">Salir</button>
+    </div>
+  </aside>
+
+  <main class="contenido">
+    <header class="barra-sup">
+      <button id="btn-menu-movil" class="btn btn-fantasma btn-chico oculto">☰</button>
+      <h2 id="titulo-vista">Inicio</h2>
+      <span id="semestre-activo" class="chip"></span>
+    </header>
+    <section id="vista-contenido" class="vista-contenido"><!-- contenido dinámico --></section>
+  </main>
+</div>
+
+<!-- Toasts + modal genérico -->
+<div id="toasts" class="toasts"></div>
+<dialog id="modal-generico"></dialog>
+
+<script src="js/datos/esquema.js"></script>
+<script src="js/datos/store.js"></script>
+<script src="js/datos/semillas.js"></script>
+<script src="js/negocio/autenticacion.js"></script>
+<script src="js/negocio/pagos.js"></script>
+<script src="js/negocio/matriculas.js"></script>
+<script src="js/negocio/tramites.js"></script>
+<script src="js/ui/componentes.js"></script>
+<script src="js/ui/documentos.js"></script>
+<script src="js/ui/vistas/login.js"></script>
+<script src="js/ui/vistas/dashboard.js"></script>
+<script src="js/ui/vistas/catalogos.js"></script>
+<script src="js/ui/vistas/estudiantes.js"></script>
+<script src="js/ui/vistas/matriculas.js"></script>
+<script src="js/ui/vistas/tramites.js"></script>
+<script src="js/ui/vistas/pagos.js"></script>
+<script src="js/ui/vistas/reportes.js"></script>
+<script src="js/ui/vistas/bitacora.js"></script>
+<script src="js/ui/router.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

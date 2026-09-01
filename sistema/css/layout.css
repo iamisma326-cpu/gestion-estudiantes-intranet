@@ -1,0 +1,111 @@
+/* layout.css — shell: sidebar neutral + contenido, login monocromo */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:232px;flex-shrink:0;background:var(--superficie);
+  border-right:1px solid var(--hairline);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+}
+.sidebar-marca{display:flex;gap:.65rem;align-items:center;padding:1rem 1.1rem;border-bottom:1px solid var(--hairline)}
+.marca-inicial{
+  display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+  background:var(--carbon);color:#fff;font-weight:700;font-size:.85rem;
+  border-radius:var(--r-2);flex-shrink:0;letter-spacing:-.02em;
+}
+.sidebar-marca strong{display:block;font-size:.9rem;letter-spacing:-.01em;color:var(--tinta)}
+.sidebar-marca small{display:block;color:var(--gris-suave);font-size:.72rem;font-weight:450}
+.sidebar nav{flex:1;overflow:auto;padding:.6rem}
+.sidebar nav a{
+  display:flex;align-items:center;gap:.1rem;padding:.55rem .6rem;margin:.1rem 0;
+  border-radius:var(--r-1);color:var(--gris);text-decoration:none;
+  font-size:.85rem;font-weight:500;
+  transition-property:background-color,color;transition-duration:var(--t);
+}
+.sidebar nav a:hover{background:var(--celda);color:var(--tinta);text-decoration:none}
+.sidebar nav a.activo{background:var(--celda);color:var(--tinta);font-weight:600}
+.sidebar-pie{padding:.8rem 1.1rem;border-top:1px solid var(--hairline)}
+.usuario-info{font-size:.78rem;color:var(--gris);margin-bottom:.45rem;line-height:1.35}
+.usuario-info strong{color:var(--tinta);font-weight:600;display:block}
+
+.contenido{flex:1;min-width:0;display:flex;flex-direction:column}
+.barra-sup{
+  background:var(--superficie);border-bottom:1px solid var(--hairline);
+  padding:.7rem 1.5rem;display:flex;align-items:center;gap:.9rem;
+  position:sticky;top:0;z-index:20;
+}
+.barra-sup h2{margin:0;font-size:.95rem;letter-spacing:-.01em}
+.vista-contenido{padding:1.5rem;max-width:1200px;width:100%}
+
+/* login — monocromo, tarjeta con sombra anillo */
+.login-wrap{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:1rem;background:var(--lienzo)}
+.login-card{
+  background:var(--superficie);border-radius:var(--r-3);box-shadow:var(--sombra-tarjeta);
+  width:100%;max-width:380px;padding:2.25rem;text-align:center;
+}
+.login-logo{
+  display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;
+  background:var(--carbon);color:#fff;font-weight:700;font-size:1.05rem;
+  border-radius:var(--r-2);letter-spacing:-.02em;
+}
+.login-card h1{font-size:1.2rem;margin-top:1.1rem;letter-spacing:-.02em}
+.login-sub{color:var(--gris);font-size:.83rem;margin:.3rem 0 1.4rem;line-height:1.5}
+.login-card form{text-align:left;display:grid;gap:.25rem}
+.login-ayuda{
+  margin-top:1.3rem;font-size:.72rem;color:var(--gris-suave);
+  border-top:1px solid var(--hairline);padding-top:.9rem;text-align:left;line-height:1.55;
+}
+.login-ayuda strong{color:var(--gris)}
+
+/* ===== responsive ===== */
+
+/* tablet y móvil: sidebar off-canvas + espaciados compactos */
+@media (max-width:800px){
+  .menu-fondo{
+    position:fixed;inset:0;background:rgba(17,17,17,.4);z-index:55;
+    opacity:0;pointer-events:none;transition:opacity 200ms ease-out;
+  }
+  body:has(.sidebar.abierto) .menu-fondo{opacity:1;pointer-events:auto}
+
+  .sidebar{
+    position:fixed;z-index:60;left:-250px;transition:left 200ms ease-out;
+    height:100dvh;box-shadow:none;
+  }
+  .sidebar.abierto{left:0;box-shadow:0 0 40px rgba(17,17,17,.25)}
+  #btn-menu-movil{display:inline-flex!important}
+
+  .vista-contenido{padding:1rem}
+  .barra-sup{padding:.6rem .9rem;gap:.55rem}
+  .barra-sup h2{font-size:.9rem}
+
+  .tarjeta{padding:1rem}
+  .tarjetas-resumen{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem}
+  .resumen-num{font-size:1.3rem}
+  .login-card{padding:1.6rem}
+
+  /* evita el zoom automático de iOS al enfocar inputs */
+  input,select,textarea{font-size:16px}
+
+  /* las tablas mantienen su ancho y se desplazan horizontalmente */
+  .tabla-envuelta{-webkit-overflow-scrolling:touch}
+  .tabla-envuelta table{min-width:640px}
+  th,td{padding:.5rem .55rem}
+
+  .doc-envuelta{padding:1rem .5rem}
+  dialog{max-height:92dvh;overflow:auto;padding:1rem}
+  .toasts{left:14px;right:14px}
+  .toast{max-width:none}
+}
+
+/* móviles angostos: ajustes finos */
+@media (max-width:480px){
+  .barra-sup h2{font-size:.85rem}
+  #semestre-activo{display:none}
+  .vista-contenido{padding:.85rem}
+  .filtros .campo{flex:1 1 130px;min-width:120px}
+  .tarjetas-resumen{grid-template-columns:repeat(2,1fr)}
+  .login-card{padding:1.3rem}
+  .login-ayuda{font-size:.68rem}
+  h1{font-size:1.15rem}
+  h2{font-size:1rem}
+  .fila .lado-derecho{margin-left:0;width:100%}
+  .fila .lado-derecho .btn{flex:1}
+}

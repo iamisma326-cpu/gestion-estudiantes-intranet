@@ -1,0 +1,68 @@
+/* base.css — Design tokens (lenguaje Cal.com: monocromo, sombras con anillo, Inter) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  /* neutros del sistema */
+  --carbon:#242424;          /* texto principal / botón primario */
+  --tinta:#111111;           /* texto más profundo */
+  --gris:#6b6b6b;            /* texto secundario */
+  --gris-suave:#898989;      /* texto terciario, labels */
+  --lienzo:#fafafa;          /* fondo de página */
+  --superficie:#ffffff;      /* tarjetas, paneles */
+  --celda:#f4f4f5;           /* hover de filas, fondos sutiles */
+  --hairline:rgba(34,42,53,.08);   /* anillo/sombra-borde */
+
+  /* estados (única saturación permitida, tonos apagados) */
+  --ok:#15803d;   --ok-f:#f0faf2;   --ok-b:rgba(21,128,61,.25);
+  --mal:#b42318;  --mal-f:#fef3f2;  --mal-b:rgba(180,35,24,.25);
+  --aviso:#92700c;--aviso-f:#fdf9e7;--aviso-b:rgba(146,112,12,.25);
+  --info:#175cd3; --info-f:#f0f5ff; --info-b:rgba(23,92,211,.25);
+  --foco:rgba(59,130,246,.45);
+
+  /* elevación multicapa (anillo + difusa + contacto) */
+  --sombra-tarjeta:
+    rgba(19,19,22,.7) 0px 1px 5px -4px,
+    rgba(34,42,53,.08) 0px 0px 0px 1px,
+    rgba(34,42,53,.05) 0px 4px 8px 0px;
+  --sombra-anillo:rgba(34,42,53,.08) 0px 0px 0px 1px;
+  --sombra-flotante:
+    rgba(19,19,22,.7) 0px 2px 8px -4px,
+    rgba(34,42,53,.12) 0px 0px 0px 1px,
+    rgba(34,42,53,.10) 0px 8px 24px 0px;
+  --sombra-pozo:rgba(0,0,0,.16) 0px 1px 1.9px 0px inset;
+
+  --r-1:6px; --r-2:8px; --r-3:12px; --r-pill:9999px;
+
+  /* transición estándar (nunca `all`) */
+  --t:150ms ease-out;
+}
+
+*{box-sizing:border-box}
+html{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+html,body{margin:0;padding:0}
+body{
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--lienzo); color:var(--carbon);
+  font-size:14px; line-height:1.5;
+  font-feature-settings:'cv05' 1;
+}
+h1,h2,h3{
+  margin:0 0 .5rem; font-weight:600; letter-spacing:-.01em;
+  line-height:1.2; text-wrap:balance; color:var(--tinta);
+}
+h1{font-size:1.375rem}
+h2{font-size:1.125rem}
+h3{font-size:.9375rem; letter-spacing:-.005em}
+p{ text-wrap:pretty }
+a{color:var(--info); text-decoration:none}
+a:hover{text-decoration:underline}
+small,.peq{font-size:.7857rem; line-height:1.4}
+.mudo{color:var(--gris-suave)}
+.oculto{display:none!important}
+.fila{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.esp-mb{margin-bottom:1.25rem}
+.esp-mt{margin-top:1.25rem}
+.lado-derecho{margin-left:auto}
+.centrado-t{text-align:center}
+/* números tabulares en tablas, montos y contadores */
+table,.resumen-num,.chip,.doc-tabla,.doc-fila span{font-variant-numeric:tabular-nums}

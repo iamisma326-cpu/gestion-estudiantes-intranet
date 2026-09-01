@@ -1,0 +1,133 @@
+/* componentes.css — botones, formularios, tablas, chips, tarjetas, modal */
+/* Botón: transición explícita de propiedades, presión táctil, estados limpios */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+  border:none;border-radius:var(--r-2);
+  padding:.44rem .85rem;font-size:.83rem;font-weight:500;font-family:inherit;
+  cursor:pointer;background:var(--celda);color:var(--carbon);
+  text-decoration:none;line-height:1.3;white-space:nowrap;
+  transition-property:background-color,box-shadow,transform,color;
+  transition-duration:var(--t);transition-timing-function:ease-out;
+}
+.btn:hover{background:#ececee;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--foco)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+.btn-primario{background:var(--carbon);color:#fff}
+.btn-primario:hover{background:#000}
+.btn-peligro{background:var(--mal-f);color:var(--mal)}
+.btn-peligro:hover{background:#fde4e1}
+.btn-exito{background:var(--ok-f);color:var(--ok)}
+.btn-exito:hover{background:#dff3e4}
+.btn-fantasma{background:transparent;box-shadow:var(--sombra-anillo)}
+.btn-fantasma:hover{background:var(--celda)}
+.btn-chico{padding:.3rem .6rem;font-size:.76rem;border-radius:var(--r-1)}
+.btn-chico:active{transform:scale(.97)}
+.btn-bloque{width:100%}
+
+/* Inputs: pozo sutil, foco con anillo */
+input,select,textarea{
+  width:100%;padding:.48rem .65rem;border:none;border-radius:var(--r-1);
+  font:inherit;font-size:.85rem;background:var(--superficie);color:var(--carbon);
+  box-shadow:var(--sombra-anillo), var(--sombra-pozo);
+  transition-property:box-shadow;transition-duration:var(--t);
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;
+  box-shadow:0 0 0 3px var(--foco), var(--sombra-anillo);
+}
+input::placeholder{color:var(--gris-suave)}
+input:disabled,select:disabled,textarea:disabled{background:var(--celda);color:var(--gris);cursor:not-allowed}
+label{font-size:.78rem;font-weight:500;display:block;margin-top:.6rem;color:var(--gris)}
+.campo{margin-bottom:.55rem}
+.grilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem 1rem}
+.grilla-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.35rem 1rem}
+
+/* Tabla: sin bordes verticales, hairline horizontal, cabecera discreta */
+table{width:100%;border-collapse:collapse;background:var(--superficie);font-size:.83rem}
+th,td{padding:.55rem .7rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--hairline)}
+th{
+  background:var(--superficie);font-weight:500;font-size:.72rem;
+  text-transform:uppercase;letter-spacing:.04em;color:var(--gris-suave);
+}
+tbody tr{transition-property:background-color;transition-duration:120ms}
+tbody tr:hover{background:var(--celda)}
+tbody tr:last-child td{border-bottom:none}
+.tabla-envuelta{
+  overflow:auto;border-radius:var(--r-2);box-shadow:var(--sombra-tarjeta);
+  margin-bottom:1.1rem;background:var(--superficie);
+}
+td.acciones{white-space:nowrap}
+td.acciones .btn{margin:2px 2px 0 0}
+
+/* Tarjeta: sombra anillo multicapa, sin borde CSS */
+.tarjeta{
+  background:var(--superficie);border-radius:var(--r-3);
+  box-shadow:var(--sombra-tarjeta);padding:1.15rem 1.25rem;margin-bottom:1.1rem;
+}
+.tarjeta h3{margin-top:0;margin-bottom:.8rem}
+.tarjetas-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin-bottom:1.1rem}
+.resumen-num{font-size:1.55rem;font-weight:600;letter-spacing:-.02em;color:var(--tinta)}
+.resumen-et{font-size:.76rem;color:var(--gris-suave);margin-top:.15rem}
+
+/* Chips: pill, tintes apagados */
+.chip{
+  display:inline-block;padding:.13rem .55rem;border-radius:var(--r-pill);
+  font-size:.72rem;font-weight:500;background:var(--celda);color:var(--gris);white-space:nowrap;
+}
+.chip-verde{background:var(--ok-f);color:var(--ok)}
+.chip-rojo{background:var(--mal-f);color:var(--mal)}
+.chip-ambar{background:var(--aviso-f);color:var(--aviso)}
+.chip-azul{background:var(--info-f);color:var(--info)}
+
+/* Alertas: tinte suave + anillo del mismo tono */
+.alerta{padding:.65rem .85rem;border-radius:var(--r-2);margin:.6rem 0;font-size:.83rem;line-height:1.5}
+.alerta-error{background:var(--mal-f);color:var(--mal);box-shadow:var(--sombra-anillo)}
+.alerta-ok{background:var(--ok-f);color:var(--ok);box-shadow:var(--sombra-anillo)}
+.alerta-info{background:var(--info-f);color:#1a4fb8;box-shadow:var(--sombra-anillo)}
+
+.filtros{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem}
+.filtros .campo{margin-bottom:0;min-width:150px}
+
+/* Toasts: oscuridad con anillo, entrada con translateY */
+.toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:.5rem;z-index:200}
+.toast{
+  background:var(--carbon);color:#fff;padding:.6rem .95rem;border-radius:var(--r-2);
+  box-shadow:var(--sombra-flotante);font-size:.83rem;max-width:340px;
+  animation:toast-entrada 200ms ease-out;
+}
+@keyframes toast-entrada{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.toast-ok{background:var(--ok)}
+.toast-error{background:var(--mal)}
+
+/* Modal: superficie con sombra flotante, radio concéntrico */
+dialog{
+  border:none;border-radius:var(--r-3);box-shadow:var(--sombra-flotante);
+  padding:1.25rem;width:min(640px,94vw);background:var(--superficie);color:var(--carbon);
+}
+dialog::backdrop{background:rgba(17,17,17,.4)}
+dialog.grande{width:min(920px,94vw)}
+@media (max-width:640px){
+  dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;padding:1rem}
+  dialog.grande{width:100vw;max-width:100vw}
+  dialog .btn{padding:.55rem 1rem}
+}
+.pasos{counter-reset:paso;margin:0 0 1rem;padding-left:1.5rem;font-size:.85rem;color:var(--gris)}
+.pasos li{margin:.25rem 0;text-wrap:pretty}
+.checklist{list-style:none;padding:0;margin:.4rem 0}
+.checklist label{display:flex;gap:.5rem;align-items:center;font-weight:450;font-size:.83rem;color:var(--carbon)}
+.checklist input[type="checkbox"]{width:auto;box-shadow:none}
+
+/* utilidades responsive */
+.solo-escritorio{display:block}
+@media (max-width:800px){
+  .solo-escritorio{display:none}
+}
+
+/* documento imprimible en móvil: hoja a ancho completo */
+@media (max-width:640px){
+  .doc-envuelta{padding:.75rem}
+  .doc-hoja{padding:1.1rem;border-radius:var(--r-1)}
+  .doc-fila b{min-width:130px}
+}
