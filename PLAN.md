@@ -36,7 +36,7 @@
   - **Administrador**: mantiene catálogos y usuarios.
   - **Secretaría Docente**: matrículas, trámites, nóminas, fichas.
   - **Tesorería**: registro de pagos (simulado), recibos.
-  - **Jefe de Departamento**: nóminas de su carrera, verificación de matriculados.
+  - **Jefe de Departamento Académico**: SOLO LECTURA y filtrado a su carrera asignada — verifica matrículas, trámites y genera nóminas de su especialidad; no puede crear ni modificar (Opción A).
   - **Estudiante**: portal de consulta y solicitud de trámites.
 - Sesión persistente, menú filtrado por rol, bitácora de accesos.
 

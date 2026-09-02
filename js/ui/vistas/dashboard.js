@@ -35,7 +35,7 @@ const VistaDashboard = {
       Administrador: [["catalogos", "Catálogos"], ["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
       "Secretaría": [["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["reportes", "Nóminas"]],
       "Tesorería": [["pagos", "Registrar pagos"]],
-      "Jefe de Departamento": [["matriculas", "Nóminas de mi carrera"]],
+      "Jefe de Departamento Académico": [["matriculas", "Matrículas de mi carrera"], ["tramites", "Trámites de mi carrera"], ["reportes", "Nóminas de mi carrera"]],
       Estudiante: [["matriculas", "Mi matrícula"], ["tramites", "Mis trámites"], ["pagos", "Mis pagos"]]
     }[rol] || [];
 

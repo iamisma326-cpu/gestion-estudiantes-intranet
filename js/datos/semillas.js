@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "1.0.4") return;
+  if (localStorage.getItem("ia_version") === "1.0.5") return;
   Store.vaciarTodo();
 
   /* ===== usuarios ===== */
@@ -10,11 +10,12 @@ function sembrarTodo() {
     ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
     ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
     ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
-    ["U004", "jefe", "jefe123", "Jefe de Departamento", "Ing. Raúl Torres Vega"],
-    ["U005", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani"]
+    ["U004", "jefe", "jefe123", "Jefe de Departamento Académico", "Ing. Raúl Torres Vega", "CEI"],
+    ["U005", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani", ""]
   ];
-  Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
+  Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre, carrera]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
+    carrera: carrera || "",
     estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO()
   })));
 
@@ -125,7 +126,7 @@ function sembrarTodo() {
     accion: "Instalación", detalle: "Datos iniciales cargados (semillas v1.0.4)"
   }]);
 
-  localStorage.setItem("ia_version", "1.0.4");
+  localStorage.setItem("ia_version", "1.0.5");
 }
 
 sembrarTodo();

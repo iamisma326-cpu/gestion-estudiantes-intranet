@@ -4,14 +4,17 @@
 const VistaMatriculas = {
   render(cont, params) {
     if (Sesion.esRol("Estudiante")) return this.renderEstudiante(cont);
+    const soloLectura = Sesion.esJefeLectura();
+    const carreraJefe = Sesion.carreraJefe();
 
     const sem = Pagos.semestreActivo();
     const semCod = sem ? sem.codigo : "";
     const semestres = Store.leer("semestres");
     const semSel = this._semestre || semCod || (semestres[0] || {}).codigo;
 
-    const matriculas = Store.buscar("matriculas", m => m.semestre === semSel)
-      .sort((a, b) => b.codigo.localeCompare(a.codigo));
+    const matriculas = Sesion.filtrarPorCarrera(
+      Store.buscar("matriculas", m => m.semestre === semSel)
+    ).sort((a, b) => b.codigo.localeCompare(a.codigo));
 
     const columnas = [
       { et: "N° matrícula", val: f => UI.esc(f.codigo) },
@@ -25,7 +28,7 @@ const VistaMatriculas = {
       { et: "Fecha", val: f => UI.esc(f.fecha) },
       { et: "Acciones", cls: "acciones", val: f =>
         '<button class="btn btn-chico" data-ficha="' + f.codigo + '">Ficha</button> ' +
-        (f.estado !== "Anulada"
+        (!soloLectura && f.estado !== "Anulada"
           ? '<button class="btn btn-chico" data-editar="' + f.codigo + '">Editar</button> ' +
             (f.estado === "Matriculado" ? '<button class="btn btn-chico" data-reservar="' + f.codigo + '">Reservar</button>' : "") +
             (f.estado !== "Reservada" ? '<button class="btn btn-chico" data-activar="' + f.codigo + '">Activar</button>' : "") +
@@ -35,7 +38,12 @@ const VistaMatriculas = {
 
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Matrículas</h3>' +
-      '<span class="lado-derecho"><button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button></span></div>' +
+      '<span class="lado-derecho">' +
+      (soloLectura
+        ? '<span class="chip chip-azul">Vista de ' + UI.esc(UI.ref("carreras", carreraJefe) || "su carrera") + '</span>'
+        : '<button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button>') +
+      "</span></div>" +
+      (soloLectura ? '<div class="alerta alerta-info">Modo de verificación: puedes consultar las matrículas de tu carrera y generar reportes, pero no modificarlas.</div>' : "") +
       '<div class="filtros">' +
       '<div class="campo"><label>Semestre</label><select id="f-sem">' +
       semestres.map(s => '<option value="' + s.codigo + '"' + (s.codigo === semSel ? " selected" : "") + ">" + UI.esc(s.nombre) + (s.activo ? " (activo)" : "") + "</option>").join("") +
@@ -45,7 +53,8 @@ const VistaMatriculas = {
       "</div>";
 
     document.getElementById("f-sem").onchange = e => { this._semestre = e.target.value; Router.refrescar(); };
-    document.getElementById("btn-nueva-mat").onclick = () => this.formularioNueva();
+    const btnNueva = document.getElementById("btn-nueva-mat");
+    if (btnNueva) btnNueva.onclick = () => this.formularioNueva();
     cont.querySelectorAll("[data-ficha]").forEach(b => b.onclick = () => Documentos.fichaMatricula(b.dataset.ficha));
     cont.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => this.formularioEditar(Store.obtener("matriculas", b.dataset.editar)));
     cont.querySelectorAll("[data-reservar]").forEach(b => b.onclick = () => {

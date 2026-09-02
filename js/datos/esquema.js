@@ -10,6 +10,7 @@ const ESQUEMA = {
       { n: "claveHash", req: true, et: "Clave" },
       { n: "rol", req: true, et: "Rol" },
       { n: "nombre", req: true, et: "Nombre" },
+      { n: "carrera", ref: "carreras", et: "Carrera asignada (solo Jefe de Departamento Académico)" },
       { n: "estado", req: true, et: "Estado" }
     ]
   },
@@ -165,7 +166,7 @@ const ESQUEMA = {
 };
 
 /* ===== constantes de negocio ===== */
-const ROLES = ["Administrador", "Secretaría", "Tesorería", "Jefe de Departamento", "Estudiante"];
+const ROLES = ["Administrador", "Secretaría", "Tesorería", "Jefe de Departamento Académico", "Estudiante"];
 
 const REQUISITOS_TRAMITE = {
   "Carné de Medio Pasaje": ["Copia de DNI", "Foto tamaño carnet", "Ficha de matrícula vigente"],

@@ -34,7 +34,7 @@ const VistaCatalogos = {
     columnas.push({
       et: "Acciones", cls: "acciones", val: f =>
         '<button class="btn btn-chico" data-editar="' + UI.esc(f[def.id]) + '">Editar</button> ' +
-        '<button class="btn btn-chico btn-peligro" data-eliminar="' + UI.esc(f[def.id]) + '">Eliminar</button>'
+        (!Sesion.puedeGestionarTramites() ? "" : '<button class="btn btn-chico btn-peligro" data-eliminar="' + UI.esc(f[def.id]) + '">Eliminar</button>')
     });
 
     cont.innerHTML =

@@ -59,6 +59,8 @@ const Matriculas = {
   },
 
   registrar(datos) {
+    if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
+      return { ok: false, errores: ["Su rol no permite registrar matrículas (solo Administrador y Secretaría)"] };
     const pre = this.validarPrecondiciones(datos.estudiante, datos.semestre);
     if (!pre.ok) return pre;
 
@@ -81,6 +83,8 @@ const Matriculas = {
   },
 
   actualizar(codigo, cambios) {
+    if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
+      return { ok: false, errores: ["Su rol no permite modificar matrículas (solo Administrador y Secretaría)"] };
     const m = Store.obtener("matriculas", codigo);
     if (!m) return { ok: false, errores: ["Matrícula no encontrada"] };
 

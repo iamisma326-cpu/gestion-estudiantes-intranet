@@ -3,7 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const base = path.join(__dirname, "..", "sistema", "js");
+const base = path.join(__dirname, "..", "js");
 
 const archivos = [
   "datos/esquema.js", "datos/store.js", "datos/semillas.js",
@@ -71,6 +71,43 @@ prueba("Roles filtran menú", () => {
   Sesion.entrar("tesoreria", "tes123");
   afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"));
   afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"));
+});
+
+console.log("== JEFE DE DEPARTAMENTO ACADÉMICO (solo lectura, su carrera) ==");
+prueba("El jefe ve su carrera en el menú y sesión", () => {
+  afirmar(Sesion.entrar("jefe", "jefe123").ok);
+  afirmar(Sesion.usuario.rol === "Jefe de Departamento Académico");
+  afirmar(Sesion.carreraJefe() === "CEI", "carrera asignada = CEI");
+  afirmar(Sesion.esJefeLectura());
+  afirmar(!Sesion.menuPorRol().some(m => m.id === "estudiantes"), "no ve Estudiantes");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "reportes"), "ve Reportes");
+});
+prueba("El jefe NO puede registrar/editar matrículas ni gestionar trámites", () => {
+  const pagado = Pagos.tienePagoMatricula("E0005", "2026-I");
+  if (!pagado) Pagos.registrar({ estudiante: "E0005", concepto: "CP01", monto: 80, fecha: hoyISO(), tipo: "Matrícula" });
+  const r1 = Matriculas.registrar({
+    semestre: "2026-I", estudiante: "E0005", carrera: "CEI", ciclo: "C1", turno: "M",
+    tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
+  });
+  afirmar(!r1.ok && /rol no permite/.test(r1.errores[0]), "registro bloqueado: " + (r1.errores || []).join(";"));
+  const m = Matriculas.vigente("E0001", "2026-I");
+  const r2 = Matriculas.actualizar(m.codigo, { estado: "Reservada" });
+  afirmar(!r2.ok && /rol no permite/.test(r2.errores[0]), "edición bloqueada");
+  const t = Tramites.registrar({ tipo: "Constancia de Estudios", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  const r3 = Tramites.actualizarEstado(t.registro.codigo, "Aprobado");
+  afirmar(!r3.ok && /rol no permite/.test(r3.errores[0]), "gestión de trámites bloqueada");
+});
+prueba("El jefe solo ve matrículas de su carrera (filtro)", () => {
+  const todas = Store.buscar("matriculas", m => m.semestre === "2026-I");
+  const filtradas = Sesion.filtrarPorCarrera(todas);
+  afirmar(filtradas.length > 0, "tiene matrículas de CEI");
+  afirmar(filtradas.every(m => m.carrera === "CEI"), "todas son de su carrera");
+  /* y un trámite de un estudiante CON se ve, uno de CON no */
+  const verTramites = Sesion.filtrarPorCarreraTramite(Store.leer("tramites"));
+  afirmar(verTramites.every(t => {
+    const m = Store.buscar("matriculas", x => x.estudiante === t.estudiante)[0];
+    return m && m.carrera === "CEI";
+  }), "trámites solo de CEI");
 });
 
 console.log("== PAGOS Y MATRÍCULAS ==");

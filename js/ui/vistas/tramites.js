@@ -9,9 +9,11 @@ const VistaTramites = {
 
   /* ===== MESA DE PARTES (personal) ===== */
   renderMesaPartes(cont) {
+    const puedeGestionar = Sesion.puedeGestionarTramites();
     const filtroEstado = this._fEstado || "";
     const filtroTipo = this._fTipo || "";
     let lista = Store.leer("tramites").sort((a, b) => (b.fechaSolicitud || "").localeCompare(a.fechaSolicitud || ""));
+    lista = Sesion.filtrarPorCarreraTramite(lista);
     if (filtroEstado) lista = lista.filter(t => t.estado === filtroEstado);
     if (filtroTipo) lista = lista.filter(t => t.tipo === filtroTipo);
 
@@ -30,7 +32,9 @@ const VistaTramites = {
 
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Mesa de Trámites</h3>' +
-      '<span class="lado-derecho"><button class="btn btn-primario" id="btn-nuevo-tram">+ Nuevo trámite</button></span></div>' +
+      '<span class="lado-derecho">' +
+      (puedeGestionar ? '<button class="btn btn-primario" id="btn-nuevo-tram">+ Nuevo trámite</button>' : "") +
+      "</span></div>" +
       (pendientes ? '<div class="alerta alerta-info">' + pendientes + " trámite(s) pendiente(s) de revisión</div>" : "") +
       '<div class="filtros">' +
       '<div class="campo"><label>Estado</label><select id="f-estado"><option value="">Todos</option>' +
@@ -43,7 +47,8 @@ const VistaTramites = {
 
     document.getElementById("f-estado").onchange = e => { this._fEstado = e.target.value; Router.refrescar(); };
     document.getElementById("f-tipo").onchange = e => { this._fTipo = e.target.value; Router.refrescar(); };
-    document.getElementById("btn-nuevo-tram").onclick = () => this.formularioNuevo(null);
+    const btnTram = document.getElementById("btn-nuevo-tram");
+    if (btnTram) btnTram.onclick = () => this.formularioNuevo(null);
 
     cont.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => this.ver(Store.obtener("tramites", b.dataset.ver)));
     cont.querySelectorAll("[data-carne]").forEach(b => b.onclick = () => Documentos.carne(b.dataset.carne));
@@ -70,6 +75,15 @@ const VistaTramites = {
   },
 
   acciones(t) {
+    if (!Sesion.puedeGestionarTramites()) {
+      /* Jefe de Departamento Académico: solo ver y ver carné emitido */
+      let soloVer = '<button class="btn btn-chico" data-ver="' + t.codigo + '">Ver</button> ';
+      if (t.tipo === "Carné de Medio Pasaje") {
+        const car = Store.buscar("carnes", c => c.tramite === t.codigo)[0];
+        if (car) soloVer += '<button class="btn btn-chico" data-carne="' + car.codigo + '">Carné</button>';
+      }
+      return soloVer;
+    }
     let html = '<button class="btn btn-chico" data-ver="' + t.codigo + '">Ver</button> ';
     if (t.estado === "Pendiente") html += '<button class="btn btn-chico" data-avanzar="' + t.codigo + '">Revisar</button> ';
     if (["Pendiente", "En proceso"].includes(t.estado))

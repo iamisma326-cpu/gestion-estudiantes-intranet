@@ -36,7 +36,7 @@ python -m http.server 8899
 | admin | admin123 | Administrador |
 | secretaria | sec123 | Secretaría |
 | tesoreria | tes123 | Tesorería |
-| jefe | jefe123 | Jefe de Departamento |
+| jefe | jefe123 | Jefe de Departamento Académico (solo lectura, su carrera) |
 | estudiante | est123 | Estudiante |
 
 > Flujo de prueba: pagar matrícula como Tesorería → matricular como Secretaría → solicitar carné de medio pasaje como Estudiante → aprobar como Secretaría → ver el carné emitido.
