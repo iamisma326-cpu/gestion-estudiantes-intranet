@@ -58,7 +58,7 @@ const UI = {
 
   chipEstado(estado) {
     const mapa = {
-      "Matriculado": "chip-verde", "Reservada": "chip-ambar", "Anulada": "chip-rojo",
+      "Matriculado": "chip-verde", "En trámite": "chip-ambar", "Reservada": "chip-ambar", "Anulada": "chip-rojo",
       "Activo": "chip-verde", "Inactivo": "chip-rojo",
       "Emitido": "chip-azul", "Entregado": "chip-verde",
       "Editable": "chip-ambar", "Registrado": "chip-verde", "Aplazado registrado": "chip-azul"

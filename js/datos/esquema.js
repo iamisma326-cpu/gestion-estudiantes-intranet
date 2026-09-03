@@ -7,9 +7,6 @@ const ROLES = ["Administrador", "Estudiante", "Tesorería", "Secretaría"];
 /* etapas del flujo documental de matrícula (borrador V2: carga → doble validación → conformidad) */
 const ETAPAS_MATRICULA = ["Documentos pendientes", "En validación", "Matriculado"];
 
-/* estados de validación de voucher (Tesorería) y foto (Secretaría) */
-const ESTADOS_VALIDACION = ["Pendiente", "Aprobado", "Rechazado"];
-
 const ESQUEMA = {
   usuarios: {
     id: "codigo",

@@ -49,19 +49,28 @@ const VistaEstudiantes = {
   formulario(registro) {
     const esNuevo = !registro;
     const def = ESQUEMA.estudiantes;
-    const dlg = UI.abrirModal(UI.formulario("estudiantes", registro || {}), {
-      titulo: (esNuevo ? "Nuevo" : "Editar") + " estudiante", grande: true,
-      acciones: [
-        ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-        ["Guardar", "btn-primario", () => {
-          const datos = UI.leerFormulario(dlg);
-          const res = esNuevo ? Store.insertar("estudiantes", datos) : Store.actualizar("estudiantes", registro[def.id], datos);
-          if (UI.errores(res)) {
-            Sesion.registrarAccion(esNuevo ? "Crear estudiante" : "Editar estudiante", res.registro.codigo + " — " + res.registro.apellidos);
-            UI.cerrarModal(); UI.toast("Estudiante guardado", "ok"); Router.refrescar();
-          } else dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");
-        }]
-      ]
-    });
+    const dlg = UI.abrirModal(
+      /* foto y estado de foto se gestionan en el portal del estudiante (Cero Filas),
+         no en el formulario de Secretaría */
+      UI.formulario("estudiantes", registro || {}, { ocultar: ["foto", "fotoEstado", "motivoRechazoFoto", "reintentosFoto", "fechaAprobacionFoto"] }),
+      {
+        titulo: (esNuevo ? "Nuevo" : "Editar") + " estudiante", grande: true,
+        acciones: [
+          ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
+          ["Guardar", "btn-primario", () => {
+            const datos = UI.leerFormulario(dlg);
+            if (esNuevo) {
+              /* estado documental inicial del nuevo estudiante */
+              datos.fotoEstado = "Sin foto";
+              datos.reintentosFoto = 0;
+            }
+            const res = esNuevo ? Store.insertar("estudiantes", datos) : Store.actualizar("estudiantes", registro[def.id], datos);
+            if (UI.errores(res)) {
+              Sesion.registrarAccion(esNuevo ? "Crear estudiante" : "Editar estudiante", res.registro.codigo + " — " + res.registro.apellidos);
+              UI.cerrarModal(); UI.toast("Estudiante guardado", "ok"); Router.refrescar();
+            } else dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");
+          }]
+        ]
+      });
   }
 };

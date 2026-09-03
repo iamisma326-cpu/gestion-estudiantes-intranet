@@ -5,6 +5,7 @@ const VistaMatriculas = {
   render(cont, params) {
     if (Sesion.esRol("Estudiante")) return this.renderEstudiante(cont);
 
+    const puedeEditar = Sesion.puedeEditarMatriculas(); /* solo Admin/Secretaría editan */
     const sem = Pagos.semestreActivo();
     const semCod = sem ? sem.codigo : "";
     const semestres = Store.leer("semestres");
@@ -22,10 +23,14 @@ const VistaMatriculas = {
       { et: "Tipo", val: f => UI.esc(f.tipo) },
       { et: "Condición", val: f => UI.esc(f.condicion) },
       { et: "Estado", val: f => UI.chipEstado(f.estado) },
+      { et: "Etapa", val: f => UI.esc(f.etapa || "—") },
       { et: "Fecha", val: f => UI.esc(f.fecha) },
       { et: "Acciones", cls: "acciones", val: f =>
         '<button class="btn btn-chico" data-ficha="' + f.codigo + '">Ficha</button> ' +
-        (f.estado !== "Anulada"
+        (f.estado === "En trámite" && f.voucherOk && f.fotoOk && Sesion.puedeGestionarTramites()
+          ? '<button class="btn btn-chico btn-exito" data-conformidad="' + f.codigo + '">Dar conformidad</button> '
+          : "") +
+        (puedeEditar && f.estado !== "Anulada"
           ? '<button class="btn btn-chico" data-editar="' + f.codigo + '">Editar</button> ' +
             (f.estado === "Matriculado" ? '<button class="btn btn-chico" data-reservar="' + f.codigo + '">Reservar</button>' : "") +
             (f.estado !== "Reservada" ? '<button class="btn btn-chico" data-activar="' + f.codigo + '">Activar</button>' : "") +
@@ -35,7 +40,9 @@ const VistaMatriculas = {
 
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Matrículas</h3>' +
-      '<span class="lado-derecho"><button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button></span></div>' +
+      '<span class="lado-derecho">' +
+      (puedeEditar ? '<button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button>' : "") +
+      "</span></div>" +
       '<div class="filtros">' +
       '<div class="campo"><label>Semestre</label><select id="f-sem">' +
       semestres.map(s => '<option value="' + s.codigo + '"' + (s.codigo === semSel ? " selected" : "") + ">" + UI.esc(s.nombre) + (s.activo ? " (activo)" : "") + "</option>").join("") +
@@ -61,6 +68,13 @@ const VistaMatriculas = {
       UI.confirmar("Anular matrícula", "¿Confirma anular la matrícula <strong>" + UI.esc(b.dataset.anular) + "</strong>? Se liberará la vacante del turno. Acción irreversible.", () => {
         const res = Matriculas.anular(b.dataset.anular);
         if (res.ok) { UI.toast("Matrícula anulada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
+      });
+    });
+    cont.querySelectorAll("[data-conformidad]").forEach(b => b.onclick = () => {
+      UI.confirmar("Conformidad final", "Voucher y foto aprobados. ¿Confirmar la matrícula <strong>" + UI.esc(b.dataset.conformidad) + "</strong>? Pasará a estado Matriculado (Paso 4).", () => {
+        const res = Matriculas.darConformidad(b.dataset.conformidad);
+        if (res.ok) { UI.toast("Matrícula confirmada: " + b.dataset.conformidad, "ok"); Router.refrescar(); }
+        else UI.toast(res.errores.join("; "), "error");
       });
     });
   },

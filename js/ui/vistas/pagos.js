@@ -46,7 +46,10 @@ const VistaPagos = {
   formulario() {
     const sem = Pagos.semestreActivo();
     const dlg = UI.abrirModal(
-      UI.formulario("pagos", { fecha: hoyISO(), semestre: sem ? sem.codigo : "" }, { ocultar: ["semestre"], soloLectura: ["fecha"] }),
+      /* ocultar los campos del flujo Cero Filas (voucher), que se gestionan
+         desde el portal del estudiante y las bandejas de validación */
+      UI.formulario("pagos", { fecha: hoyISO(), semestre: sem ? sem.codigo : "" },
+        { ocultar: ["semestre", "voucher", "voucherEstado", "motivoRechazo", "fechaValidacion", "validadoPor", "intentos"], soloLectura: ["fecha"] }),
       {
         titulo: "Registrar pago" + (sem ? " — " + sem.nombre : ""), grande: true,
         acciones: [
@@ -54,6 +57,11 @@ const VistaPagos = {
           ["Registrar e imprimir recibo", "btn-primario", () => {
             const datos = UI.leerFormulario(dlg);
             datos.semestre = sem ? sem.codigo : "";
+            /* un pago registrado directamente por Secretaría/Administrador
+               queda como Aprobado (ya cobrado en ventanilla) */
+            datos.voucherEstado = "Aprobado";
+            datos.validadoPor = Sesion.usuario ? Sesion.usuario.usuario : "secretaria";
+            datos.fechaValidacion = hoyISO();
             const res = Pagos.registrar(datos);
             if (UI.errores(res)) {
               UI.cerrarModal();
