@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.1.0") return;
+  if (localStorage.getItem("ia_version") === "2.2.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (4 roles) =====
@@ -11,7 +11,7 @@ function sembrarTodo() {
     ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
     ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
     ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
-    ["U004", "74296138", "74296138", "Estudiante", "Jhon Pérez Mamani"]
+    ["U004", "74296138", "74296138", "Estudiante", "Carlos Ismael Espinoza"]
   ];
   Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
@@ -67,7 +67,7 @@ function sembrarTodo() {
 
   /* ===== estudiantes demo ===== */
   const demo = [
-    ["Quispe Mamani", "Jhon", "74296138", "M", "1998-03-15", "Av. Los Próceres 1250", "San Juan de Lurigancho"],
+    ["Espinoza", "Carlos Ismael", "74296138", "M", "1998-03-15", "Av. Los Próceres 1250", "San Juan de Lurigancho"],
     ["Flores Soto", "María", "71893456", "F", "1999-07-22", "Jr. Lima 455", "Cercado de Lima"],
     ["Rojas Vega", "Carlos", "70456123", "M", "2000-11-02", "Av. Brasil 2100", "Magdalena del Mar"],
     ["Huamán Ccahuana", "Rosa", "73451209", "F", "1997-01-30", "Calle Las Begonias 320", "Jesús María"],
@@ -89,7 +89,7 @@ function sembrarTodo() {
               "." + apellidos.split(" ")[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "") +
               "@gmail.com",
       estadoCivil: "Soltero(a)", ocupacion: i % 3 === 0 ? "Estudiante" : "Trabaja",
-      foto: "", fotoEstado: "Sin foto", motivoRechazoFoto: "", reintentosFoto: 0, fechaAprobacionFoto: "",
+      foto: "", fotoEstado: i === 3 ? "Pendiente" : "Sin foto", motivoRechazoFoto: "", reintentosFoto: 0, fechaAprobacionFoto: "",
       creado: ahoraISO(), actualizado: ahoraISO()
     };
   });
@@ -122,16 +122,76 @@ function sembrarTodo() {
     creado: ahoraISO(), actualizado: ahoraISO()
   })));
 
-  /* notificaciones: vacía al inicio */
-  Store.escribir("notificaciones", []);
+  /* trámites demo (mesa de partes): carné listo, constancias, cambio de turno */
+  Store.escribir("tramites", [
+    {
+      codigo: "T0001", tipo: "Carné de Medio Pasaje", estudiante: "E0001", semestre: "2026-I",
+      fechaSolicitud: "2026-03-20", estado: "Listo para recojo", requisitos: [], datos: { tipoEmision: "Nueva" },
+      resolucion: "Carné emitido. Recojar en Secretaría con DNI.", fechaResolucion: "2026-03-22",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    },
+    {
+      codigo: "T0002", tipo: "Constancia de Matrícula", estudiante: "E0002", semestre: "2026-I",
+      fechaSolicitud: "2026-03-25", estado: "Aprobado", requisitos: [], datos: { detalle: "Para trámite de transporte" },
+      resolucion: "Constancia generada.", fechaResolucion: "2026-03-26",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    },
+    {
+      codigo: "T0003", tipo: "Cambio de Turno", estudiante: "E0003", semestre: "2026-I",
+      fechaSolicitud: "2026-04-02", estado: "Pendiente", requisitos: [], datos: { turnoActual: "N", turnoDeseado: "M", carrera: "CEI", ciclo: "C1" },
+      resolucion: "", fechaResolucion: "",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    },
+    {
+      codigo: "T0004", tipo: "Duplicado de Carné", estudiante: "E0004", semestre: "2026-I",
+      fechaSolicitud: "2026-04-05", estado: "En proceso", requisitos: [], datos: { detalle: "Carné extraviado" },
+      resolucion: "", fechaResolucion: "",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    },
+    {
+      codigo: "T0005", tipo: "Carné de Medio Pasaje", estudiante: "E0005", semestre: "2026-I",
+      fechaSolicitud: "2026-04-08", estado: "Rechazado", requisitos: [], datos: { tipoEmision: "Nueva" },
+      resolucion: "Sin matrícula vigente al momento de la solicitud.", fechaResolucion: "2026-04-09",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    }
+  ]);
+
+  /* carné demo asociado a T0001 (emitido y entregable) */
+  Store.escribir("carnes", [
+    {
+      codigo: "CMP-2026I-001", tramite: "T0001", estudiante: "E0001", semestre: "2026-I",
+      tipoEmision: "Nueva", fechaEmision: "2026-03-22", vigenciaHasta: "2026-08-28", estado: "Emitido",
+      creado: ahoraISO(), actualizado: ahoraISO()
+    }
+  ]);
+
+  /* pagos demo adicionales: mensualidades y trámites de otros estudiantes */
+  const pagosExtra = [
+    ["R0004", "E0002", "CP02", 50, "2026-04-10", "Mensual"],
+    ["R0005", "E0003", "CP03", 15, "2026-04-12", "Trámite"],
+    ["R0006", "E0004", "CP02", 50, "2026-04-14", "Mensual"]
+  ].map(([codigo, estudiante, concepto, monto, fecha, tipo]) => ({
+    codigo, estudiante, concepto, monto, fecha, semestre: "2026-I", tipo,
+    voucher: "", voucherEstado: "Aprobado", motivoRechazo: "",
+    fechaValidacion: fecha, validadoPor: "tesoreria", intentos: 0,
+    creado: ahoraISO(), actualizado: ahoraISO()
+  }));
+  const pagosActuales = Store.leer("pagos");
+  Store.escribir("pagos", pagosActuales.concat(pagosExtra));
+
+  /* notificaciones demo (bandeja del estudiante demo) */
+  Store.escribir("notificaciones", [
+    { id: 1, destinatario: "E0001", tipo: "Bienvenida", mensaje: "Bienvenido(a) al Portal de Matrícula Integrada. Su matrícula 2026-I está confirmada.", leida: false, emailSimulado: true, fecha: ahoraISO() },
+    { id: 2, destinatario: "E0001", tipo: "Carné listo", mensaje: "Su Carné de Medio Pasaje está listo para recojo en Secretaría.", leida: false, emailSimulado: true, fecha: ahoraISO() }
+  ]);
 
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.0.0)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.2.0)"
   }]);
 
-  localStorage.setItem("ia_version", "2.1.0");
+  localStorage.setItem("ia_version", "2.2.0");
 }
 
 sembrarTodo();

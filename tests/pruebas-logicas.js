@@ -218,8 +218,9 @@ prueba("Tesorería valida voucher (Paso 3) → Aprobado", () => {
 });
 prueba("Secretaría valida foto (Paso 3) → Aprobada", () => {
   Sesion.entrar("secretaria", "sec123");
-  const foto = EstudiantesNegocio.fotosPendientes()[0];
-  afirmar(!!foto, "hay foto pendiente: " + (foto ? foto.codigo : "ninguno"));
+  /* solo la foto del trámite de prueba (E0005), no las fotos de la data demo */
+  const foto = EstudiantesNegocio.fotosPendientes().find(x => x.codigo === "E0005");
+  afirmar(!!foto, "hay foto pendiente de E0005");
   const r = EstudiantesNegocio.aprobarFoto(foto.codigo);
   afirmar(r.ok, "foto aprobada: " + (r.errores || []).join(";"));
   afirmar(r.registro.fotoEstado === "Aprobada", "estado Aprobada");
@@ -283,7 +284,7 @@ prueba("Carné de medio pasaje exige matrícula vigente", () => {
   afirmar(!res.ok && /matr(í|i)cula vigente/i.test(res.errores[0]), "rechaza sin matrícula");
 });
 prueba("Flujo completo de carné: solicitud → aprobación → emisión", () => {
-  const res = Tramites.registrar({ tipo: "Carné de Medio Pasaje", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  const res = Tramites.registrar({ tipo: "Carné de Medio Pasaje", estudiante: "E0002", fechaSolicitud: hoyISO() });
   afirmar(res.ok, "solicitud: " + (res.errores || []).join(";"));
   afirmar(res.registro.estado === "Pendiente");
   const emitir = Tramites.actualizarEstado(res.registro.codigo, "Aprobado");
