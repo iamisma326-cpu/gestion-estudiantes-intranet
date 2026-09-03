@@ -61,6 +61,12 @@ const VistaLogin = {
     const clave = document.getElementById("login-clave").value;
     const res = Sesion.entrar(usuario, clave);
     if (!res.ok) { this._error(res.error); return; }
+    if (res.primerAcceso) {
+      /* ingresante entró por login normal con su clave temporal → forzar cambio */
+      document.getElementById("primer-acceso-nombre").textContent = res.nombre || "";
+      this.cambiarModo("primerAcceso");
+      return;
+    }
     document.getElementById("login-error").classList.add("oculto");
     Sesion.guardar();
     App.entrarApp();

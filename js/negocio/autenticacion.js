@@ -12,6 +12,12 @@ const Sesion = {
     );
     if (!u) return { ok: false, error: "Usuario o contraseña incorrectos" };
     if (u.estado !== "Activo") return { ok: false, error: "Usuario inactivo" };
+    /* un ingresante que aún no completó su primer acceso NO puede entrar por el
+       login normal: se le redirige a la pantalla de cambio de clave + correo */
+    if (u.forzarCambioClave) {
+      this.pendientePrimerAcceso = u;
+      return { ok: true, primerAcceso: true, nombre: u.nombre };
+    }
     this.usuario = { codigo: u.codigo, usuario: u.usuario, rol: u.rol, nombre: u.nombre };
     this.registrarAccion("Iniciar sesión", "Rol: " + u.rol);
     return { ok: true };

@@ -101,6 +101,16 @@ prueba("DNI inválido rechazado", () => {
   afirmar(!Sesion.entrarDNI("1234").ok, "formato corto");
   afirmar(!Sesion.entrarDNI("00000000").ok, "DNI no registrado");
 });
+prueba("Login normal con clave temporal NO entra: fuerza primer acceso", () => {
+  Sesion.salir(); /* asegurar sesión limpia */
+  /* U006 (79900002) aún no completó su primer acceso */
+  const r = Sesion.entrar("79900002", "12345678");
+  afirmar(r.ok && r.primerAcceso === true, "devuelve primerAcceso=true");
+  afirmar(!Sesion.usuario, "no inicia sesión todavía");
+  const r2 = Sesion.completarPrimerAcceso("miclave2026", "ana@correo.com");
+  afirmar(r2.ok, "primer acceso completado: " + (r2.errores || []).join(";"));
+  afirmar(Sesion.entrar("79900002", "miclave2026").ok, "ahora sí entra con la nueva clave");
+});
 
 console.log("== PERMISOS: SOLO ADMIN/SECRETARÍA EDITA ==");
 prueba("Tesorería y Estudiante NO pueden registrar/editar matrículas", () => {
