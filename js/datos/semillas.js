@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.0.0") return;
+  if (localStorage.getItem("ia_version") === "2.1.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (4 roles) =====
@@ -131,7 +131,7 @@ function sembrarTodo() {
     accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.0.0)"
   }]);
 
-  localStorage.setItem("ia_version", "2.0.0");
+  localStorage.setItem("ia_version", "2.1.0");
 }
 
 sembrarTodo();

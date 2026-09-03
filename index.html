@@ -18,8 +18,16 @@
     <h1>Instituto Argentina</h1>
     <p class="login-sub">Portal de Matrícula Integrada — Cero Filas</p>
 
-    <!-- Login único: todos los usuarios entran con usuario y contraseña -->
+    <!-- Login único: seleccionar rol + usuario y contraseña -->
     <form id="form-login" autocomplete="off">
+      <label for="login-rol">Rol</label>
+      <select id="login-rol">
+        <option value="">— Seleccione su rol —</option>
+        <option value="Administrador">Administrador</option>
+        <option value="Secretaría">Secretaría</option>
+        <option value="Tesorería">Tesorería</option>
+        <option value="Estudiante">Estudiante</option>
+      </select>
       <label for="login-usuario">Usuario</label>
       <input type="text" id="login-usuario" required placeholder="usuario">
       <label for="login-clave">Contraseña</label>
