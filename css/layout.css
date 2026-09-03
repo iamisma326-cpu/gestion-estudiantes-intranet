@@ -49,11 +49,69 @@
 .login-card h1{font-size:1.2rem;margin-top:1.1rem;letter-spacing:-.02em}
 .login-sub{color:var(--gris);font-size:.83rem;margin:.3rem 0 1.4rem;line-height:1.5}
 .login-card form{text-align:left;display:grid;gap:.25rem}
+.login-rol-elegido{
+  margin:0 0 .4rem;font-size:.8rem;color:var(--gris);text-align:left;
+  background:var(--celda);border-radius:var(--r-2);padding:.5rem .7rem;
+  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
+}
+.login-rol-elegido a{font-size:.75rem;color:var(--info)}
 .login-ayuda{
   margin-top:1.3rem;font-size:.72rem;color:var(--gris-suave);
   border-top:1px solid var(--hairline);padding-top:.9rem;text-align:left;line-height:1.55;
 }
 .login-ayuda strong{color:var(--gris)}
+
+/* ===== selección de roles (pantalla previa al login) ===== */
+.roles-wrap{
+  min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;
+  padding:1.5rem;background:var(--lienzo);
+}
+.roles-inner{width:100%;max-width:880px}
+.roles-marca{display:flex;align-items:center;gap:.9rem;margin-bottom:2.2rem}
+.roles-marca .login-logo{width:52px;height:52px;font-size:1.15rem}
+.roles-marca-txt h1{font-size:1.25rem;letter-spacing:-.02em;margin:0}
+.roles-marca-txt p{margin:.15rem 0 0;color:var(--gris);font-size:.82rem;line-height:1.5}
+.roles-titulo{font-size:1.45rem;letter-spacing:-.02em;margin:0 0 .3rem;text-align:center}
+.roles-sub{color:var(--gris);font-size:.88rem;text-align:center;margin:0 0 1.8rem}
+.roles-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;
+}
+.rol-card{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;
+  background:var(--superficie);border:1px solid var(--hairline);border-radius:var(--r-3);
+  box-shadow:var(--sombra-tarjeta);padding:1.35rem 1.2rem 1.2rem;cursor:pointer;
+  font:inherit;color:inherit;text-align:left;
+  transition:transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+.rol-card:hover,.rol-card:focus-visible{
+  transform:translateY(-3px);
+  box-shadow:
+    rgba(19,19,22,.7) 0px 1px 5px -4px,
+    rgba(34,42,53,.14) 0px 0px 0 1px,
+    rgba(34,42,53,.10) 0px 10px 20px -6px;
+  outline:none;
+}
+.rol-card:focus-visible{box-shadow:var(--foco) 0 0 0 3px, var(--sombra-tarjeta)}
+.rol-icono{
+  display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;
+  background:var(--carbon);color:#fff;border-radius:var(--r-2);
+}
+.rol-icono svg{width:22px;height:22px}
+.rol-nombre{font-weight:600;font-size:.95rem;letter-spacing:-.01em}
+.rol-desc{font-size:.78rem;color:var(--gris);line-height:1.45}
+.rol-flecha{
+  position:absolute;top:1.1rem;right:1rem;color:var(--gris-suave);
+  font-size:1rem;transition:transform 160ms ease-out, color 160ms ease-out;
+}
+.rol-card:hover .rol-flecha{transform:translateX(3px);color:var(--carbon)}
+.roles-pie{margin-top:2.2rem;text-align:center;color:var(--gris-suave);font-size:.72rem}
+
+@media (max-width:800px){
+  .roles-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem}
+  .rol-card{padding:1.1rem 1rem 1rem}
+  .roles-marca{margin-bottom:1.6rem}
+  .roles-titulo{font-size:1.25rem}
+}
 
 /* ===== responsive ===== */
 

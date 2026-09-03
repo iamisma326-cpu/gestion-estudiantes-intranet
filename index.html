@@ -11,6 +11,61 @@
 </head>
 <body>
 
+<section id="vista-roles" class="roles-wrap oculto">
+  <div class="roles-inner">
+    <div class="roles-marca">
+      <span class="login-logo">IA</span>
+      <div class="roles-marca-txt">
+        <h1>Instituto Argentina</h1>
+        <p>Instituto Superior Tecnológico · Portal de Matrícula Integrada <strong>Cero Filas</strong></p>
+      </div>
+    </div>
+
+    <h2 class="roles-titulo">¿Cómo deseas ingresar?</h2>
+    <p class="roles-sub">Selecciona tu rol para continuar con el inicio de sesión</p>
+
+    <div class="roles-grid">
+      <button type="button" class="rol-card" data-rol="Administrador">
+        <span class="rol-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.6-3.2 8.2-8 9-4.8-.8-8-4.4-8-9V7l8-4z"/><path d="M9.2 12.2l2 2 3.6-4"/></svg>
+        </span>
+        <span class="rol-nombre">Administrador</span>
+        <span class="rol-desc">Configuración y estadísticas del portal</span>
+        <span class="rol-flecha">→</span>
+      </button>
+
+      <button type="button" class="rol-card" data-rol="Secretaría">
+        <span class="rol-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 6v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6"/><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2"/><path d="M9 11h6M9 15h4"/></svg>
+        </span>
+        <span class="rol-nombre">Secretaría Académica</span>
+        <span class="rol-desc">Valida fotos, da conformidad y emite documentos</span>
+        <span class="rol-flecha">→</span>
+      </button>
+
+      <button type="button" class="rol-card" data-rol="Tesorería">
+        <span class="rol-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a2.8 2.8 0 0 0-2.8-1.7c-1.6 0-2.8.9-2.8 2.2 0 2.9 5.6 1.5 5.6 4.4 0 1.3-1.2 2.2-2.8 2.2a2.8 2.8 0 0 1-2.8-1.7"/><path d="M12 6v1.5M12 16.5V18"/></svg>
+        </span>
+        <span class="rol-nombre">Tesorería</span>
+        <span class="rol-desc">Valida los vouchers de pago de matrícula</span>
+        <span class="rol-flecha">→</span>
+      </button>
+
+      <button type="button" class="rol-card" data-rol="Estudiante">
+        <span class="rol-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5"/></svg>
+        </span>
+        <span class="rol-nombre">Estudiante</span>
+        <span class="rol-desc">Matricúlate en línea y solicita tu carné</span>
+        <span class="rol-flecha">→</span>
+      </button>
+    </div>
+
+    <p class="roles-pie">© 2026 Instituto Argentina — Taller de Programación Web</p>
+  </div>
+</section>
+
 <!-- ============ LOGIN ============ -->
 <section id="vista-login" class="login-wrap oculto">
   <div class="login-card">
@@ -18,16 +73,9 @@
     <h1>Instituto Argentina</h1>
     <p class="login-sub">Portal de Matrícula Integrada — Cero Filas</p>
 
-    <!-- Login único: seleccionar rol + usuario y contraseña -->
+    <!-- Login: rol elegido en la pantalla anterior + usuario y contraseña -->
     <form id="form-login" autocomplete="off">
-      <label for="login-rol">Rol</label>
-      <select id="login-rol">
-        <option value="">— Seleccione su rol —</option>
-        <option value="Administrador">Administrador</option>
-        <option value="Secretaría">Secretaría</option>
-        <option value="Tesorería">Tesorería</option>
-        <option value="Estudiante">Estudiante</option>
-      </select>
+      <p class="login-rol-elegido">Ingresando como: <strong id="login-rol-elegido"></strong> <a href="#" id="btn-cambiar-rol" title="Cambiar rol">cambiar</a></p>
       <label for="login-usuario">Usuario</label>
       <input type="text" id="login-usuario" required placeholder="usuario">
       <label for="login-clave">Contraseña</label>
