@@ -256,6 +256,24 @@ prueba("Notificaciones se crean correctamente", () => {
   afirmar(noLeidas.length >= 1, "hay notificaciones no leídas: " + noLeidas.length);
   afirmar(noLeidas[0].emailSimulado === true, "tiene marca de email simulado");
 });
+prueba("deEstudiante prefiere el trámite activo sobre una matrícula anulada", () => {
+  Sesion.entrar("secretaria", "sec123");
+  const m = Matriculas.deEstudiante("E0005", "2026-I");
+  afirmar(m && m.estado !== "Anulada", "devuelve el trámite/matrícula activa, no la anulada: " + (m ? m.estado : "null"));
+});
+prueba("Subir voucher avanza etapa a 'En validación' y genera notificaciones del flujo", () => {
+  Sesion.entrar("secretaria", "sec123");
+  const m = Matriculas.deEstudiante("E0006", "2026-I");
+  if (m && m.estado !== "Anulada") Matriculas.anular(m.codigo);
+  Sesion.entrar("74296138", "74296138");
+  const t = Matriculas.iniciarTramite("E0006", { carrera: "ADM", ciclo: "C1", turno: "M", tipo: "Ordinaria" });
+  afirmar(t.ok, "trámite E0006: " + (t.errores || []).join(";"));
+  afirmar(/^MAT-2026I-\d{3}$/.test(t.registro.codigo), "código con formato: " + t.registro.codigo);
+  Pagos.subirVoucher("E0006", "data:image/png;base64,iVBORw0KGgo=");
+  const m2 = Matriculas.enTramite("E0006", "2026-I");
+  afirmar(m2 && m2.etapa === "En validación", "etapa = En validación");
+  afirmar(Notificaciones.delEstudiante("E0006").length >= 1, "notificación de voucher recibido");
+});
 
 console.log("== TRÁMITES ==");
 prueba("Carné de medio pasaje exige matrícula vigente", () => {

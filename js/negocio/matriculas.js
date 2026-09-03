@@ -101,6 +101,8 @@ const Matriculas = {
     /* el pago (voucher) aún no existe: en el portal el estudiante sube el voucher
        de su derecho de matrícula y Tesorería lo valida (Paso 3). */
     const res = Store.insertar("matriculas", {
+      codigo: "MAT-" + String(semCod).replace("-", "") + "-" +
+              String(Store.siguienteId("matriculas")).padStart(3, "0"),
       semestre: semCod,
       estudiante: codEstudiante,
       carrera: datos.carrera, ciclo: datos.ciclo, turno: datos.turno,
@@ -137,13 +139,23 @@ const Matriculas = {
       estado: "Matriculado", etapa: "Matriculado",
       fechaConformidad: hoyISO(), conformidadPor: Sesion.usuario ? Sesion.usuario.usuario : "sistema"
     });
-    if (res.ok) Sesion.registrarAccion("Conformidad final de matrícula", codigo);
+    if (res.ok) {
+      Sesion.registrarAccion("Conformidad final de matrícula", codigo);
+      Notificaciones.crear(m.estudiante, "Matrícula finalizada",
+        "Su matrícula " + codigo + " fue confirmada por Secretaría. Ya puede descargar su Ficha de Matrícula y solicitar su Carné de Medio Pasaje.");
+    }
     return res;
   },
 
-  /* matrícula por estudiante y semestre sin importar estado */
+  /* matrícula más relevante del estudiante en el semestre:
+     prefiere En trámite > Matriculado/Reservada > Anulada (p. ej. tras anular
+     una matrícula y abrir un nuevo trámite, el portal debe mostrar el trámite) */
   deEstudiante(codEstudiante, semestre) {
-    return Store.buscar("matriculas", m => m.estudiante === codEstudiante && m.semestre === semestre)[0] || null;
+    const lista = Store.buscar("matriculas", m => m.estudiante === codEstudiante && m.semestre === semestre);
+    if (!lista.length) return null;
+    const prio = { "En trámite": 0, "Matriculado": 1, "Reservada": 1, "Anulada": 2 };
+    lista.sort((a, b) => (prio[a.estado] ?? 3) - (prio[b.estado] ?? 3));
+    return lista[0];
   },
 
   actualizar(codigo, cambios) {

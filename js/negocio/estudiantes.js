@@ -46,6 +46,8 @@ const EstudiantesNegocio = {
         const m = Matriculas.enTramite(codEstudiante, sem.codigo);
         if (m) Store.actualizar("matriculas", m.codigo, { fotoOk: true });
       }
+      Notificaciones.crear(codEstudiante, "Foto aprobada",
+        "Su fotografía fue aprobada por Secretaría Académica.");
     }
     return res;
   },
@@ -69,6 +71,8 @@ const EstudiantesNegocio = {
         const m = Matriculas.enTramite(codEstudiante, sem.codigo);
         if (m) Store.actualizar("matriculas", m.codigo, { fotoOk: false });
       }
+      Notificaciones.crear(codEstudiante, "Foto rechazada",
+        "Su fotografía fue rechazada. Motivo: " + motivo.trim() + ". Puede volver a subirla (intento " + (est.reintentosFoto || 0) + " de 3).");
     }
     return res;
   },

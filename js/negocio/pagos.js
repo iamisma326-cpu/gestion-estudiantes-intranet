@@ -69,7 +69,16 @@ const Pagos = {
     const res = existente
       ? Store.actualizar("pagos", existente.codigo, datos)
       : Store.insertar("pagos", datos);
-    if (res.ok) Sesion.registrarAccion("Subir voucher", res.registro.codigo + " — " + codEstudiante);
+    if (res.ok) {
+      Sesion.registrarAccion("Subir voucher", res.registro.codigo + " — " + codEstudiante);
+      /* avanza la etapa del trámite y notifica al estudiante */
+      const m = Matriculas.enTramite(codEstudiante, sem.codigo);
+      if (m) {
+        Store.actualizar("matriculas", m.codigo, { etapa: "En validación" });
+        Notificaciones.crear(codEstudiante, "Voucher recibido",
+          "Su voucher de matrícula fue recibido y está pendiente de validación por Tesorería (" + res.registro.codigo + ").");
+      }
+    }
     return res;
   },
 
@@ -92,6 +101,11 @@ const Pagos = {
       /* sincroniza la matrícula en trámite (acceso directo: la validación ya está protegida por rol) */
       const m = Matriculas.enTramite(p.estudiante, p.semestre);
       if (m) Store.actualizar("matriculas", m.codigo, { voucherOk: aprobar });
+      /* notificación al estudiante (email simulado) */
+      Notificaciones.crear(p.estudiante, aprobar ? "Voucher aprobado" : "Voucher rechazado",
+        aprobar
+          ? "Su voucher de matrícula (" + p.codigo + ") fue aprobado por Tesorería."
+          : "Su voucher de matrícula (" + p.codigo + ") fue rechazado. Motivo: " + cambios.motivoRechazo + ". Puede volver a subirlo.");
     }
     return res;
   },

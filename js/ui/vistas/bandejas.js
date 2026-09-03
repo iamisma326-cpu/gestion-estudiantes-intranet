@@ -71,6 +71,9 @@ const VistaBandejas = {
       }
     });
     document.querySelectorAll("[data-ok-voucher]").forEach(b => b.onclick = () => {
+      const p = Store.obtener("pagos", b.dataset.okVoucher);
+      if (!p) { UI.toast("Pago no encontrado", "error"); return; }
+      if (!p.voucher) { UI.toast("Este pago no tiene voucher adjunto: no se puede aprobar", "error"); return; }
       const res = Pagos.validarVoucher(b.dataset.okVoucher, true, "");
       if (res.ok) { UI.toast("Voucher aprobado", "ok"); Router.refrescar(); }
       else UI.toast(res.errores.join("; "), "error");
