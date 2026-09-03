@@ -10,7 +10,7 @@ const Matriculas = {
     const sem = Store.obtener("semestres", semestre);
     if (!sem) return { ok: false, errores: ["El semestre no existe"] };
     if (!Pagos.tienePagoMatricula(codEstudiante, semestre))
-      return { ok: false, errores: ["El estudiante no tiene pago de matrícula registrado en " + semestre + ". Regístrelo en Tesorería (Pagos) antes de matricular."] };
+      return { ok: false, errores: ["El estudiante no tiene pago de matrícula registrado en " + semestre + ". Regístrelo en Pagos antes de matricular."] };
     return { ok: true, estudiante: est };
   },
 
@@ -60,7 +60,7 @@ const Matriculas = {
 
   registrar(datos) {
     if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
-      return { ok: false, errores: ["Su rol no permite registrar matrículas (solo Administrador y Secretaría)"] };
+      return { ok: false, errores: ["Su rol no permite registrar matrículas (solo Secretaría)"] };
     const pre = this.validarPrecondiciones(datos.estudiante, datos.semestre);
     if (!pre.ok) return pre;
 
@@ -84,7 +84,7 @@ const Matriculas = {
 
   actualizar(codigo, cambios) {
     if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
-      return { ok: false, errores: ["Su rol no permite modificar matrículas (solo Administrador y Secretaría)"] };
+      return { ok: false, errores: ["Su rol no permite modificar matrículas (solo Secretaría)"] };
     const m = Store.obtener("matriculas", codigo);
     if (!m) return { ok: false, errores: ["Matrícula no encontrada"] };
 

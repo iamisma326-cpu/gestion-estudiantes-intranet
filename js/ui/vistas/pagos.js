@@ -79,7 +79,7 @@ const VistaPagos = {
       '<div class="alerta ' + (tienePagoMatricula ? "alerta-ok" : "alerta-error") + '">' +
       (tienePagoMatricula
         ? "✓ Su pago de matrícula del semestre está registrado. Puede ser matriculado por Secretaría."
-        : "✗ No consta su pago de matrícula del semestre activo. Acérquese a Tesorería.") +
+        : "✗ No consta su pago de matrícula del semestre activo. Acérquese a Secretaría.") +
       "</div>" +
       UI.tabla({
         columnas: [

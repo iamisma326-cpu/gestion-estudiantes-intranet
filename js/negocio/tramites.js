@@ -39,7 +39,7 @@ const Tramites = {
 
   actualizarEstado(codigo, nuevoEstado, resolucion) {
     if (Sesion.usuario && !Sesion.puedeGestionarTramites())
-      return { ok: false, errores: ["Su rol no permite gestionar trámites (solo Administrador y Secretaría)"] };
+      return { ok: false, errores: ["Su rol no permite gestionar trámites (solo Secretaría)"] };
     const t = Store.obtener("tramites", codigo);
     if (!t) return { ok: false, errores: ["Trámite no encontrado"] };
 
@@ -82,7 +82,7 @@ const Tramites = {
 
   eliminar(codigo) {
     if (Sesion.usuario && !Sesion.puedeGestionarTramites())
-      return { ok: false, errores: ["Su rol no permite eliminar trámites (solo Administrador y Secretaría)"] };
+      return { ok: false, errores: ["Su rol no permite eliminar trámites (solo Secretaría)"] };
     const t = Store.obtener("tramites", codigo);
     if (!t) return { ok: false, errores: ["Trámite no encontrado"] };
     if (t.estado === "Aprobado" || t.estado === "Listo para recojo")

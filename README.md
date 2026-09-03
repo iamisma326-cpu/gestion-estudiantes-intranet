@@ -9,11 +9,11 @@ Carreras: Computación e Informática (CEI) · Contabilidad (CON) · Administrac
 ## Características
 
 - **Matrículas** por semestre/carrera/ciclo/turno (Mañana y Noche), con tipos (Ordinaria, Extemporánea, Extraordinaria, Traslados), condiciones (Ingresante, Promovido, Repitente, Reingresante, Traslado), estados (Matriculado / Reservada / Anulada) y control de vacantes en tiempo real
-- **Trámites** con flujo de estados (Pendiente → En proceso → Aprobado → Listo para recojo): Carné de Medio Pasaje (exige matrícula vigente, emisión Nueva/Renovación semestral), Cambio de Turno (valida vacantes), constancias, certificados, traslados, reingreso, reserva de matrícula
+- **Trámites** con flujo de estados (Pendiente → En proceso → Aprobado → Listo para recojo): Carné de Medio Pasaje (exige matrícula vigente, emisión Nueva/Renovación semestral), Cambio de Turno (valida vacantes), Constancia de Matrícula, Duplicado de Carné
 - **Pagos** con conceptos configurables y recibos
 - **Documentos imprimibles**: Ficha de Matrícula, Nómina de Matrícula (formato MINEDU), Recibo de Pago, Constancias, Carné de Medio Pasaje
 - **Reportes**: nóminas por carrera/ciclo/turno y estadísticas de vacantes
-- **Roles**: Administrador, Secretaría, Tesorería, Jefe de Departamento, Estudiante (menú y permisos por rol)
+- **Roles**: Secretaría y Estudiante (menú y permisos por rol)
 - **Bitácora** de operaciones y **diseño responsive** (escritorio, tablet y móvil)
 
 ## Tecnología
@@ -33,13 +33,10 @@ python -m http.server 8899
 
 | Usuario | Contraseña | Rol |
 |---|---|---|
-| admin | admin123 | Administrador |
 | secretaria | sec123 | Secretaría |
-| tesoreria | tes123 | Tesorería |
-| jefe | jefe123 | Jefe de Departamento Académico (solo lectura, su carrera) |
 | estudiante | est123 | Estudiante |
 
-> Flujo de prueba: pagar matrícula como Tesorería → matricular como Secretaría → solicitar carné de medio pasaje como Estudiante → aprobar como Secretaría → ver el carné emitido.
+> Flujo de prueba: pagar matrícula como Secretaría (Pagos) → matricular como Secretaría → solicitar carné de medio pasaje como Estudiante → aprobar como Secretaría → ver el carné emitido.
 
 ## Estructura
 

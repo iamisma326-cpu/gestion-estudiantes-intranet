@@ -32,15 +32,13 @@
 ### 1.3 Módulos del sistema
 
 **M0 — Núcleo: autenticación y roles (simulada)**
-- Login con usuario/contraseña. Perfiles (del modelo de la tesis + uno nuevo):
-  - **Administrador**: mantiene catálogos y usuarios.
-  - **Secretaría Docente**: matrículas, trámites, nóminas, fichas.
-  - **Tesorería**: registro de pagos (simulado), recibos.
-  - **Jefe de Departamento Académico**: SOLO LECTURA y filtrado a su carrera asignada — verifica matrículas, trámites y genera nóminas de su especialidad; no puede crear ni modificar (Opción A).
+- Login con usuario/contraseña. Perfiles (alcance recortado: matrícula + carné de medio pasaje):
+  - **Secretaría**: rol operativo único — catálogos, estudiantes, matrículas, trámites, pagos/recibos, nóminas, bitácora.
   - **Estudiante**: portal de consulta y solicitud de trámites.
+- (Roles de la tesis Administrador, Tesorería y Jefe de Departamento Académico quedaron fuera de alcance: Secretaría absorbe catálogos, bitácora y registro de pagos.)
 - Sesión persistente, menú filtrado por rol, bitácora de accesos.
 
-**M1 — Catálogos (CRUD del Administrador)**
+**M1 — Catálogos (CRUD de Secretaría)**
 - Carreras/Especialidades · Turnos (Mañana y Noche) · Ciclos · Semestres académicos · Tipos de matrícula · Conceptos de pago · Vacantes por carrera/turno.
 - Equivalente a los flujos "Registrar/Buscar/Actualizar/Eliminar" del cuadro de componentes de la tesis.
 
@@ -68,8 +66,8 @@ Mesa de trámites con estados: **Pendiente → En proceso → Aprobado/Rechazado
 - **Cambio de Turno**:
   - Solicitud indicando turno actual → turno deseado y ciclo; el sistema valida **vacantes** del turno destino.
   - Aprobación por Secretaría Docente; al aprobarse actualiza la matrícula y regenera la ficha.
-- **Otros trámites comunes** (mesa de partes digital):
-  - Constancia de estudios · Constancia de matrícula · Certificado de estudios · Traslado interno (cambio de carrera) · Traslado externo (ingreso) · Reingreso · Reserva de matrícula · Duplicado de carné institucional.
+- **Otros trámites conservados**: Constancia de Matrícula · Duplicado de carné institucional.
+  (Certificados, traslados, reingreso y reserva de matrícula quedaron fuera de alcance: los traslados/reingreso ya son tipos de matrícula, y las notas son dominio del MINEDU.)
 - Cada trámite: tipo, fecha, solicitante, requisitos adjuntos (simulados como checklist), responsable, resolución y observaciones.
 
 **M5 — Pagos (simulado, del CU "Registrar Pagos")**
@@ -90,15 +88,15 @@ Mesa de trámites con estados: **Pendiente → En proceso → Aprobado/Rechazado
 
 ## 2. Actores y permisos (matriz resumida)
 
-| Acción | Admin | Secretaría | Tesorería | Jefe Dpto | Estudiante |
-|---|---|---|---|---|---|---|
-| Catálogos (CRUD) | ✔ | — | — | — | — | — |
-| Estudiantes (CRUD) | ✔ | ✔ | — | ver | — | ver (propio) |
-| Matricular / reservar / anular | ✔ | ✔ | — | ver | — | — |
-| Registrar pagos | ✔ | — | ✔ | — | — | ver (propios) |
-| Trámites: aprobar/resolver | ✔ | ✔ | — | según tipo | — | solicitar |
-| Carné medio pasaje: emitir | ✔ | ✔ | — | — | — | solicitar/ver |
-| Nóminas / fichas / reportes | ✔ | ✔ | recibos | su carrera | su ficha |
+| Acción | Secretaría | Estudiante |
+|---|---|---|
+| Catálogos (CRUD) | ✔ | — |
+| Estudiantes (CRUD) | ✔ | ver (propio) |
+| Matricular / reservar / anular | ✔ | — |
+| Registrar pagos | ✔ | ver (propios) |
+| Trámites: aprobar/resolver | ✔ | solicitar |
+| Carné medio pasaje: emitir | ✔ | solicitar/ver |
+| Nóminas / fichas / reportes | ✔ | su ficha |
 
 ---
 
@@ -153,7 +151,7 @@ gestion-estudiantes/
 | Estudiante | codigo, apellidos, nombres, dni, fechaNac, sexo, direccion, distrito, telefono, correo, estadoCivil, ocupacion |
 | Matricula | codigo, semestre, estudiante, carrera, ciclo, turno, tipoMatricula (Ordinaria/Extemporánea/Extraordinaria/Traslado), condicion (Ingresante/Promovido/Repitente/Reingresante/Traslado), estado (Matriculado/Reservada/Anulada), fecha, observacionesCursos (texto según MINEDU), turnoOrigen (si cambio) |
 | Pago | codigo, estudiante/postulante, concepto, monto, fecha, semestre, tipo (Matrícula/Mensual/Trámite/Otro) |
-| Tramite | codigo, tipo (CarnéMedioPasaje/CambioTurno/ConstanciaEstudios/ConstanciaMatricula/Certificado/TrasladoInt/TrasladoExt/Reingreso/ReservaMatricula/DuplicadoCarné), estudiante, fechaSolicitud, estado, turnoActual/turnoDeseado (cambio turno), requisitosChecklist[], resolucion, fechaResolucion, observaciones |
+| Tramite | codigo, tipo (CarnéMedioPasaje/CambioTurno/ConstanciaMatricula/DuplicadoCarné), estudiante, fechaSolicitud, estado, turnoActual/turnoDeseado (cambio turno), requisitosChecklist[], resolucion, fechaResolucion, observaciones |
 | CarnéMedioPasaje | codigo, tramite, estudiante, semestre, nroCarné, tipoEmision (Nueva/Renovación), fechaEmision, vigencia, estado (Emitido/Entregado) |
 | Vacante | semestre, carrera, turno, ciclo, total, ocupadas |
 
@@ -164,7 +162,7 @@ Relaciones clave: Tramite 1..1 CarnéMedioPasaje; Pago → habilita Matricula; V
 ## 5. Flujos operativos detallados
 
 ### 5.1 Matrícula ordinaria (Secretaría)
-1. Tesorería registra pago del derecho (M5) → recibo.
+1. Secretaría registra el pago del derecho en Pagos (M5) → recibo.
 2. Secretaría: Matrículas → Buscar estudiante (filtros: apellidos, especialidad; solo con pago).
 3. Sistema muestra ciclo y condición sugeridos (editables por Secretaría).
 4. Selecciona turno (muestra vacantes restantes) → confirma.

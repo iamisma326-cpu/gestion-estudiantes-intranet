@@ -2,20 +2,16 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "1.0.5") return;
+  if (localStorage.getItem("ia_version") === "1.0.6") return;
   Store.vaciarTodo();
 
   /* ===== usuarios ===== */
   const usuarios = [
-    ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
-    ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
-    ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
-    ["U004", "jefe", "jefe123", "Jefe de Departamento Académico", "Ing. Raúl Torres Vega", "CEI"],
-    ["U005", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani", ""]
+    ["U001", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
+    ["U002", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani"]
   ];
-  Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre, carrera]) => ({
+  Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
-    carrera: carrera || "",
     estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO()
   })));
 
@@ -45,9 +41,7 @@ function sembrarTodo() {
     { codigo: "CP02", nombre: "Mensualidad laboratorio", monto: 50, tipo: "Mensual", creado: ahoraISO(), actualizado: ahoraISO() },
     { codigo: "CP03", nombre: "Carné de medio pasaje", monto: 15, tipo: "Trámite", creado: ahoraISO(), actualizado: ahoraISO() },
     { codigo: "CP04", nombre: "Duplicado de carné", monto: 10, tipo: "Trámite", creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CP05", nombre: "Constancia de estudios", monto: 8, tipo: "Trámite", creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CP06", nombre: "Certificado de estudios", monto: 25, tipo: "Trámite", creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CP07", nombre: "Cargo por matrícula extemporánea", monto: 20, tipo: "Matrícula", creado: ahoraISO(), actualizado: ahoraISO() }
+    { codigo: "CP05", nombre: "Cargo por matrícula extemporánea", monto: 20, tipo: "Matrícula", creado: ahoraISO(), actualizado: ahoraISO() }
   ]);
 
   Store.escribir("tiposMatricula", [
@@ -123,10 +117,10 @@ function sembrarTodo() {
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v1.0.4)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v1.0.6)"
   }]);
 
-  localStorage.setItem("ia_version", "1.0.5");
+  localStorage.setItem("ia_version", "1.0.6");
 }
 
 sembrarTodo();

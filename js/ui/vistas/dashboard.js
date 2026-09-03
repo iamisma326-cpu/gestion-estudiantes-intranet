@@ -32,10 +32,7 @@ const VistaDashboard = {
     }
 
     const accesos = {
-      Administrador: [["catalogos", "Catálogos"], ["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
-      "Secretaría": [["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["reportes", "Nóminas"]],
-      "Tesorería": [["pagos", "Registrar pagos"]],
-      "Jefe de Departamento Académico": [["matriculas", "Matrículas de mi carrera"], ["tramites", "Trámites de mi carrera"], ["reportes", "Nóminas de mi carrera"]],
+      "Secretaría": [["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
       Estudiante: [["matriculas", "Mi matrícula"], ["tramites", "Mis trámites"], ["pagos", "Mis pagos"]]
     }[rol] || [];
 
@@ -47,7 +44,7 @@ const VistaDashboard = {
       accesos.map(([id, et]) => '<a class="btn btn-primario" href="#/' + id + '">' + UI.esc(et) + "</a>").join("") +
       "</div></div>" +
       '<div class="tarjeta"><h3>Flujo de matrícula (referencia)</h3><ol class="pasos">' +
-      "<li>Tesorería registra el <strong>pago de matrícula</strong> del estudiante (recibo).</li>" +
+      "<li>Secretaría registra el <strong>pago de matrícula</strong> del estudiante (recibo).</li>" +
       "<li>Secretaría busca al estudiante y crea la <strong>matrícula</strong> (ciclo, turno, cursos).</li>" +
       "<li>El estudiante puede <strong>solicitar el carné de medio pasaje</strong> (requiere matrícula vigente) u otros trámites.</li>" +
       "<li>Secretaría aprueba el trámite → se emite el <strong>carné</strong> / constancias imprimibles.</li>" +

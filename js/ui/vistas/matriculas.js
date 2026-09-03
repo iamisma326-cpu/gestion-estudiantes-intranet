@@ -4,17 +4,14 @@
 const VistaMatriculas = {
   render(cont, params) {
     if (Sesion.esRol("Estudiante")) return this.renderEstudiante(cont);
-    const soloLectura = Sesion.esJefeLectura();
-    const carreraJefe = Sesion.carreraJefe();
 
     const sem = Pagos.semestreActivo();
     const semCod = sem ? sem.codigo : "";
     const semestres = Store.leer("semestres");
     const semSel = this._semestre || semCod || (semestres[0] || {}).codigo;
 
-    const matriculas = Sesion.filtrarPorCarrera(
-      Store.buscar("matriculas", m => m.semestre === semSel)
-    ).sort((a, b) => b.codigo.localeCompare(a.codigo));
+    const matriculas = Store.buscar("matriculas", m => m.semestre === semSel)
+      .sort((a, b) => b.codigo.localeCompare(a.codigo));
 
     const columnas = [
       { et: "N° matrícula", val: f => UI.esc(f.codigo) },
@@ -28,7 +25,7 @@ const VistaMatriculas = {
       { et: "Fecha", val: f => UI.esc(f.fecha) },
       { et: "Acciones", cls: "acciones", val: f =>
         '<button class="btn btn-chico" data-ficha="' + f.codigo + '">Ficha</button> ' +
-        (!soloLectura && f.estado !== "Anulada"
+        (f.estado !== "Anulada"
           ? '<button class="btn btn-chico" data-editar="' + f.codigo + '">Editar</button> ' +
             (f.estado === "Matriculado" ? '<button class="btn btn-chico" data-reservar="' + f.codigo + '">Reservar</button>' : "") +
             (f.estado !== "Reservada" ? '<button class="btn btn-chico" data-activar="' + f.codigo + '">Activar</button>' : "") +
@@ -38,12 +35,7 @@ const VistaMatriculas = {
 
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Matrículas</h3>' +
-      '<span class="lado-derecho">' +
-      (soloLectura
-        ? '<span class="chip chip-azul">Vista de ' + UI.esc(UI.ref("carreras", carreraJefe) || "su carrera") + '</span>'
-        : '<button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button>') +
-      "</span></div>" +
-      (soloLectura ? '<div class="alerta alerta-info">Modo de verificación: puedes consultar las matrículas de tu carrera y generar reportes, pero no modificarlas.</div>' : "") +
+      '<span class="lado-derecho"><button class="btn btn-primario" id="btn-nueva-mat">+ Nueva matrícula</button></span></div>' +
       '<div class="filtros">' +
       '<div class="campo"><label>Semestre</label><select id="f-sem">' +
       semestres.map(s => '<option value="' + s.codigo + '"' + (s.codigo === semSel ? " selected" : "") + ">" + UI.esc(s.nombre) + (s.activo ? " (activo)" : "") + "</option>").join("") +

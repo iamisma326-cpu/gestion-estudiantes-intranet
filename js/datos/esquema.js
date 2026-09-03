@@ -1,6 +1,9 @@
 /* esquema.js — constantes, estados y reglas de validación por entidad */
 "use strict";
 
+/* roles del sistema (Secretaría gestiona todo; Estudiante consulta y solicita) */
+const ROLES = ["Secretaría", "Estudiante"];
+
 const ESQUEMA = {
   usuarios: {
     id: "codigo",
@@ -8,9 +11,8 @@ const ESQUEMA = {
       { n: "codigo", req: true, et: "Código" },
       { n: "usuario", req: true, et: "Usuario" },
       { n: "claveHash", req: true, et: "Clave" },
-      { n: "rol", req: true, et: "Rol" },
+      { n: "rol", req: true, opciones: ROLES, et: "Rol" },
       { n: "nombre", req: true, et: "Nombre" },
-      { n: "carrera", ref: "carreras", et: "Carrera asignada (solo Jefe de Departamento Académico)" },
       { n: "estado", req: true, et: "Estado" }
     ]
   },
@@ -115,9 +117,7 @@ const ESQUEMA = {
     campos: [
       { n: "codigo", req: true, et: "Código" },
       { n: "tipo", req: true, opciones: [
-        "Carné de Medio Pasaje", "Cambio de Turno", "Constancia de Estudios",
-        "Constancia de Matrícula", "Certificado de Estudios", "Traslado Interno",
-        "Traslado Externo", "Reingreso", "Reserva de Matrícula", "Duplicado de Carné"
+        "Carné de Medio Pasaje", "Cambio de Turno", "Constancia de Matrícula", "Duplicado de Carné"
       ], et: "Tipo" },
       { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
       { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
@@ -166,18 +166,11 @@ const ESQUEMA = {
 };
 
 /* ===== constantes de negocio ===== */
-const ROLES = ["Administrador", "Secretaría", "Tesorería", "Jefe de Departamento Académico", "Estudiante"];
 
 const REQUISITOS_TRAMITE = {
   "Carné de Medio Pasaje": ["Copia de DNI", "Foto tamaño carnet", "Ficha de matrícula vigente"],
   "Cambio de Turno": ["Solicitud escrita", "Ficha de matrícula vigente"],
-  "Constancia de Estudios": ["Copia de DNI"],
   "Constancia de Matrícula": ["Copia de DNI"],
-  "Certificado de Estudios": ["Copia de DNI", "Pago de derecho (recibo)"],
-  "Traslado Interno": ["Solicitud escrita", "Certificado de estudios", "Copia de DNI"],
-  "Traslado Externo": ["Certificado de estudios original", "Syllabus aprobado", "Copia de DNI"],
-  "Reingreso": ["Solicitud escrita", "Copia de DNI"],
-  "Reserva de Matrícula": ["Solicitud escrita", "Documento que justifica la reserva"],
   "Duplicado de Carné": ["Copia de DNI", "Pago de derecho (recibo)"]
 };
 

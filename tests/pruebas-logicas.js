@@ -49,7 +49,7 @@ function iguales(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw
 
 console.log("== SEMILLAS Y CATÁLOGOS ==");
 prueba("Semillas cargadas: usuarios, carreras, turnos, semestres", () => {
-  afirmar(Store.leer("usuarios").length === 5, "5 usuarios (sin docente)");
+  afirmar(Store.leer("usuarios").length === 2, "2 usuarios (Secretaría y Estudiante)");
   afirmar(Store.leer("carreras").length === 3, "3 carreras");
   afirmar(Store.leer("turnos").length === 2, "2 turnos (Mañana y Noche)");
   afirmar(Store.leer("ciclos").length === 6);
@@ -62,29 +62,26 @@ prueba("Semestre activo es 2026-I", () => {
 
 console.log("== AUTENTICACIÓN ==");
 prueba("Login correcto e incorrecto", () => {
-  afirmar(Sesion.entrar("admin", "admin123").ok);
-  afirmar(!Sesion.entrar("admin", "malaclave").ok);
+  afirmar(Sesion.entrar("secretaria", "sec123").ok);
+  afirmar(!Sesion.entrar("secretaria", "malaclave").ok);
+  afirmar(!Sesion.entrar("admin", "admin123").ok, "admin ya no existe");
+  afirmar(!Sesion.entrar("jefe", "jefe123").ok, "jefe ya no existe");
+  afirmar(!Sesion.entrar("tesoreria", "tes123").ok, "tesorería ya no existe");
 });
 prueba("Roles filtran menú", () => {
-  Sesion.entrar("admin", "admin123");
-  afirmar(Sesion.menuPorRol().some(m => m.id === "catalogos"));
-  Sesion.entrar("tesoreria", "tes123");
-  afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"));
-  afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"));
+  Sesion.entrar("secretaria", "sec123");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "catalogos"), "Secretaría ve Catálogos");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "bitacora"), "Secretaría ve Bitácora");
+  Sesion.entrar("estudiante", "est123");
+  afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"), "Estudiante no ve Catálogos");
+  afirmar(!Sesion.menuPorRol().some(m => m.id === "estudiantes"), "Estudiante no ve Estudiantes");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "matriculas"), "Estudiante ve Matrículas");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"), "Estudiante ve Pagos");
 });
 
-console.log("== JEFE DE DEPARTAMENTO ACADÉMICO (solo lectura, su carrera) ==");
-prueba("El jefe ve su carrera en el menú y sesión", () => {
-  afirmar(Sesion.entrar("jefe", "jefe123").ok);
-  afirmar(Sesion.usuario.rol === "Jefe de Departamento Académico");
-  afirmar(Sesion.carreraJefe() === "CEI", "carrera asignada = CEI");
-  afirmar(Sesion.esJefeLectura());
-  afirmar(!Sesion.menuPorRol().some(m => m.id === "estudiantes"), "no ve Estudiantes");
-  afirmar(Sesion.menuPorRol().some(m => m.id === "reportes"), "ve Reportes");
-});
-prueba("El jefe NO puede registrar/editar matrículas ni gestionar trámites", () => {
-  const pagado = Pagos.tienePagoMatricula("E0005", "2026-I");
-  if (!pagado) Pagos.registrar({ estudiante: "E0005", concepto: "CP01", monto: 80, fecha: hoyISO(), tipo: "Matrícula" });
+console.log("== PERMISOS: SOLO SECRETARÍA EDITA ==");
+prueba("El Estudiante NO puede registrar/editar matrículas ni gestionar trámites", () => {
+  Sesion.entrar("estudiante", "est123");
   const r1 = Matriculas.registrar({
     semestre: "2026-I", estudiante: "E0005", carrera: "CEI", ciclo: "C1", turno: "M",
     tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
@@ -93,21 +90,10 @@ prueba("El jefe NO puede registrar/editar matrículas ni gestionar trámites", (
   const m = Matriculas.vigente("E0001", "2026-I");
   const r2 = Matriculas.actualizar(m.codigo, { estado: "Reservada" });
   afirmar(!r2.ok && /rol no permite/.test(r2.errores[0]), "edición bloqueada");
-  const t = Tramites.registrar({ tipo: "Constancia de Estudios", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  const t = Tramites.registrar({ tipo: "Constancia de Matrícula", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  afirmar(t.ok, "el estudiante SÍ puede solicitar trámites");
   const r3 = Tramites.actualizarEstado(t.registro.codigo, "Aprobado");
   afirmar(!r3.ok && /rol no permite/.test(r3.errores[0]), "gestión de trámites bloqueada");
-});
-prueba("El jefe solo ve matrículas de su carrera (filtro)", () => {
-  const todas = Store.buscar("matriculas", m => m.semestre === "2026-I");
-  const filtradas = Sesion.filtrarPorCarrera(todas);
-  afirmar(filtradas.length > 0, "tiene matrículas de CEI");
-  afirmar(filtradas.every(m => m.carrera === "CEI"), "todas son de su carrera");
-  /* y un trámite de un estudiante CON se ve, uno de CON no */
-  const verTramites = Sesion.filtrarPorCarreraTramite(Store.leer("tramites"));
-  afirmar(verTramites.every(t => {
-    const m = Store.buscar("matriculas", x => x.estudiante === t.estudiante)[0];
-    return m && m.carrera === "CEI";
-  }), "trámites solo de CEI");
 });
 
 console.log("== PAGOS Y MATRÍCULAS ==");
@@ -234,7 +220,7 @@ prueba("Cambio de turno: valida vacantes y actualiza matrícula al aprobar", () 
   afirmar(m2.turno === "N" && m2.turnoOrigen === "M", "turno actualizado con origen M");
 });
 prueba("Flujo de estados: no se puede saltar etapas", () => {
-  const t = Tramites.registrar({ tipo: "Constancia de Estudios", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  const t = Tramites.registrar({ tipo: "Constancia de Matrícula", estudiante: "E0001", fechaSolicitud: hoyISO() });
   const salto = Tramites.actualizarEstado(t.registro.codigo, "Listo para recojo");
   afirmar(!salto.ok, "Pendiente → Listo no permitido");
   afirmar(Tramites.actualizarEstado(t.registro.codigo, "Rechazado", "falta DNI").ok);

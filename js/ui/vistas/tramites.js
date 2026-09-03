@@ -13,7 +13,6 @@ const VistaTramites = {
     const filtroEstado = this._fEstado || "";
     const filtroTipo = this._fTipo || "";
     let lista = Store.leer("tramites").sort((a, b) => (b.fechaSolicitud || "").localeCompare(a.fechaSolicitud || ""));
-    lista = Sesion.filtrarPorCarreraTramite(lista);
     if (filtroEstado) lista = lista.filter(t => t.estado === filtroEstado);
     if (filtroTipo) lista = lista.filter(t => t.tipo === filtroTipo);
 
@@ -75,15 +74,7 @@ const VistaTramites = {
   },
 
   acciones(t) {
-    if (!Sesion.puedeGestionarTramites()) {
-      /* Jefe de Departamento Académico: solo ver y ver carné emitido */
-      let soloVer = '<button class="btn btn-chico" data-ver="' + t.codigo + '">Ver</button> ';
-      if (t.tipo === "Carné de Medio Pasaje") {
-        const car = Store.buscar("carnes", c => c.tramite === t.codigo)[0];
-        if (car) soloVer += '<button class="btn btn-chico" data-carne="' + car.codigo + '">Carné</button>';
-      }
-      return soloVer;
-    }
+    if (!Sesion.puedeGestionarTramites()) return "—";
     let html = '<button class="btn btn-chico" data-ver="' + t.codigo + '">Ver</button> ';
     if (t.estado === "Pendiente") html += '<button class="btn btn-chico" data-avanzar="' + t.codigo + '">Revisar</button> ';
     if (["Pendiente", "En proceso"].includes(t.estado))
@@ -251,7 +242,7 @@ const VistaTramites = {
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Mis trámites</h3>' +
       '<span class="lado-derecho"><button class="btn btn-primario" id="btn-solicitar">+ Solicitar trámite</button></span></div>' +
-      '<div class="alerta alerta-info">Trámites disponibles: <strong>Carné de Medio Pasaje</strong> (requiere matrícula vigente), <strong>Cambio de Turno</strong> (sujeto a vacantes), constancias, certificados y más.</div>' +
+      '<div class="alerta alerta-info">Trámites disponibles: <strong>Carné de Medio Pasaje</strong> (requiere matrícula vigente), <strong>Cambio de Turno</strong> (sujeto a vacantes), <strong>Constancia de Matrícula</strong> y <strong>Duplicado de Carné</strong>.</div>' +
       UI.tabla({
         columnas: [
           { et: "N°", val: f => UI.esc(f.codigo) },

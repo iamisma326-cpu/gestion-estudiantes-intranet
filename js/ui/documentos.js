@@ -104,7 +104,7 @@ const Documentos = {
       '<div class="doc-fila"><b>Concepto:</b><span>' + UI.esc(c ? c.nombre : p.concepto) + "</span></div>" +
       '<div class="doc-fila"><b>Tipo:</b><span>' + UI.esc(p.tipo) + "</span></div>" +
       '<div class="doc-fila"><b>Importe pagado:</b><span><strong>S/ ' + Number(p.monto).toFixed(2) + "</strong></span></div>" +
-      this.pie(["Tesorería", "Conforme del pagante"]);
+      this.pie(["Secretaría", "Conforme del pagante"]);
     this.mostrar(html, "Recibo de pago");
   },
 

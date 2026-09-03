@@ -1,4 +1,4 @@
-/* bitacora.js — registro de accesos y operaciones (Administrador) */
+/* bitacora.js — registro de accesos y operaciones (Secretaría) */
 "use strict";
 
 const VistaBitacora = {

@@ -10,7 +10,7 @@ const VistaReportes = {
     const carreras = Store.leer("carreras");
     const ciclos = Store.leer("ciclos");
     const turnos = Store.leer("turnos");
-    const carrera = this._carrera || (Sesion.esRol("Jefe de Departamento Académico") ? Sesion.carreraJefe() : "") || carreras[0]?.codigo || "";
+    const carrera = this._carrera || carreras[0]?.codigo || "";
     const ciclo = this._ciclo || ciclos[0]?.codigo || "";
     const turno = this._turno || turnos[0]?.codigo || "";
 
@@ -19,10 +19,7 @@ const VistaReportes = {
       '<div class="campo"><label>Semestre</label><select id="r-sem">' +
       semestres.map(s => '<option value="' + s.codigo + '"' + (s.codigo === semSel ? " selected" : "") + ">" + UI.esc(s.nombre) + "</option>").join("") +
       '</select></div>' +
-      (Sesion.esRol("Jefe de Departamento Académico")
-        ? '<div class="campo"><label>Carrera</label><input type="text" value="' + UI.esc(UI.ref("carreras", carrera)) + '" disabled></div>' +
-          '<input type="hidden" id="r-car" value="' + UI.esc(carrera) + '">'
-        : '<div class="campo"><label>Carrera</label><select id="r-car">' + UI.opciones("carreras", carrera) + "</select></div>") +
+      '<div class="campo"><label>Carrera</label><select id="r-car">' + UI.opciones("carreras", carrera) + "</select></div>" +
       '<div class="campo"><label>Ciclo</label><select id="r-cic">' + UI.opciones("ciclos", ciclo) + "</select></div>" +
       '<div class="campo"><label>Turno</label><select id="r-tur">' + UI.opciones("turnos", turno) + "</select></div>" +
       "</div>";
