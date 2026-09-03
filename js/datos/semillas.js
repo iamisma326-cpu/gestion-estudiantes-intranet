@@ -1,17 +1,25 @@
-/* semillas.js — catálogos iniciales y datos de demostración */
+/* semillas.js — catálogos iniciales y datos de demostración (Portal Matrícula 2.0) */
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "1.0.6") return;
+  if (localStorage.getItem("ia_version") === "2.0.0") return;
   Store.vaciarTodo();
 
-  /* ===== usuarios ===== */
+  /* ===== usuarios (4 roles) =====
+     U005/U006: nuevos ingresantes, entran con su DNI (clave temporal 12345678)
+     y el sistema les fuerza cambio de clave + registro de correo. */
   const usuarios = [
-    ["U001", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
-    ["U002", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani"]
+    ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
+    ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
+    ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
+    ["U004", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani"],
+    ["U005", "79900001", "12345678", "Estudiante", "Pedro García López"],
+    ["U006", "79900002", "12345678", "Estudiante", "Ana Vargas Díaz"]
   ];
   Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
+    correo: "", forzarCambioClave: ["U005", "U006"].includes(codigo),
+    primerIngreso: false,
     estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO()
   })));
 
@@ -62,6 +70,12 @@ function sembrarTodo() {
       });
   Store.escribir("vacantes", vacantes);
 
+  /* ===== ingresantes (carga inicial del Administrador) ===== */
+  Store.escribir("ingresantes", [
+    { codigo: "I0001", dni: "79900001", apellidos: "García López", nombres: "Pedro", carrera: "CEI", semestre: "2026-I", ciclo: "C1", estado: "Cargado", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "I0002", dni: "79900002", apellidos: "Vargas Díaz", nombres: "Ana", carrera: "CON", semestre: "2026-I", ciclo: "C1", estado: "Cargado", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
   /* ===== estudiantes demo ===== */
   const demo = [
     ["Quispe Mamani", "Jhon", "71234567", "M", "1998-03-15", "Av. Los Próceres 1250", "San Juan de Lurigancho"],
@@ -86,12 +100,13 @@ function sembrarTodo() {
               "." + apellidos.split(" ")[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "") +
               "@gmail.com",
       estadoCivil: "Soltero(a)", ocupacion: i % 3 === 0 ? "Estudiante" : "Trabaja",
+      foto: "", fotoEstado: "Sin foto", motivoRechazoFoto: "", reintentosFoto: 0, fechaAprobacionFoto: "",
       creado: ahoraISO(), actualizado: ahoraISO()
     };
   });
   Store.escribir("estudiantes", estudiantes);
 
-  /* matrículas demo: E0001..E0003 en 2026-I */
+  /* matrículas demo: E0001..E0003 en 2026-I (flujo V2 completado: documentos OK) */
   const mBase = [
     ["E0001", "CEI", "C1", "M"],
     ["E0002", "CON", "C1", "N"],
@@ -101,26 +116,33 @@ function sembrarTodo() {
     codigo: "MAT-2026I-" + String(i + 1).padStart(3, "0"),
     semestre: "2026-I", estudiante: est, carrera, ciclo, turno,
     tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado",
+    etapa: "Matriculado", voucherOk: true, fotoOk: true,
+    fechaConformidad: "2026-03-1" + (i + 1), conformidadPor: "secretaria",
     fecha: "2026-03-1" + (i + 1), observacionesCursos: "",
     creado: ahoraISO(), actualizado: ahoraISO()
   }));
   Store.escribir("matriculas", matriculas);
 
-  /* pagos demo: derechos de matrícula de E0001..E0003 */
+  /* pagos demo: derechos de matrícula de E0001..E0003 con voucher aprobado */
   Store.escribir("pagos", matriculas.map((m, i) => ({
     codigo: "R" + String(i + 1).padStart(4, "0"),
     estudiante: m.estudiante, concepto: "CP01", monto: 80,
     fecha: m.fecha, semestre: "2026-I", tipo: "Matrícula",
+    voucher: "", voucherEstado: "Aprobado", motivoRechazo: "",
+    fechaValidacion: m.fecha, validadoPor: "tesoreria", intentos: 0,
     creado: ahoraISO(), actualizado: ahoraISO()
   })));
+
+  /* notificaciones: vacía al inicio */
+  Store.escribir("notificaciones", []);
 
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v1.0.6)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.0.0)"
   }]);
 
-  localStorage.setItem("ia_version", "1.0.6");
+  localStorage.setItem("ia_version", "2.0.0");
 }
 
 sembrarTodo();

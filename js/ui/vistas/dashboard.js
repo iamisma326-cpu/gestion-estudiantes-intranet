@@ -32,7 +32,9 @@ const VistaDashboard = {
     }
 
     const accesos = {
-      "Secretaría": [["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
+      Administrador: [["catalogos", "Catálogos"], ["bandejas", "Validaciones"], ["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
+      "Secretaría": [["bandejas", "Validaciones"], ["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
+      "Tesorería": [["bandejas", "Validar vouchers"], ["pagos", "Pagos"]],
       Estudiante: [["matriculas", "Mi matrícula"], ["tramites", "Mis trámites"], ["pagos", "Mis pagos"]]
     }[rol] || [];
 
@@ -44,10 +46,10 @@ const VistaDashboard = {
       accesos.map(([id, et]) => '<a class="btn btn-primario" href="#/' + id + '">' + UI.esc(et) + "</a>").join("") +
       "</div></div>" +
       '<div class="tarjeta"><h3>Flujo de matrícula (referencia)</h3><ol class="pasos">' +
-      "<li>Secretaría registra el <strong>pago de matrícula</strong> del estudiante (recibo).</li>" +
-      "<li>Secretaría busca al estudiante y crea la <strong>matrícula</strong> (ciclo, turno, cursos).</li>" +
-      "<li>El estudiante puede <strong>solicitar el carné de medio pasaje</strong> (requiere matrícula vigente) u otros trámites.</li>" +
-      "<li>Secretaría aprueba el trámite → se emite el <strong>carné</strong> / constancias imprimibles.</li>" +
+      "<li>El <strong>estudiante</strong> inicia su trámite y sube el <strong>voucher</strong> de pago y su <strong>foto</strong> (Paso 2: carga documentaria).</li>" +
+      "<li><strong>Tesorería</strong> valida el voucher; <strong>Secretaría</strong> revisa la foto (Paso 3: doble validación en paralelo).</li>" +
+      "<li>Con ambos documentos aprobados, la matrícula pasa a <strong>Matriculado</strong> y el estudiante descarga su <strong>Ficha PDF</strong> (Paso 4).</li>" +
+      "<li>Con matrícula vigente puede <strong>solicitar el carné de medio pasaje</strong>.</li>" +
       "</ol></div>";
   },
 

@@ -1,4 +1,4 @@
-/* matriculas.js — lógica de matrículas (Módulo M3): pagos, vacantes, estados */
+/* matriculas.js — lógica de matrículas (Módulo M3 / Portal 2.0): flujo documental Cero Filas */
 "use strict";
 
 const Matriculas = {
@@ -80,6 +80,70 @@ const Matriculas = {
     }));
     if (res.ok) Sesion.registrarAccion("Registrar matrícula", res.registro.codigo + " — " + datos.estudiante + " (" + datos.carrera + ", " + datos.ciclo + ", turno " + datos.turno + ")");
     return res;
+  },
+
+  /* ===== Portal Matrícula 2.0 (flujo Cero Filas) ===== */
+
+  /* Paso 2: el estudiante inicia su trámite de matrícula en el semestre activo.
+     Crea la matrícula en estado "En trámite" (etapa Documentos pendientes).
+     NO consume vacante todavía: solo la consume la conformidad final (Paso 4). */
+  iniciarTramite(codEstudiante, datos) {
+    const sem = Pagos.semestreActivo();
+    if (!sem) return { ok: false, errores: ["No hay semestre activo"] };
+    const semCod = sem.codigo;
+    const existente = Store.buscar("matriculas", m =>
+      m.estudiante === codEstudiante && m.semestre === semCod &&
+      m.estado !== "Anulada"
+    )[0];
+    if (existente)
+      return { ok: false, errores: ["Ya tiene un trámite o matrícula en " + semCod + " (" + existente.codigo + ", " + existente.estado + ")."] };
+
+    /* el pago (voucher) aún no existe: en el portal el estudiante sube el voucher
+       de su derecho de matrícula y Tesorería lo valida (Paso 3). */
+    const res = Store.insertar("matriculas", {
+      semestre: semCod,
+      estudiante: codEstudiante,
+      carrera: datos.carrera, ciclo: datos.ciclo, turno: datos.turno,
+      tipo: datos.tipo || "Ordinaria",
+      condicion: datos.condicion || "Ingresante",
+      estado: "En trámite",
+      etapa: "Documentos pendientes",
+      voucherOk: false, fotoOk: false,
+      fecha: hoyISO(),
+      observacionesCursos: datos.observacionesCursos || ""
+    });
+    if (res.ok) Sesion.registrarAccion("Iniciar trámite de matrícula", res.registro.codigo + " — " + codEstudiante);
+    return res;
+  },
+
+  /* matrícula "en trámite" del estudiante en el semestre activo */
+  enTramite(codEstudiante, semestre) {
+    return Store.buscar("matriculas", m =>
+      m.estudiante === codEstudiante && m.semestre === semestre && m.estado === "En trámite"
+    )[0] || null;
+  },
+
+  /* Paso 4: conformidad final — ambos documentos aprobados → "Matriculado".
+     Consume la vacante (validación en actualizar) y registra conformidad. */
+  darConformidad(codigo) {
+    if (Sesion.usuario && !Sesion.puedeGestionarTramites())
+      return { ok: false, errores: ["Su rol no permite dar conformidad (solo Secretaría)"] };
+    const m = Store.obtener("matriculas", codigo);
+    if (!m) return { ok: false, errores: ["Matrícula no encontrada"] };
+    if (m.estado !== "En trámite") return { ok: false, errores: ["Solo se da conformidad a matrículas en trámite"] };
+    if (!m.voucherOk || !m.fotoOk)
+      return { ok: false, errores: ["No se puede dar conformidad: faltan documentos aprobados (voucher/foto)."] };
+    const res = this.actualizar(codigo, {
+      estado: "Matriculado", etapa: "Matriculado",
+      fechaConformidad: hoyISO(), conformidadPor: Sesion.usuario ? Sesion.usuario.usuario : "sistema"
+    });
+    if (res.ok) Sesion.registrarAccion("Conformidad final de matrícula", codigo);
+    return res;
+  },
+
+  /* matrícula por estudiante y semestre sin importar estado */
+  deEstudiante(codEstudiante, semestre) {
+    return Store.buscar("matriculas", m => m.estudiante === codEstudiante && m.semestre === semestre)[0] || null;
   },
 
   actualizar(codigo, cambios) {

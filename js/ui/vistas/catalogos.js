@@ -1,4 +1,4 @@
-/* catalogos.js — CRUD de catálogos (Módulo M1) */
+/* catalogos.js — CRUD de catálogos (Módulo M1) + Ingresantes */
 "use strict";
 
 const VistaCatalogos = {
@@ -6,7 +6,7 @@ const VistaCatalogos = {
     ["carreras", "Carreras"], ["turnos", "Turnos"], ["ciclos", "Ciclos"], ["semestres", "Semestres"],
     ["conceptosPago", "Conceptos de pago"],
     ["tiposMatricula", "Tipos de matrícula"],
-    ["vacantes", "Vacantes"], ["usuarios", "Usuarios"]
+    ["vacantes", "Vacantes"], ["ingresantes", "Ingresantes"], ["usuarios", "Usuarios"]
   ],
 
   render(cont, params) {
@@ -28,6 +28,7 @@ const VistaCatalogos = {
         if (c.n === "carrera") v = UI.ref("carreras", v);
         if (c.n === "turno") v = UI.ref("turnos", v);
         if (c.n === "ciclo") v = UI.ref("ciclos", v);
+        if (c.n === "foto" || c.n === "voucher") v = v ? "📎" : "—";
         return UI.esc(v == null ? "—" : v);
       }
     }));
@@ -63,7 +64,7 @@ const VistaCatalogos = {
   formulario(entidad, registro) {
     const esNuevo = !registro;
     const def = ESQUEMA[entidad];
-    const html = UI.formulario(entidad, registro || {}, { ocultar: ["claveHash"] });
+    const html = UI.formulario(entidad, registro || {}, { ocultar: ["claveHash", "foto", "voucher", "voucherEstado", "motivoRechazo", "fechaValidacion", "validadoPor", "intentos", "fotoEstado", "motivoRechazoFoto", "reintentosFoto", "fechaAprobacionFoto", "fecha", "fechaSolicitud", "fechaResolucion", "fechaEmision", "vigenciaHasta", "fechaConformidad", "conformidadPor", "voucherOk", "fotoOk", "etapa"] });
     const dlg = UI.abrirModal(html, {
       titulo: (esNuevo ? "Nuevo" : "Editar") + " — " + entidad,
       grande: true,
@@ -82,9 +83,32 @@ const VistaCatalogos = {
           if (entidad === "vacantes") {
             datos.codigo = (datos.semestre || "") + "-" + (datos.carrera || "") + "-" + (datos.turno || "");
           }
+          if (entidad === "ingresantes") {
+            if (!datos.estado) datos.estado = "Pendiente";
+          }
           const res = esNuevo ? Store.insertar(entidad, datos) : Store.actualizar(entidad, registro[def.id], datos);
           if (UI.errores(res, dlg.querySelector("#zona-errores-modal") || null)) {
-            Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
+            /* al crear un ingresante, crear automáticamente el usuario
+               (usuario = DNI, clave temporal = "12345678", forzarCambioClave) */
+            if (esNuevo && entidad === "ingresantes" && res.registro) {
+              const codUsu = "U" + String(Store.leer("usuarios").length + 1).padStart(3, "0");
+              const uRes = Store.insertar("usuarios", {
+                codigo: codUsu, usuario: datos.dni || "",
+                claveHash: hashSimple("12345678"),
+                rol: "Estudiante", nombre: (datos.apellidos || "") + " " + (datos.nombres || ""),
+                correo: "", forzarCambioClave: true, primerIngreso: false,
+                estado: "Activo"
+              });
+              if (uRes.ok) {
+                Store.actualizar("ingresantes", res.registro.codigo, { estado: "Cargado" });
+                Sesion.registrarAccion("Crear ingresante y usuario", res.registro.codigo + " → " + codUsu);
+              } else {
+                UI.toast("Ingresante guardado pero no se pudo crear el usuario: " + (uRes.errores || []).join("; "), "error");
+                return;
+              }
+            } else {
+              Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
+            }
             UI.cerrarModal(); UI.toast("Guardado correctamente", "ok"); Router.refrescar();
           } else {
             dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");

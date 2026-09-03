@@ -197,7 +197,7 @@ const VistaMatriculas = {
     dlg.querySelectorAll('[name="semestre"], [name="estudiante"]').forEach(el => el.closest(".campo")?.remove());
   },
 
-  /* ===== PORTAL DEL ESTUDIANTE ===== */
+  /* ===== PORTAL DEL ESTUDIANTE (Portal Matrícula 2.0 — Cero Filas) ===== */
   renderEstudiante(cont) {
     const sem = Pagos.semestreActivo();
     const semCod = sem ? sem.codigo : "";
@@ -206,25 +206,68 @@ const VistaMatriculas = {
       cont.innerHTML = '<div class="tarjeta"><p>No se encontró su ficha de estudiante. Contacte a Secretaría.</p></div>';
       return;
     }
-    const m = Matriculas.vigente(codEst, semCod);
+    const m = Matriculas.deEstudiante(codEst, semCod);
+    const enTramite = m && m.estado === "En trámite";
     const historial = Store.buscar("matriculas", x => x.estudiante === codEst).sort((a, b) => b.codigo.localeCompare(a.codigo));
     const miCarne = Tramites.carnéDe(codEst, semCod);
 
+    let cuerpo = "";
+    if (!m) {
+      /* Paso 2 (inicio): sin trámite ni matrícula → botón para iniciar */
+      cuerpo =
+        '<div class="tarjeta"><h3>Mi matrícula ' + UI.esc(semCod) + "</h3>" +
+        '<p class="mudo">Aún no tiene matrícula en el semestre activo. Inicie su trámite de matrícula desde aquí; luego suba su voucher de pago y su fotografía.</p>' +
+        '<button class="btn btn-primario" id="btn-iniciar-tramite">+ Iniciar trámite de matrícula</button></div>';
+    } else if (enTramite) {
+      /* Paso 2/3: trámite en curso → panel de documentos */
+      const pago = Pagos.pagoMatricula(codEst, semCod);
+      cuerpo =
+        '<div class="tarjeta"><h3>Mi trámite de matrícula ' + UI.esc(semCod) + "</h3>" +
+        '<div class="fila esp-mb">' +
+        '<span class="chip chip-ambar">' + UI.esc(m.estado) + "</span>" +
+        "<strong>" + UI.esc(UI.ref("carreras", m.carrera)) + "</strong> · " + UI.esc(UI.ref("ciclos", m.ciclo)) +
+        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
+        "</div>" +
+        '<p class="mudo">Suba sus documentos y espere la validación: <strong>Tesorería</strong> valida el voucher y <strong>Secretaría</strong> la foto. Con ambos aprobados se generará su Ficha de Matrícula.</p>' +
+        '<div class="grilla-2">' +
+        /* voucher */
+        '<div class="tarjeta tarjeta-doc">' +
+        "<h4>Voucher de pago</h4>" +
+        this._chipDocumento(pago ? pago.voucherEstado : "Sin voucher", pago ? pago.motivoRechazo : "") +
+        (pago && pago.voucher ? '<div class="doc-preview">' + (pago.voucher.startsWith("data:image") ? '<img src="' + pago.voucher + '" alt="voucher">' : '<span class="peq">📄 PDF adjunto</span>') + "</div>" : "") +
+        (pago && pago.voucherEstado === "Aprobado" ? '<p class="peq mudo">✓ Validado por ' + UI.esc(pago.validadoPor || "—") + " el " + UI.esc(pago.fechaValidacion || "") + "</p>" : "") +
+        '<input type="file" id="file-voucher" accept="image/png,image/jpeg,application/pdf" class="oculto">' +
+        '<button class="btn btn-chico" id="btn-subir-voucher">' + (pago && pago.voucher ? "Volver a subir" : "Subir voucher") + "</button>" +
+        "</div>" +
+        /* foto */
+        '<div class="tarjeta tarjeta-doc">' +
+        "<h4>Fotografía (fondo blanco)</h4>" +
+        this._chipDocumento(m.fotoEstado || "Sin foto", m.motivoRechazoFoto || "") +
+        '<div class="doc-preview">' + (m.foto ? '<img src="' + m.foto + '" alt="foto">' : "") + "</div>" +
+        '<input type="file" id="file-foto" accept="image/png,image/jpeg" class="oculto">' +
+        '<button class="btn btn-chico" id="btn-subir-foto">' + (m.foto ? "Volver a subir" : "Subir foto") + "</button>" +
+        (m.fotoEstado === "Rechazada" ? '<p class="peq alerta alerta-error">Rechazada: ' + UI.esc(m.motivoRechazoFoto || "") + ". Intentos: " + (m.reintentosFoto || 0) + "/3</p>" : "") +
+        "</div>" +
+        "</div>" +
+        "</div>";
+    } else {
+      /* Paso 4: matriculado / reservada */
+      cuerpo =
+        '<div class="tarjeta"><h3>Mi matrícula ' + UI.esc(semCod) + "</h3>" +
+        '<div class="fila esp-mb">' +
+        '<span class="chip chip-verde">' + UI.esc(m.estado) + "</span>" +
+        "<strong>" + UI.esc(UI.ref("carreras", m.carrera)) + "</strong> · " + UI.esc(UI.ref("ciclos", m.ciclo)) +
+        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
+        "</div>" +
+        (m.observacionesCursos ? '<p class="peq mudo">Observaciones: ' + UI.esc(m.observacionesCursos) + "</p>" : "") +
+        '<div class="fila"><button class="btn btn-primario" id="btn-mi-ficha">Ver Ficha de Matrícula</button>' +
+        '<button class="btn" id="btn-mi-constancia">Constancia de Matrícula</button>' +
+        (miCarne ? '<button class="btn" id="btn-mi-carne">Mi Carné de Medio Pasaje</button>' : "") +
+        "</div></div>";
+    }
+
     cont.innerHTML =
-      '<div class="tarjeta"><h3>Mi matrícula ' + UI.esc(semCod) + "</h3>" +
-      (m
-        ? '<div class="fila esp-mb">' +
-          '<span class="chip chip-verde">' + UI.esc(m.estado) + "</span>" +
-          "<strong>" + UI.esc(UI.ref("carreras", m.carrera)) + "</strong> · " + UI.esc(UI.ref("ciclos", m.ciclo)) +
-          " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
-          "</div>" +
-          (m.observacionesCursos ? '<p class="peq mudo">Observaciones: ' + UI.esc(m.observacionesCursos) + "</p>" : "") +
-          '<div class="fila"><button class="btn btn-primario" id="btn-mi-ficha">Ver Ficha de Matrícula</button>' +
-          '<button class="btn" id="btn-mi-constancia">Constancia de Matrícula</button>' +
-          (miCarne ? '<button class="btn" id="btn-mi-carne">Mi Carné de Medio Pasaje</button>' : "") +
-          "</div>"
-        : '<p class="mudo">Aún no tiene matrícula en el semestre activo. Acérquese a Secretaría con su pago de matrícula.</p>') +
-      "</div>" +
+      cuerpo +
       '<div class="tarjeta"><h3>Mi historial de matrículas</h3>' +
       UI.tabla({
         columnas: [
@@ -244,5 +287,103 @@ const VistaMatriculas = {
     if (cons) cons.onclick = () => Documentos.constanciaMatricula(codEst, semCod);
     const carne = document.getElementById("btn-mi-carne");
     if (carne) carne.onclick = () => Documentos.carne(miCarne.codigo);
+
+    const btnIniciar = document.getElementById("btn-iniciar-tramite");
+    if (btnIniciar) btnIniciar.onclick = () => this.formularioIniciarTramite(codEst, semCod);
+
+    const btnVoucher = document.getElementById("btn-subir-voucher");
+    if (btnVoucher) btnVoucher.onclick = () => document.getElementById("file-voucher").click();
+    const fileVoucher = document.getElementById("file-voucher");
+    if (fileVoucher) fileVoucher.onchange = e => this._leerVoucher(e.target, codEst);
+
+    const btnFoto = document.getElementById("btn-subir-foto");
+    if (btnFoto) btnFoto.onclick = () => document.getElementById("file-foto").click();
+    const fileFoto = document.getElementById("file-foto");
+    if (fileFoto) fileFoto.onchange = e => this._leerFoto(e.target, codEst);
+  },
+
+  _chipDocumento(estado, motivo) {
+    const clase = estado === "Aprobado" ? "chip-verde" : estado === "Rechazado" ? "chip-rojo" : "chip-ambar";
+    return '<span class="chip ' + clase + '">' + UI.esc(estado) + "</span>" +
+      (motivo ? '<p class="peq alerta alerta-error">' + UI.esc(motivo) + "</p>" : "");
+  },
+
+  /* lee el voucher (imagen o PDF) como dataURL y lo guarda */
+  _leerVoucher(input, codEst) {
+    const archivo = input.files && input.files[0];
+    if (!archivo) return;
+    if (archivo.size > 2 * 1024 * 1024) { UI.toast("El voucher excede 2 MB", "error"); return; }
+    const lector = new FileReader();
+    lector.onload = ev => {
+      const res = Pagos.subirVoucher(codEst, ev.target.result);
+      if (res.ok) { UI.toast("Voucher enviado a validación de Tesorería", "ok"); Router.refrescar(); }
+      else UI.toast(res.errores.join("; "), "error");
+    };
+    lector.readAsDataURL(archivo);
+  },
+
+  /* lee la foto, la comprime a 400px y la guarda */
+  _leerFoto(input, codEst) {
+    const archivo = input.files && input.files[0];
+    if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const lienzo = document.createElement("canvas");
+        const ancho = 400;
+        const alto = Math.round(img.height * (ancho / img.width));
+        lienzo.width = ancho; lienzo.height = alto;
+        const ctx = lienzo.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, ancho, alto);
+        ctx.drawImage(img, 0, 0, ancho, alto);
+        const res = EstudiantesNegocio.subirFoto(codEst, lienzo.toDataURL("image/jpeg", 0.85));
+        if (res.ok) { UI.toast("Foto enviada a revisión de Secretaría", "ok"); Router.refrescar(); }
+        else UI.toast(res.errores.join("; "), "error");
+      };
+      img.onerror = () => UI.toast("No se pudo leer la imagen", "error");
+      img.src = ev.target.result;
+    };
+    lector.readAsDataURL(archivo);
+  },
+
+  /* modal para iniciar el trámite de matrícula (Paso 2) */
+  formularioIniciarTramite(codEst, semCod) {
+    const prop = Matriculas.proponer(codEst);
+    const dlg = UI.abrirModal(
+      '<div class="campo"><label>Semestre</label><input type="text" value="' + UI.esc(semCod) + '" disabled></div>' +
+      '<div class="campo"><label>Carrera</label><select name="carrera" id="it-carrera">' + UI.opciones("carreras", prop.carrera) + "</select></div>" +
+      '<div class="campo"><label>Ciclo</label><select name="ciclo" id="it-ciclo">' + UI.opciones("ciclos", prop.ciclo) + "</select></div>" +
+      '<div class="campo"><label>Turno</label><select name="turno" id="it-turno">' + UI.opciones("turnos", prop.turno) + "</select></div>" +
+      '<div class="campo"><label>Tipo de matrícula</label><select name="tipo">' + UI.opcionesLista(["Ordinaria", "Extemporánea", "Extraordinaria", "Traslado Interno", "Traslado Externo"], prop.tipo) + "</select></div>" +
+      '<div id="it-vacantes" class="alerta alerta-info"></div>',
+      {
+        titulo: "Iniciar trámite de matrícula — " + semCod,
+        acciones: [
+          ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
+          ["Iniciar trámite", "btn-primario", () => {
+            const datos = {
+              carrera: dlg.querySelector('[name="carrera"]').value,
+              ciclo: dlg.querySelector('[name="ciclo"]').value,
+              turno: dlg.querySelector('[name="turno"]').value,
+              tipo: dlg.querySelector('[name="tipo"]').value
+            };
+            const res = Matriculas.iniciarTramite(codEst, datos);
+            if (res.ok) { UI.cerrarModal(); UI.toast("Trámite iniciado: " + res.registro.codigo, "ok"); Router.refrescar(); }
+            else UI.toast(res.errores.join("; "), "error");
+          }]
+        ]
+      });
+    const actualizarVacantes = () => {
+      const carrera = dlg.querySelector('[name="carrera"]').value;
+      const turno = dlg.querySelector('[name="turno"]').value;
+      dlg.querySelector("#it-vacantes").innerHTML =
+        "Vacantes en <strong>" + UI.esc(UI.ref("carreras", carrera)) + " — " + UI.esc(UI.ref("turnos", turno)) + "</strong>: " +
+        "<strong>" + Matriculas.restantes(carrera, turno, semCod) + "</strong> disponibles";
+    };
+    dlg.querySelector("#it-carrera").onchange = actualizarVacantes;
+    dlg.querySelector("#it-turno").onchange = actualizarVacantes;
+    actualizarVacantes();
   }
 };

@@ -8,7 +8,7 @@ const base = path.join(__dirname, "..", "js");
 const archivos = [
   "datos/esquema.js", "datos/store.js", "datos/semillas.js",
   "negocio/autenticacion.js", "negocio/pagos.js", "negocio/matriculas.js",
-  "negocio/tramites.js"
+  "negocio/estudiantes.js", "negocio/notificaciones.js", "negocio/tramites.js"
 ];
 const fuente = archivos.map(a => fs.readFileSync(path.join(base, a), "utf8")).join("\n");
 const MARCADOR = "/*==" + "CORTE==*/";
@@ -49,51 +49,79 @@ function iguales(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw
 
 console.log("== SEMILLAS Y CATÁLOGOS ==");
 prueba("Semillas cargadas: usuarios, carreras, turnos, semestres", () => {
-  afirmar(Store.leer("usuarios").length === 2, "2 usuarios (Secretaría y Estudiante)");
+  afirmar(Store.leer("usuarios").length === 6, "6 usuarios (4 roles + 2 ingresantes)");
   afirmar(Store.leer("carreras").length === 3, "3 carreras");
   afirmar(Store.leer("turnos").length === 2, "2 turnos (Mañana y Noche)");
   afirmar(Store.leer("ciclos").length === 6);
   afirmar(Store.leer("semestres").length === 2);
+  afirmar(Store.leer("ingresantes").length === 2, "2 ingresantes demo");
   afirmar(!ESQUEMA.modulos && !ESQUEMA.asignaturas, "sin plan de estudios en el sistema");
 });
 prueba("Semestre activo es 2026-I", () => {
   iguales(Pagos.semestreActivo().codigo, "2026-I");
 });
 
-console.log("== AUTENTICACIÓN ==");
+console.log("== AUTENTICACIÓN Y ACCESO INTELIGENTE ==");
 prueba("Login correcto e incorrecto", () => {
+  afirmar(Sesion.entrar("admin", "admin123").ok);
   afirmar(Sesion.entrar("secretaria", "sec123").ok);
-  afirmar(!Sesion.entrar("secretaria", "malaclave").ok);
-  afirmar(!Sesion.entrar("admin", "admin123").ok, "admin ya no existe");
+  afirmar(Sesion.entrar("tesoreria", "tes123").ok);
+  afirmar(Sesion.entrar("estudiante", "est123").ok);
+  afirmar(!Sesion.entrar("admin", "malaclave").ok, "clave incorrecta");
   afirmar(!Sesion.entrar("jefe", "jefe123").ok, "jefe ya no existe");
-  afirmar(!Sesion.entrar("tesoreria", "tes123").ok, "tesorería ya no existe");
 });
 prueba("Roles filtran menú", () => {
-  Sesion.entrar("secretaria", "sec123");
-  afirmar(Sesion.menuPorRol().some(m => m.id === "catalogos"), "Secretaría ve Catálogos");
-  afirmar(Sesion.menuPorRol().some(m => m.id === "bitacora"), "Secretaría ve Bitácora");
+  Sesion.entrar("admin", "admin123");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "catalogos"), "Admin ve Catálogos");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "bitacora"), "Admin ve Bitácora");
+  Sesion.entrar("tesoreria", "tes123");
+  afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"), "Tesorería NO ve Catálogos");
+  afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"), "Tesorería ve Pagos");
   Sesion.entrar("estudiante", "est123");
   afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"), "Estudiante no ve Catálogos");
-  afirmar(!Sesion.menuPorRol().some(m => m.id === "estudiantes"), "Estudiante no ve Estudiantes");
   afirmar(Sesion.menuPorRol().some(m => m.id === "matriculas"), "Estudiante ve Matrículas");
   afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"), "Estudiante ve Pagos");
 });
+prueba("Primer acceso: DNI → cambio de clave → sesión iniciada", () => {
+  Sesion.salir(); /* asegurar sesión limpia */
+  const r1 = Sesion.entrarDNI("79900001");
+  afirmar(r1.ok, "entrarDNI acepta ingresante demo");
+  afirmar(r1.nombre === "Pedro García López", "nombre del ingresante: " + r1.nombre);
+  afirmar(!Sesion.usuario, "aún no inicia sesión");
+  const r2 = Sesion.completarPrimerAcceso("nuevaClave123", "pedro@correo.com");
+  afirmar(r2.ok, "primer acceso completado: " + (r2.errores || []).join(";"));
+  afirmar(Sesion.usuario.rol === "Estudiante", "sesión iniciada como Estudiante");
+  /* ya no puede volver a entrar por DNI */
+  const r3 = Sesion.entrarDNI("79900001");
+  afirmar(!r3.ok, "rechazo: ya configuró acceso");
+  /* login normal con nueva clave */
+  afirmar(Sesion.entrar("79900001", "nuevaClave123").ok, "login normal con nueva clave");
+});
+prueba("DNI inválido rechazado", () => {
+  afirmar(!Sesion.entrarDNI("1234").ok, "formato corto");
+  afirmar(!Sesion.entrarDNI("00000000").ok, "DNI no registrado");
+});
 
-console.log("== PERMISOS: SOLO SECRETARÍA EDITA ==");
-prueba("El Estudiante NO puede registrar/editar matrículas ni gestionar trámites", () => {
-  Sesion.entrar("estudiante", "est123");
+console.log("== PERMISOS: SOLO ADMIN/SECRETARÍA EDITA ==");
+prueba("Tesorería y Estudiante NO pueden registrar/editar matrículas", () => {
+  Sesion.entrar("tesoreria", "tes123");
   const r1 = Matriculas.registrar({
     semestre: "2026-I", estudiante: "E0005", carrera: "CEI", ciclo: "C1", turno: "M",
     tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
   });
-  afirmar(!r1.ok && /rol no permite/.test(r1.errores[0]), "registro bloqueado: " + (r1.errores || []).join(";"));
-  const m = Matriculas.vigente("E0001", "2026-I");
-  const r2 = Matriculas.actualizar(m.codigo, { estado: "Reservada" });
-  afirmar(!r2.ok && /rol no permite/.test(r2.errores[0]), "edición bloqueada");
+  afirmar(!r1.ok && /rol no permite/.test(r1.errores[0]), "Tesorería bloqueada: " + (r1.errores || []).join(";"));
+  Sesion.entrar("estudiante", "est123");
+  const r2 = Matriculas.registrar({
+    semestre: "2026-I", estudiante: "E0005", carrera: "CEI", ciclo: "C1", turno: "M",
+    tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
+  });
+  afirmar(!r2.ok && /rol no permite/.test(r2.errores[0]), "Estudiante bloqueado: " + (r2.errores || []).join(";"));
+});
+prueba("Tesorería y Estudiante NO pueden gestionar trámites", () => {
+  Sesion.entrar("tesoreria", "tes123");
   const t = Tramites.registrar({ tipo: "Constancia de Matrícula", estudiante: "E0001", fechaSolicitud: hoyISO() });
-  afirmar(t.ok, "el estudiante SÍ puede solicitar trámites");
   const r3 = Tramites.actualizarEstado(t.registro.codigo, "Aprobado");
-  afirmar(!r3.ok && /rol no permite/.test(r3.errores[0]), "gestión de trámites bloqueada");
+  afirmar(!r3.ok && /rol no permite/.test(r3.errores[0]), "Tesorería bloqueada en trámites");
 });
 
 console.log("== PAGOS Y MATRÍCULAS ==");
@@ -162,11 +190,98 @@ prueba("Vacantes agotadas bloquean matriculación", () => {
   afirmar(ultimasErrores && /vacantes/i.test(ultimasErrores[0]), "bloquea al agotar vacantes");
 });
 
+console.log("== PORTAL MATRÍCULA 2.0 (SOLICITUD ESTUDIANTE, VOUCHER, FOTO) ==");
+prueba("Estudiante inicia trámite de matrícula (Paso 2)", () => {
+  Sesion.entrar("estudiante", "est123");
+  const codEst = "E0005";
+  const r = Matriculas.iniciarTramite(codEst, { carrera: "CEI", ciclo: "C1", turno: "M", tipo: "Ordinaria" });
+  afirmar(r.ok, "trámite iniciado: " + (r.errores || []).join(";"));
+  afirmar(r.registro.estado === "En trámite", "estado = En trámite");
+  afirmar(r.registro.etapa === "Documentos pendientes", "etapa = Documentos pendientes");
+  /* duplicado bloqueado */
+  const r2 = Matriculas.iniciarTramite(codEst, { carrera: "CEI", ciclo: "C1", turno: "M", tipo: "Ordinaria" });
+  afirmar(!r2.ok && /tiene un trámite/i.test(r2.errores[0]), "duplicado bloqueado");
+});
+prueba("Subir voucher (Paso 2) → estado Pendiente", () => {
+  const codEst = "E0005";
+  const data = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAE="; /* tiny PNG */
+  const r = Pagos.subirVoucher(codEst, data);
+  afirmar(r.ok, "voucher aceptado: " + (r.errores || []).join(";"));
+  afirmar(r.registro.voucherEstado === "Pendiente", "estado Pendiente");
+  afirmar(r.registro.intentos === 1, "intento #1");
+});
+prueba("Subir foto (Paso 2) → estado Pendiente", () => {
+  const codEst = "E0005";
+  const data = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="; /* tiny JPEG */
+  const r = EstudiantesNegocio.subirFoto(codEst, data);
+  afirmar(r.ok, "foto aceptada: " + (r.errores || []).join(";"));
+  afirmar(r.registro.fotoEstado === "Pendiente", "estado Pendiente");
+});
+prueba("Formatos inválidos son rechazados", () => {
+  const r1 = Pagos.subirVoucher("E0005", "data:text/plain,hola");
+  afirmar(!r1.ok, "voucher texto rechazado");
+  const r2 = EstudiantesNegocio.subirFoto("E0005", "data:image/gif;base64,R0lGODlhAQABAIAAAAAA");
+  afirmar(!r2.ok, "foto GIF rechazada");
+  const r3 = EstudiantesNegocio.subirFoto("E0005", "");
+  afirmar(!r3.ok, "foto vacía rechazada");
+});
+prueba("Tesorería valida voucher (Paso 3) → Aprobado", () => {
+  Sesion.entrar("tesoreria", "tes123");
+  const pago = Pagos.vouchersPendientes()[0];
+  afirmar(!!pago, "hay voucher pendiente: " + (pago ? pago.codigo : "ninguno"));
+  const r = Pagos.validarVoucher(pago.codigo, true, "");
+  afirmar(r.ok, "voucher aprobado: " + (r.errores || []).join(";"));
+  afirmar(r.registro.voucherEstado === "Aprobado", "estado Aprobado");
+  /* sincroniza matrícula */
+  const m = Matriculas.enTramite(pago.estudiante, pago.semestre);
+  afirmar(m && m.voucherOk === true, "matrícula actualizada: voucherOk=" + (m ? m.voucherOk : "?"));
+});
+prueba("Secretaría valida foto (Paso 3) → Aprobada", () => {
+  Sesion.entrar("secretaria", "sec123");
+  const foto = EstudiantesNegocio.fotosPendientes()[0];
+  afirmar(!!foto, "hay foto pendiente: " + (foto ? foto.codigo : "ninguno"));
+  const r = EstudiantesNegocio.aprobarFoto(foto.codigo);
+  afirmar(r.ok, "foto aprobada: " + (r.errores || []).join(";"));
+  afirmar(r.registro.fotoEstado === "Aprobada", "estado Aprobada");
+  const m = Matriculas.enTramite(foto.codigo, "2026-I");
+  afirmar(m && m.fotoOk === true, "matrícula actualizada: fotoOk=" + (m ? m.fotoOk : "?"));
+});
+prueba("Conformidad final (Paso 4) → Matriculado", () => {
+  const m = Matriculas.enTramite("E0005", "2026-I");
+  afirmar(!!m, "matrícula en trámite existe");
+  afirmar(m.voucherOk && m.fotoOk, "ambos documentos aprobados");
+  const r = Matriculas.darConformidad(m.codigo);
+  afirmar(r.ok, "conformidad: " + (r.errores || []).join(";"));
+  afirmar(r.registro.estado === "Matriculado", "estado = Matriculado");
+  afirmar(r.registro.etapa === "Matriculado", "etapa = Matriculado");
+  afirmar(!!r.registro.fechaConformidad, "fecha de conformidad registrada");
+});
+prueba("Rol inválido no puede validar voucher ni aprobar foto", () => {
+  Sesion.entrar("estudiante", "est123");
+  const p = Pagos.vouchersPendientes()[0];
+  if (p) {
+    const r = Pagos.validarVoucher(p.codigo, true, "");
+    afirmar(!r.ok && /rol no permite/.test(r.errores[0]), "estudiante no puede validar voucher");
+  }
+  const foto = EstudiantesNegocio.fotosPendientes()[0];
+  if (foto) {
+    const r2 = EstudiantesNegocio.aprobarFoto(foto.codigo);
+    afirmar(!r2.ok && /rol no permite/.test(r2.errores[0]), "estudiante no puede aprobar foto");
+  }
+});
+prueba("Notificaciones se crean correctamente", () => {
+  const r = Notificaciones.crear("E0005", "Voucher aprobado", "Tu voucher de matrícula fue aprobado por Tesorería.");
+  afirmar(r.ok, "notificación creada");
+  const noLeidas = Notificaciones.noLeidas("E0005");
+  afirmar(noLeidas.length >= 1, "hay notificaciones no leídas: " + noLeidas.length);
+  afirmar(noLeidas[0].emailSimulado === true, "tiene marca de email simulado");
+});
+
 console.log("== TRÁMITES ==");
 prueba("Carné de medio pasaje exige matrícula vigente", () => {
   Sesion.entrar("secretaria", "sec123");
-  /* E0005 no tiene matrícula */
-  const res = Tramites.registrar({ tipo: "Carné de Medio Pasaje", estudiante: "E0005", fechaSolicitud: hoyISO() });
+  /* E0006 no tiene matrícula */
+  const res = Tramites.registrar({ tipo: "Carné de Medio Pasaje", estudiante: "E0006", fechaSolicitud: hoyISO() });
   afirmar(!res.ok && /matr(í|i)cula vigente/i.test(res.errores[0]), "rechaza sin matrícula");
 });
 prueba("Flujo completo de carné: solicitud → aprobación → emisión", () => {

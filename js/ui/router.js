@@ -7,6 +7,7 @@ const Router = {
     catalogos: () => VistaCatalogos,
     estudiantes: () => VistaEstudiantes,
     matriculas: () => VistaMatriculas,
+    bandejas: () => VistaBandejas,
     tramites: () => VistaTramites,
     pagos: () => VistaPagos,
     reportes: () => VistaReportes,

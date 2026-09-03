@@ -1,8 +1,14 @@
 /* esquema.js — constantes, estados y reglas de validación por entidad */
 "use strict";
 
-/* roles del sistema (Secretaría gestiona todo; Estudiante consulta y solicita) */
-const ROLES = ["Secretaría", "Estudiante"];
+/* roles del sistema (Portal Matrícula 2.0): Administrador, Estudiante, Tesorería, Secretaría */
+const ROLES = ["Administrador", "Estudiante", "Tesorería", "Secretaría"];
+
+/* etapas del flujo documental de matrícula (borrador V2: carga → doble validación → conformidad) */
+const ETAPAS_MATRICULA = ["Documentos pendientes", "En validación", "Matriculado"];
+
+/* estados de validación de voucher (Tesorería) y foto (Secretaría) */
+const ESTADOS_VALIDACION = ["Pendiente", "Aprobado", "Rechazado"];
 
 const ESQUEMA = {
   usuarios: {
@@ -13,7 +19,23 @@ const ESQUEMA = {
       { n: "claveHash", req: true, et: "Clave" },
       { n: "rol", req: true, opciones: ROLES, et: "Rol" },
       { n: "nombre", req: true, et: "Nombre" },
+      { n: "correo", tipo: "email", et: "Correo electrónico" },
+      { n: "forzarCambioClave", tipo: "bool", et: "Forzar cambio de clave (primer acceso)" },
+      { n: "primerIngreso", tipo: "bool", et: "Ingresó por DNI (nuevo ingresante)" },
       { n: "estado", req: true, et: "Estado" }
+    ]
+  },
+  ingresantes: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, pk: true, et: "Código", mayus: true },
+      { n: "dni", req: true, patron: /^\d{8}$/, et: "DNI" },
+      { n: "apellidos", req: true, et: "Apellidos" },
+      { n: "nombres", req: true, et: "Nombres" },
+      { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "ciclo", req: true, ref: "ciclos", et: "Ciclo" },
+      { n: "estado", req: true, opciones: ["Pendiente", "Cargado"], et: "Estado" }
     ]
   },
   carreras: {
@@ -80,7 +102,12 @@ const ESQUEMA = {
       { n: "telefono", et: "Teléfono" },
       { n: "correo", tipo: "email", et: "Correo" },
       { n: "estadoCivil", opciones: ["Soltero(a)", "Casado(a)", "Otro"], et: "Estado civil" },
-      { n: "ocupacion", et: "Ocupación" }
+      { n: "ocupacion", et: "Ocupación" },
+      { n: "foto", tipo: "json", et: "Fotografía (dataURL)" },
+      { n: "fotoEstado", opciones: ["Sin foto", "Pendiente", "Aprobada", "Rechazada"], et: "Estado foto" },
+      { n: "motivoRechazoFoto", et: "Motivo rechazo foto" },
+      { n: "reintentosFoto", tipo: "number", min: 0, et: "Reintentos foto" },
+      { n: "fechaAprobacionFoto", tipo: "date", soloLectura: true, et: "Foto aprobada el" }
     ]
   },
   matriculas: {
@@ -94,7 +121,12 @@ const ESQUEMA = {
       { n: "turno", req: true, ref: "turnos", et: "Turno" },
       { n: "tipo", req: true, opciones: ["Ordinaria", "Extemporánea", "Extraordinaria", "Traslado Interno", "Traslado Externo"], et: "Tipo" },
       { n: "condicion", req: true, opciones: ["Ingresante", "Promovido", "Promovido con curso a cargo", "Repitente", "Reingresante", "Traslado"], et: "Condición" },
-      { n: "estado", req: true, opciones: ["Matriculado", "Reservada", "Anulada"], et: "Estado" },
+      { n: "estado", req: true, opciones: ["En trámite", "Matriculado", "Reservada", "Anulada"], et: "Estado" },
+      { n: "etapa", opciones: ETAPAS_MATRICULA, et: "Etapa documental" },
+      { n: "voucherOk", tipo: "bool", et: "Voucher aprobado" },
+      { n: "fotoOk", tipo: "bool", et: "Foto aprobada" },
+      { n: "fechaConformidad", tipo: "date", soloLectura: true, et: "Conformidad final" },
+      { n: "conformidadPor", et: "Dio conformidad" },
       { n: "fecha", req: true, tipo: "date", soloLectura: true, et: "Fecha" },
       { n: "observacionesCursos", et: "Observaciones de cursos (según MINEDU)" },
       { n: "turnoOrigen", et: "Turno de origen" }
@@ -109,7 +141,13 @@ const ESQUEMA = {
       { n: "monto", req: true, tipo: "number", min: 0.01, et: "Monto" },
       { n: "fecha", req: true, tipo: "date", soloLectura: true, et: "Fecha" },
       { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
-      { n: "tipo", req: true, opciones: ["Matrícula", "Mensual", "Trámite", "Otro"], et: "Tipo" }
+      { n: "tipo", req: true, opciones: ["Matrícula", "Mensual", "Trámite", "Otro"], et: "Tipo" },
+      { n: "voucher", tipo: "json", et: "Voucher (dataURL)" },
+      { n: "voucherEstado", opciones: ["Sin voucher", "Pendiente", "Aprobado", "Rechazado"], et: "Estado voucher" },
+      { n: "motivoRechazo", et: "Motivo rechazo" },
+      { n: "fechaValidacion", tipo: "date", soloLectura: true, et: "Validado el" },
+      { n: "validadoPor", et: "Validado por" },
+      { n: "intentos", tipo: "number", min: 0, et: "Reintentos voucher" }
     ]
   },
   tramites: {
@@ -150,6 +188,18 @@ const ESQUEMA = {
       { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
       { n: "turno", req: true, ref: "turnos", et: "Turno" },
       { n: "total", req: true, tipo: "number", min: 0, et: "Vacantes totales" }
+    ]
+  },
+  notificaciones: {
+    id: "id",
+    campos: [
+      { n: "id", req: true, et: "ID" },
+      { n: "destinatario", req: true, et: "Destinatario (código usuario/estudiante)" },
+      { n: "tipo", req: true, et: "Tipo" },
+      { n: "mensaje", req: true, et: "Mensaje" },
+      { n: "leida", req: true, tipo: "bool", et: "Leída" },
+      { n: "emailSimulado", tipo: "bool", et: "Email enviado (simulado)" },
+      { n: "fecha", req: true, et: "Fecha" }
     ]
   },
   bitacora: {

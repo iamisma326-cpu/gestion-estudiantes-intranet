@@ -16,18 +16,50 @@
   <div class="login-card">
     <div class="login-logo">IA</div>
     <h1>Instituto Argentina</h1>
-    <p class="login-sub">Sistema de Gestión de Estudiantes — Matrículas y Trámites</p>
+    <p class="login-sub">Portal de Matrícula Integrada — Cero Filas</p>
+
+    <!-- 1) Login normal (usuarios regulares) -->
     <form id="form-login" autocomplete="off">
       <label for="login-usuario">Usuario</label>
-      <input type="text" id="login-usuario" required placeholder="admin">
+      <input type="text" id="login-usuario" required placeholder="usuario">
       <label for="login-clave">Contraseña</label>
       <input type="password" id="login-clave" required placeholder="••••••">
       <button type="submit" class="btn btn-primario btn-bloque">Iniciar sesión</button>
+      <p class="peq mudo centrado" style="margin-top:12px">
+        ¿Nuevo ingresante? <a href="#" id="btn-ir-dni">Entra con tu DNI</a>
+      </p>
     </form>
+
+    <!-- 2) Acceso inteligente: nuevo ingresante por DNI -->
+    <form id="form-login-dni" class="oculto" autocomplete="off">
+      <label for="login-dni">DNI (nuevo ingresante)</label>
+      <input type="text" id="login-dni" required pattern="\d{8}" maxlength="8" placeholder="8 dígitos">
+      <button type="submit" class="btn btn-primario btn-bloque">Ingresar con DNI</button>
+      <p class="peq mudo centrado" style="margin-top:12px">
+        <a href="#" id="btn-volver-login">← Volver al inicio de sesión</a>
+      </p>
+    </form>
+
+    <!-- 3) Primer acceso forzado: cambiar clave + registrar correo -->
+    <form id="form-primer-acceso" class="oculto" autocomplete="off">
+      <h2 class="login-sub">Primer acceso</h2>
+      <p class="peq mudo">Hola, <strong id="primer-acceso-nombre"></strong>. Para ingresar al portal debes crear tu clave personal y registrar tu correo electrónico.</p>
+      <label for="login-clave-nueva">Nueva contraseña (mín. 6 caracteres)</label>
+      <input type="password" id="login-clave-nueva" required minlength="6" placeholder="••••••">
+      <label for="login-correo">Correo electrónico</label>
+      <input type="email" id="login-correo" required placeholder="tucorreo@ejemplo.com">
+      <button type="submit" class="btn btn-primario btn-bloque">Guardar y entrar</button>
+      <p class="peq mudo centrado" style="margin-top:12px">
+        <a href="#" id="btn-cancelar-dni">← Usar otro DNI</a>
+      </p>
+    </form>
+
     <div id="login-error" class="alerta alerta-error oculto"></div>
     <div class="login-ayuda">
       <strong>Cuentas demo:</strong><br>
-      Secretaría: secretaria / sec123 — Estudiante: estudiante / est123
+      Administrador: admin / admin123 — Secretaría: secretaria / sec123<br>
+      Tesorería: tesoreria / tes123 — Estudiante: estudiante / est123<br>
+      Nuevo ingresante: DNI 79900001 (o 79900002) — clave temporal 12345678
     </div>
   </div>
 </section>
@@ -66,6 +98,8 @@
 <script src="js/negocio/autenticacion.js"></script>
 <script src="js/negocio/pagos.js"></script>
 <script src="js/negocio/matriculas.js"></script>
+<script src="js/negocio/estudiantes.js"></script>
+<script src="js/negocio/notificaciones.js"></script>
 <script src="js/negocio/tramites.js"></script>
 <script src="js/ui/componentes.js"></script>
 <script src="js/ui/documentos.js"></script>
@@ -76,6 +110,7 @@
 <script src="js/ui/vistas/matriculas.js"></script>
 <script src="js/ui/vistas/tramites.js"></script>
 <script src="js/ui/vistas/pagos.js"></script>
+<script src="js/ui/vistas/bandejas.js"></script>
 <script src="js/ui/vistas/reportes.js"></script>
 <script src="js/ui/vistas/bitacora.js"></script>
 <script src="js/ui/router.js"></script>
