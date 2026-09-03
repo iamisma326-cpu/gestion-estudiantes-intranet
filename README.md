@@ -33,10 +33,12 @@ python -m http.server 8899
 
 | Usuario | Contraseña | Rol |
 |---|---|---|
+| admin | admin123 | Administrador |
 | secretaria | sec123 | Secretaría |
-| estudiante | est123 | Estudiante |
+| tesoreria | tes123 | Tesorería |
+| 74296138 | 74296138 | Estudiante (usuario y clave = DNI) |
 
-> Flujo de prueba: pagar matrícula como Secretaría (Pagos) → matricular como Secretaría → solicitar carné de medio pasaje como Estudiante → aprobar como Secretaría → ver el carné emitido.
+> Flujo de prueba: el estudiante inicia su trámite y sube voucher y foto → Tesorería valida el voucher → Secretaría aprueba la foto → conformidad final (Matriculado) → solicitar carné de medio pasaje como Estudiante.
 
 ## Estructura
 

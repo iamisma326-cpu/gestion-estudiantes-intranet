@@ -49,24 +49,23 @@ function iguales(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw
 
 console.log("== SEMILLAS Y CATÁLOGOS ==");
 prueba("Semillas cargadas: usuarios, carreras, turnos, semestres", () => {
-  afirmar(Store.leer("usuarios").length === 6, "6 usuarios (4 roles + 2 ingresantes)");
+  afirmar(Store.leer("usuarios").length === 4, "4 usuarios (Administrador, Secretaría, Tesorería, Estudiante)");
   afirmar(Store.leer("carreras").length === 3, "3 carreras");
   afirmar(Store.leer("turnos").length === 2, "2 turnos (Mañana y Noche)");
   afirmar(Store.leer("ciclos").length === 6);
   afirmar(Store.leer("semestres").length === 2);
-  afirmar(Store.leer("ingresantes").length === 2, "2 ingresantes demo");
   afirmar(!ESQUEMA.modulos && !ESQUEMA.asignaturas, "sin plan de estudios en el sistema");
 });
 prueba("Semestre activo es 2026-I", () => {
   iguales(Pagos.semestreActivo().codigo, "2026-I");
 });
 
-console.log("== AUTENTICACIÓN Y ACCESO INTELIGENTE ==");
+console.log("== AUTENTICACIÓN ==");
 prueba("Login correcto e incorrecto", () => {
   afirmar(Sesion.entrar("admin", "admin123").ok);
   afirmar(Sesion.entrar("secretaria", "sec123").ok);
   afirmar(Sesion.entrar("tesoreria", "tes123").ok);
-  afirmar(Sesion.entrar("estudiante", "est123").ok);
+  afirmar(Sesion.entrar("74296138", "74296138").ok, "estudiante entra con DNI como usuario y clave");
   afirmar(!Sesion.entrar("admin", "malaclave").ok, "clave incorrecta");
   afirmar(!Sesion.entrar("jefe", "jefe123").ok, "jefe ya no existe");
 });
@@ -77,39 +76,10 @@ prueba("Roles filtran menú", () => {
   Sesion.entrar("tesoreria", "tes123");
   afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"), "Tesorería NO ve Catálogos");
   afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"), "Tesorería ve Pagos");
-  Sesion.entrar("estudiante", "est123");
+  Sesion.entrar("74296138", "74296138");
   afirmar(!Sesion.menuPorRol().some(m => m.id === "catalogos"), "Estudiante no ve Catálogos");
   afirmar(Sesion.menuPorRol().some(m => m.id === "matriculas"), "Estudiante ve Matrículas");
   afirmar(Sesion.menuPorRol().some(m => m.id === "pagos"), "Estudiante ve Pagos");
-});
-prueba("Primer acceso: DNI → cambio de clave → sesión iniciada", () => {
-  Sesion.salir(); /* asegurar sesión limpia */
-  const r1 = Sesion.entrarDNI("79900001");
-  afirmar(r1.ok, "entrarDNI acepta ingresante demo");
-  afirmar(r1.nombre === "Pedro García López", "nombre del ingresante: " + r1.nombre);
-  afirmar(!Sesion.usuario, "aún no inicia sesión");
-  const r2 = Sesion.completarPrimerAcceso("nuevaClave123", "pedro@correo.com");
-  afirmar(r2.ok, "primer acceso completado: " + (r2.errores || []).join(";"));
-  afirmar(Sesion.usuario.rol === "Estudiante", "sesión iniciada como Estudiante");
-  /* ya no puede volver a entrar por DNI */
-  const r3 = Sesion.entrarDNI("79900001");
-  afirmar(!r3.ok, "rechazo: ya configuró acceso");
-  /* login normal con nueva clave */
-  afirmar(Sesion.entrar("79900001", "nuevaClave123").ok, "login normal con nueva clave");
-});
-prueba("DNI inválido rechazado", () => {
-  afirmar(!Sesion.entrarDNI("1234").ok, "formato corto");
-  afirmar(!Sesion.entrarDNI("00000000").ok, "DNI no registrado");
-});
-prueba("Login normal con clave temporal NO entra: fuerza primer acceso", () => {
-  Sesion.salir(); /* asegurar sesión limpia */
-  /* U006 (79900002) aún no completó su primer acceso */
-  const r = Sesion.entrar("79900002", "12345678");
-  afirmar(r.ok && r.primerAcceso === true, "devuelve primerAcceso=true");
-  afirmar(!Sesion.usuario, "no inicia sesión todavía");
-  const r2 = Sesion.completarPrimerAcceso("miclave2026", "ana@correo.com");
-  afirmar(r2.ok, "primer acceso completado: " + (r2.errores || []).join(";"));
-  afirmar(Sesion.entrar("79900002", "miclave2026").ok, "ahora sí entra con la nueva clave");
 });
 
 console.log("== PERMISOS: SOLO ADMIN/SECRETARÍA EDITA ==");
@@ -120,7 +90,7 @@ prueba("Tesorería y Estudiante NO pueden registrar/editar matrículas", () => {
     tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
   });
   afirmar(!r1.ok && /rol no permite/.test(r1.errores[0]), "Tesorería bloqueada: " + (r1.errores || []).join(";"));
-  Sesion.entrar("estudiante", "est123");
+  Sesion.entrar("74296138", "74296138");
   const r2 = Matriculas.registrar({
     semestre: "2026-I", estudiante: "E0005", carrera: "CEI", ciclo: "C1", turno: "M",
     tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
@@ -202,7 +172,7 @@ prueba("Vacantes agotadas bloquean matriculación", () => {
 
 console.log("== PORTAL MATRÍCULA 2.0 (SOLICITUD ESTUDIANTE, VOUCHER, FOTO) ==");
 prueba("Estudiante inicia trámite de matrícula (Paso 2)", () => {
-  Sesion.entrar("estudiante", "est123");
+  Sesion.entrar("74296138", "74296138");
   const codEst = "E0005";
   const r = Matriculas.iniciarTramite(codEst, { carrera: "CEI", ciclo: "C1", turno: "M", tipo: "Ordinaria" });
   afirmar(r.ok, "trámite iniciado: " + (r.errores || []).join(";"));
@@ -267,7 +237,7 @@ prueba("Conformidad final (Paso 4) → Matriculado", () => {
   afirmar(!!r.registro.fechaConformidad, "fecha de conformidad registrada");
 });
 prueba("Rol inválido no puede validar voucher ni aprobar foto", () => {
-  Sesion.entrar("estudiante", "est123");
+  Sesion.entrar("74296138", "74296138");
   const p = Pagos.vouchersPendientes()[0];
   if (p) {
     const r = Pagos.validarVoucher(p.codigo, true, "");
@@ -356,7 +326,7 @@ prueba("Flujo de estados: no se puede saltar etapas", () => {
 console.log("== STORE / VALIDACIONES ==");
 prueba("Validaciones de esquema: DNI duplicado, campos obligatorios, códigos pk", () => {
   const dup = Store.insertar("estudiantes", {
-    apellidos: "Z", nombres: "Z", dni: "71234567", fechaNac: "2000-01-01",
+    apellidos: "Z", nombres: "Z", dni: "74296138", fechaNac: "2000-01-01",
     sexo: "M", direccion: "x", distrito: "y"
   });
   afirmar(!dup.ok && /DNI ya/.test(dup.errores[0]), "DNI duplicado rechazado");

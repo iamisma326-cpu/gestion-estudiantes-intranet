@@ -1,68 +1,23 @@
-/* autenticacion.js — sesión, roles, menú por rol, acceso inteligente y bitácora */
+/* autenticacion.js — sesión, roles, menú por rol y bitácora */
 "use strict";
 
 const Sesion = {
   usuario: null,
-  pendientePrimerAcceso: null,
 
-  /* login normal (usuarios regulares) */
   entrar(usuarioTxt, claveTxt) {
     const u = Store.leer("usuarios").find(
       x => x.usuario === limpiarTexto(usuarioTxt) && x.claveHash === hashSimple(claveTxt)
     );
     if (!u) return { ok: false, error: "Usuario o contraseña incorrectos" };
     if (u.estado !== "Activo") return { ok: false, error: "Usuario inactivo" };
-    /* un ingresante que aún no completó su primer acceso NO puede entrar por el
-       login normal: se le redirige a la pantalla de cambio de clave + correo */
-    if (u.forzarCambioClave) {
-      this.pendientePrimerAcceso = u;
-      return { ok: true, primerAcceso: true, nombre: u.nombre };
-    }
     this.usuario = { codigo: u.codigo, usuario: u.usuario, rol: u.rol, nombre: u.nombre };
     this.registrarAccion("Iniciar sesión", "Rol: " + u.rol);
-    return { ok: true };
-  },
-
-  /* Paso 1 del borrador: nuevos ingresantes entran con su DNI (clave temporal).
-     Si el usuario aún tiene forzarCambioClave, no inicia sesión: deja al estudiante
-     en la pantalla de cambio de clave + registro de correo. */
-  entrarDNI(dniTxt) {
-    const dni = limpiarTexto(dniTxt);
-    if (!/^\d{8}$/.test(dni)) return { ok: false, error: "DNI inválido (8 dígitos)" };
-    const u = Store.leer("usuarios").find(x => x.usuario === dni);
-    if (!u) return { ok: false, error: "DNI no registrado como nuevo ingresante" };
-    if (!u.forzarCambioClave)
-      return { ok: false, error: "Este usuario ya configuró su acceso. Use el inicio de sesión normal." };
-    this.pendientePrimerAcceso = u;
-    return { ok: true, nombre: u.nombre };
-  },
-
-  /* completa el primer acceso: nueva clave + correo obligatorio */
-  completarPrimerAcceso(claveNueva, correo) {
-    const u = this.pendientePrimerAcceso;
-    if (!u) return { ok: false, error: "No hay un primer acceso pendiente" };
-    if (!claveNueva || claveNueva.length < 6)
-      return { ok: false, error: "La clave debe tener al menos 6 caracteres" };
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo || ""))
-      return { ok: false, error: "Indique un correo electrónico válido" };
-    const res = Store.actualizar("usuarios", u.codigo, {
-      claveHash: hashSimple(claveNueva),
-      correo: limpiarTexto(correo),
-      forzarCambioClave: false,
-      primerIngreso: true
-    });
-    if (!res.ok) return res;
-    const actualizado = Store.obtener("usuarios", u.codigo);
-    this.pendientePrimerAcceso = null;
-    this.usuario = { codigo: actualizado.codigo, usuario: actualizado.usuario, rol: actualizado.rol, nombre: actualizado.nombre };
-    this.registrarAccion("Primer acceso completado", u.usuario + " — correo registrado");
     return { ok: true };
   },
 
   salir() {
     if (this.usuario) this.registrarAccion("Cerrar sesión", "");
     this.usuario = null;
-    this.pendientePrimerAcceso = null;
     localStorage.removeItem("ia_sesion");
   },
 

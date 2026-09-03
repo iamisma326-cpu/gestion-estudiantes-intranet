@@ -6,20 +6,15 @@ function sembrarTodo() {
   Store.vaciarTodo();
 
   /* ===== usuarios (4 roles) =====
-     U005/U006: nuevos ingresantes, entran con su DNI (clave temporal 12345678)
-     y el sistema les fuerza cambio de clave + registro de correo. */
+     El estudiante demo entra con su DNI como usuario y contraseña (74296138). */
   const usuarios = [
     ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
     ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
     ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
-    ["U004", "estudiante", "est123", "Estudiante", "Jhon Pérez Mamani"],
-    ["U005", "79900001", "12345678", "Estudiante", "Pedro García López"],
-    ["U006", "79900002", "12345678", "Estudiante", "Ana Vargas Díaz"]
+    ["U004", "74296138", "74296138", "Estudiante", "Jhon Pérez Mamani"]
   ];
   Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
-    correo: "", forzarCambioClave: ["U005", "U006"].includes(codigo),
-    primerIngreso: false,
     estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO()
   })));
 
@@ -70,15 +65,9 @@ function sembrarTodo() {
       });
   Store.escribir("vacantes", vacantes);
 
-  /* ===== ingresantes (carga inicial del Administrador) ===== */
-  Store.escribir("ingresantes", [
-    { codigo: "I0001", dni: "79900001", apellidos: "García López", nombres: "Pedro", carrera: "CEI", semestre: "2026-I", ciclo: "C1", estado: "Cargado", creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "I0002", dni: "79900002", apellidos: "Vargas Díaz", nombres: "Ana", carrera: "CON", semestre: "2026-I", ciclo: "C1", estado: "Cargado", creado: ahoraISO(), actualizado: ahoraISO() }
-  ]);
-
   /* ===== estudiantes demo ===== */
   const demo = [
-    ["Quispe Mamani", "Jhon", "71234567", "M", "1998-03-15", "Av. Los Próceres 1250", "San Juan de Lurigancho"],
+    ["Quispe Mamani", "Jhon", "74296138", "M", "1998-03-15", "Av. Los Próceres 1250", "San Juan de Lurigancho"],
     ["Flores Soto", "María", "71893456", "F", "1999-07-22", "Jr. Lima 455", "Cercado de Lima"],
     ["Rojas Vega", "Carlos", "70456123", "M", "2000-11-02", "Av. Brasil 2100", "Magdalena del Mar"],
     ["Huamán Ccahuana", "Rosa", "73451209", "F", "1997-01-30", "Calle Las Begonias 320", "Jesús María"],

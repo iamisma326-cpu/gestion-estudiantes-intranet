@@ -6,7 +6,7 @@ const VistaCatalogos = {
     ["carreras", "Carreras"], ["turnos", "Turnos"], ["ciclos", "Ciclos"], ["semestres", "Semestres"],
     ["conceptosPago", "Conceptos de pago"],
     ["tiposMatricula", "Tipos de matrícula"],
-    ["vacantes", "Vacantes"], ["ingresantes", "Ingresantes"], ["usuarios", "Usuarios"]
+    ["vacantes", "Vacantes"], ["usuarios", "Usuarios"]
   ],
 
   render(cont, params) {
@@ -83,32 +83,9 @@ const VistaCatalogos = {
           if (entidad === "vacantes") {
             datos.codigo = (datos.semestre || "") + "-" + (datos.carrera || "") + "-" + (datos.turno || "");
           }
-          if (entidad === "ingresantes") {
-            if (!datos.estado) datos.estado = "Pendiente";
-          }
           const res = esNuevo ? Store.insertar(entidad, datos) : Store.actualizar(entidad, registro[def.id], datos);
           if (UI.errores(res, dlg.querySelector("#zona-errores-modal") || null)) {
-            /* al crear un ingresante, crear automáticamente el usuario
-               (usuario = DNI, clave temporal = "12345678", forzarCambioClave) */
-            if (esNuevo && entidad === "ingresantes" && res.registro) {
-              const codUsu = "U" + String(Store.leer("usuarios").length + 1).padStart(3, "0");
-              const uRes = Store.insertar("usuarios", {
-                codigo: codUsu, usuario: datos.dni || "",
-                claveHash: hashSimple("12345678"),
-                rol: "Estudiante", nombre: (datos.apellidos || "") + " " + (datos.nombres || ""),
-                correo: "", forzarCambioClave: true, primerIngreso: false,
-                estado: "Activo"
-              });
-              if (uRes.ok) {
-                Store.actualizar("ingresantes", res.registro.codigo, { estado: "Cargado" });
-                Sesion.registrarAccion("Crear ingresante y usuario", res.registro.codigo + " → " + codUsu);
-              } else {
-                UI.toast("Ingresante guardado pero no se pudo crear el usuario: " + (uRes.errores || []).join("; "), "error");
-                return;
-              }
-            } else {
-              Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
-            }
+            Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
             UI.cerrarModal(); UI.toast("Guardado correctamente", "ok"); Router.refrescar();
           } else {
             dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");

@@ -32,7 +32,7 @@ Cada sección del plan anota su **equivalente C#** para la sustentación.
 
 | Rol (borrador) | Responsabilidades en el sistema | Menú |
 |---|---|---|
-| **Administrador** | Carga data inicial de **ingresantes**; visualiza **Dashboard estadístico**; mantiene catálogos, usuarios y bitácora | Dashboard, Ingresantes, Catálogos, Usuarios, Bitácora |
+| **Administrador** | Mantiene catálogos y usuarios; visualiza **Dashboard estadístico** | Dashboard, Catálogos, Usuarios, Bitácora |
 | **Estudiante** | Inicia trámite de matrícula, **sube voucher y foto**, descarga **Ficha PDF**, solicita **Carné de Medio Pasaje** | Inicio, Mi matrícula, Mis trámites, Mis pagos, Mis notificaciones |
 | **Tesorería** | **Valida el voucher** (aspecto financiero): aprueba o rechaza con motivo | Inicio, Bandeja de vouchers, Pagos |
 | **Secretaría Académica** | **Aprueba/rechaza la foto**, da **conformidad final** de matrícula, emite carné, nóminas, trámites | Inicio, Bandeja de fotos, Matrículas, Trámites, Pagos, Reportes, Bitácora |
@@ -52,21 +52,12 @@ Notas de alineación:
 
 ## 2. Modelo de datos (cambios sobre el esquema actual)
 
-### 2.1 Entidad `usuarios` (ampliada — Paso 1 del borrador)
-| Campo nuevo | Tipo | Uso |
-|---|---|---|
-| `correo` | string | Obligatorio tras primer acceso (registro de correo) |
-| `forzarCambioClave` | bool | Nuevos ingresantes: al entrar con DNI se fuerza cambio de clave |
-| `primerIngreso` | bool | Marca el ingreso vía DNI antes de completar el registro |
-| `usuario` | string | Regulares: credenciales habituales. Nuevos: **DNI** |
+### 2.1 Entidad `usuarios` (sin cambios de esquema)
+- Todos los usuarios entran con **usuario + contraseña** (login único).
+- El estudiante demo usa su **DNI como usuario y como clave** (74296138).
+- La gestión de usuarios (crear con clave) la hace Administrador/Secretaría desde Catálogos → Usuarios.
 
-### 2.2 Entidad `ingresantes` (nueva — carga inicial del Administrador)
-`codigo, dni, apellidos, nombres, carrera, semestre, ciclo, estado (Pendiente/Cargado)`
-- Administrador carga el listado (CSV manual o formulario).
-- Al cargar un ingresante se crea su `usuario` (usuario = DNI, clave temporal, `forzarCambioClave=true`)
-  y un `estudiante` pendiente de primer acceso.
-
-### 2.3 Entidad `pagos` (ampliada — voucher del Paso 2)
+### 2.2 Entidad `pagos` (ampliada — voucher del Paso 2)
 | Campo nuevo | Tipo | Uso |
 |---|---|---|
 | `voucher` | dataURL | Imagen/PDF del voucher subido por el estudiante |
@@ -110,19 +101,17 @@ Notas de alineación:
 
 ## 3. Flujo del proceso (mapeo borrador → sistema)
 
-### Paso 1 — Acceso Inteligente
-**Borrador:** Regulares con credenciales habituales. Nuevos ingresan con DNI, se fuerza cambio de clave y registro de correo.
+### Paso 1 — Acceso (login único)
+**Borrador:** Regulares con credenciales habituales. Nuevos ingresan con DNI y se fuerza cambio de clave.
 
-**Implementación:**
-1. Login normal (sistema actual) para usuarios existentes.
-2. En la pantalla de login, opción **"¿Nuevo ingresante? Entra con tu DNI"**.
-3. El sistema busca el `usuario` creado desde `ingresantes` (usuario = DNI, clave temporal
-   inicial, ej. primer ingreso = `dni` repetido o generada).
-4. Si `forzarCambioClave=true`: pantalla obligatoria de **cambio de clave + registro de correo**
-   (no se puede salir sin completarla; se registra en bitácora).
-5. Tras completar, redirige a **Mi matrícula** (Paso 2).
+**Implementación (simplificada por decisión del usuario):**
+1. **Un solo login** con usuario + contraseña para todos los roles (se eliminó el flujo
+   "nuevo ingresante" por DNI por considerarse confuso).
+2. El estudiante demo entra con su **DNI como usuario y contraseña** (74296138 / 74296138).
+3. Los usuarios los crea Administrador/Secretaría desde Catálogos → Usuarios (con clave inicial).
+4. Tras entrar, redirige a **Inicio** (Paso 2 desde "Mi matrícula").
 
-**Equivalente C#:** `AccountController` con doble flujo (`Login`, `PrimerAccesoDNI`, `CambiarClave`); ASP.NET Identity con `MustChangePassword`.
+**Equivalente C#:** `AccountController.Login` + ASP.NET Identity; sin flujo de primer acceso.
 
 ### Paso 2 — Carga Documentaria
 **Borrador:** El estudiante sube voucher (foto/PDF) y fotografía digital (recortada, fondo blanco) desde su panel.
@@ -210,8 +199,8 @@ para los correos transaccionales (Pago aprobado, Foto rechazada, Matrícula fina
 
 ### Sprint 1 — Base de datos, Login inteligente y perfiles
 - Esquema v2 (`esquema.js`): campos nuevos en usuarios/pagos/estudiantes/matrículas,
-  entidades `ingresantes` y `notificaciones`; `ROLES = [Administrador, Estudiante, Tesorería, Secretaría]`.
-- Semillas v2: usuarios demo de los 4 roles + 2 ingresantes demo + pagos demo con voucher simulado.
+- Esquema v2: campos voucher/foto/etapa y entidad `notificaciones`; `ROLES = [Administrador, Estudiante, Tesorería, Secretaría]`.
+- Semillas v2: usuarios demo de los 4 roles + pagos demo con voucher simulado.
 - Login inteligente: entrada con DNI, pantalla forzada de cambio de clave + correo.
 - Menú por rol (autenticacion.js) y router.
 - Tests: login normal, primer acceso DNI, cambio de clave forzado, menús por rol (4).
@@ -249,16 +238,15 @@ para los correos transaccionales (Pago aprobado, Foto rechazada, Matrícula fina
 | Archivo | Cambio |
 |---|---|
 | `js/datos/esquema.js` | Campos/entidades nuevas; ROLES (4) |
-| `js/datos/semillas.js` | Usuarios 4 roles, ingresantes, vouchers/fotos demo, v2.0 |
+| `js/datos/semillas.js` | Usuarios 4 roles, vouchers/fotos demo, v2.0 |
 | `js/datos/store.js` | Sin cambios (CRUD genérico) — validar tamaño de dataURL |
-| `js/negocio/autenticacion.js` | Primer acceso DNI, cambio clave forzado, menú 4 roles |
+| `js/negocio/autenticacion.js` | Menú 4 roles, login normal |
 | `js/negocio/matriculas.js` | Etapa documental, conformidad final, reglas voucher/foto |
 | `js/negocio/pagos.js` | Voucher: subida, aprobación/rechazo de Tesorería |
 | `js/negocio/estudiantes.js` (nuevo) | Foto: subida, aprobación/rechazo de Secretaría, reintentos |
-| `js/negocio/ingresantes.js` (nuevo) | Carga inicial del Administrador |
 | `js/negocio/notificaciones.js` (nuevo) | Bandeja + email simulado |
 | `js/negocio/estadisticas.js` (nuevo) | Datos para dashboard |
-| `js/ui/vistas/login.js` | Entrada con DNI + pantalla de cambio de clave/correo |
+| `js/ui/vistas/login.js` | Login único (usuario + contraseña) |
 | `js/ui/vistas/dashboard.js` | Rama Administrador (gráficos) + estados documentales |
 | `js/ui/vistas/matriculas.js` | Bandeja de fotos (Secretaría), conformidad, etapas |
 | `js/ui/vistas/pagos.js` | Bandeja de vouchers (Tesorería) |

@@ -19,23 +19,7 @@ const ESQUEMA = {
       { n: "claveHash", req: true, et: "Clave" },
       { n: "rol", req: true, opciones: ROLES, et: "Rol" },
       { n: "nombre", req: true, et: "Nombre" },
-      { n: "correo", tipo: "email", et: "Correo electrónico" },
-      { n: "forzarCambioClave", tipo: "bool", et: "Forzar cambio de clave (primer acceso)" },
-      { n: "primerIngreso", tipo: "bool", et: "Ingresó por DNI (nuevo ingresante)" },
       { n: "estado", req: true, et: "Estado" }
-    ]
-  },
-  ingresantes: {
-    id: "codigo",
-    campos: [
-      { n: "codigo", req: true, pk: true, et: "Código", mayus: true },
-      { n: "dni", req: true, patron: /^\d{8}$/, et: "DNI" },
-      { n: "apellidos", req: true, et: "Apellidos" },
-      { n: "nombres", req: true, et: "Nombres" },
-      { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
-      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
-      { n: "ciclo", req: true, ref: "ciclos", et: "Ciclo" },
-      { n: "estado", req: true, opciones: ["Pendiente", "Cargado"], et: "Estado" }
     ]
   },
   carreras: {
