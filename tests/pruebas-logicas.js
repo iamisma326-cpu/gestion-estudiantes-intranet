@@ -8,7 +8,8 @@ const base = path.join(__dirname, "..", "js");
 const archivos = [
   "datos/esquema.js", "datos/store.js", "datos/semillas.js",
   "negocio/autenticacion.js", "negocio/pagos.js", "negocio/matriculas.js",
-  "negocio/estudiantes.js", "negocio/notificaciones.js", "negocio/tramites.js"
+  "negocio/estudiantes.js", "negocio/notificaciones.js", "negocio/tramites.js",
+  "negocio/academico.js"
 ];
 const fuente = archivos.map(a => fs.readFileSync(path.join(base, a), "utf8")).join("\n");
 const MARCADOR = "/*==" + "CORTE==*/";
@@ -49,7 +50,7 @@ function iguales(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw
 
 console.log("== SEMILLAS Y CATÁLOGOS ==");
 prueba("Semillas cargadas: usuarios, carreras, turnos, semestres", () => {
-  afirmar(Store.leer("usuarios").length === 4, "4 usuarios (Administrador, Secretaría, Tesorería, Estudiante)");
+  afirmar(Store.leer("usuarios").length === 5, "5 usuarios (Administrador, Secretaría, Tesorería, Estudiante, Docente)");
   afirmar(Store.leer("carreras").length === 3, "3 carreras");
   afirmar(Store.leer("turnos").length === 2, "2 turnos (Mañana y Noche)");
   afirmar(Store.leer("ciclos").length === 6);
@@ -360,6 +361,107 @@ prueba("Bitácora registra operaciones", () => {
   afirmar(bit.some(b => b.accion === "Registrar matrícula"));
   afirmar(bit.some(b => b.accion === "Emitir carné de medio pasaje"));
   afirmar(bit.some(b => b.accion === "Cambio de turno aplicado"));
+});
+
+/* ===== INTRANET ACADÉMICA (rol Docente) ===== */
+
+prueba("Semillas académicas cargadas (docentes, unidades, horarios, notas, encuestas)", () => {
+  afirmar(Store.leer("docentes").length >= 2, "hay docentes");
+  afirmar(Store.leer("unidadesDidacticas").length >= 7, "hay unidades didácticas");
+  afirmar(Store.leer("horarios").length >= 7, "hay horarios");
+  afirmar(Store.leer("notas").length >= 7, "hay notas");
+  afirmar(Store.leer("encuestas").length === 1, "hay 1 encuesta activa");
+  afirmar(Store.leer("usuarios").some(u => u.rol === "Docente"), "usuario Docente existe");
+});
+
+prueba("Menú del Docente: solo Inicio + Mis cursos", () => {
+  Sesion.entrar("docente", "doc123");
+  const ids = Sesion.menuPorRol().map(m => m.id);
+  afirmar(ids.includes("mis-cursos"), "tiene Mis cursos: " + ids.join(","));
+  afirmar(!ids.includes("bandejas") && !ids.includes("catalogos"), "sin vistas administrativas");
+  Sesion.salir();
+});
+
+prueba("Docente ve solo sus cursos (ADS01), no los de otros docentes", () => {
+  Sesion.entrar("docente", "doc123");
+  const cursos = Academico.cursosDelDocente(Sesion.usuario);
+  afirmar(cursos.length === 2, "2 horarios de ADS01: " + cursos.length);
+  afirmar(cursos.every(h => h.unidad === "ADS01"), "todos son ADS01");
+  Sesion.salir();
+});
+
+prueba("guardarNota: aprueba con >=10.5, desaprueba con <10.5, rechaza fuera de rango", () => {
+  const r1 = Academico.guardarNota("E0004", "ADS01", "2026-I", 15, 1);
+  afirmar(r1.ok && r1.registro.estado === "Aprobado", "15 → Aprobado");
+  const r2 = Academico.guardarNota("E0004", "ADS01", "2026-I", 8, 1);
+  afirmar(r2.ok && r2.registro.estado === "Desaprobado", "8 → Desaprobado");
+  const r3 = Academico.guardarNota("E0004", "ADS01", "2026-I", 25, 1);
+  afirmar(!r3.ok, "25 → rechazado");
+  /* upsert: no duplica */
+  const total = Store.leer("notas").filter(n => n.estudiante === "E0004" && n.unidad === "ADS01").length;
+  afirmar(total === 1, "un solo registro (upsert): " + total);
+});
+
+prueba("Promedio ponderado por créditos", () => {
+  /* E0001: MAT01(3cr)=16, COM01(3cr)=15, ING01(2cr)=11, CFD01(2cr)=10 → (48+45+22+20)/10 = 13.5 */
+  const p = Academico.promedioPonderado("E0001", "2025-II");
+  afirmar(Math.abs(p - 13.5) < 0.01, "promedio 13.5: " + p);
+});
+
+prueba("Código rojo (desaprobado) y pre-requisitos", () => {
+  afirmar(Academico.esDesaprobado("E0002", "MAT01"), "E0002 tiene MAT01 desaprobado");
+  afirmar(!Academico.esDesaprobado("E0001", "MAT01"), "E0001 no tiene rojos");
+  /* PR02 exige ADS01 aprobado: nadie lo tiene aún → bloqueado */
+  afirmar(!Academico.preRequisitosOk("E0001", "PR02"), "PR02 bloqueado sin ADS01");
+  /* ADS01 exige MAT01 aprobado: E0001 sí → ok */
+  afirmar(Academico.preRequisitosOk("E0001", "ADS01"), "ADS01 ok con MAT01 aprobado");
+});
+
+prueba("Ventana de auto-asistencia: abrir, confirmar dentro, duplicado bloqueado", () => {
+  Sesion.entrar("docente", "doc123");
+  const r = Academico.abrirVentana("ADS01", "M", "00:00", "23:59", "docente");
+  afirmar(r.ok, "ventana abierta: " + (r.errores || []).join(";"));
+  Sesion.salir();
+  const rAsis = Academico.confirmarAsistencia("E0001", "ADS01");
+  afirmar(rAsis.ok, "asistencia confirmada: " + (rAsis.errores || []).join(";"));
+  const rDup = Academico.confirmarAsistencia("E0001", "ADS01");
+  afirmar(!rDup.ok, "duplicado bloqueado");
+  const fuera = Academico.confirmarAsistencia("E0004", "ADS01");
+  afirmar(fuera.ok, "otro estudiante también puede confirmar");
+  /* cerrar todas las ventanas y verificar bloqueo */
+  Store.leer("autoAsistenciaVentanas").filter(v => v.activa).forEach(v => Academico.cerrarVentana(v.codigo));
+  const rCerrada = Academico.confirmarAsistencia("E0005", "ADS01");
+  afirmar(!rCerrada.ok, "sin ventana activa → bloqueado");
+});
+
+prueba("Encuestas: pendientes bloquean notas, al responder se desbloquean", () => {
+  afirmar(Academico.notasBloqueadas("E0001"), "notas de E0001 bloqueadas (encuesta sin responder)");
+  const enc = Academico.pendientesDe("E0001")[0];
+  afirmar(!!enc, "hay encuesta pendiente");
+  const r = Academico.responderEncuesta("E0001", enc.codigo, [5, 4, 5, 4, 5]);
+  afirmar(r.ok, "respuestas aceptadas: " + (r.errores || []).join(";"));
+  afirmar(!Academico.notasBloqueadas("E0001"), "notas desbloqueadas");
+  const rDup = Academico.responderEncuesta("E0001", enc.codigo, [5, 4, 5, 4, 5]);
+  afirmar(!rDup.ok, "duplicado bloqueado");
+  const rInc = Academico.responderEncuesta("E0002", enc.codigo, [5, 4]);
+  afirmar(!rInc.ok, "respuestas incompletas rechazadas");
+});
+
+prueba("Reporte de encuesta del docente: promedios y participación", () => {
+  const rep = Academico.reporteDeEncuesta("ENC01");
+  afirmar(rep.totalRespuestas === 1, "1 respuesta");
+  afirmar(rep.resumen.length === 5, "5 preguntas");
+  afirmar(Math.abs(rep.resumen[0].promedio - 5) < 0.01, "primera pregunta promedio 5: " + rep.resumen[0].promedio);
+  const encDocente = Academico.encuestasDelDocente(Sesion.usuario || { codigo: "U005" });
+  afirmar(encDocente.some(e => e.codigo === "ENC01"), "la encuesta aparece para el docente D001");
+});
+
+prueba("Porcentaje de asistencia por curso", () => {
+  const p = Academico.porcentajePorCurso("E0001", "2026-I");
+  afirmar(p.length >= 1 && p[0].codigo === "ADS01", "ADS01 presente en el cálculo");
+  /* semilla 4 registros (75%) + 1 auto-asistencia del test previo (Presente) → 4/5 = 80%... 
+     el test de ventana inserta 1 más para E0001 → 5 asistidas / 6 total ≈ 83% */
+  afirmar(p[0].porcentaje === 83, "83% de asistencia: " + p[0].porcentaje);
 });
 
 console.log("\n===== RESULTADO: " + pasadas + " pasaron, " + fallidas + " fallaron =====");

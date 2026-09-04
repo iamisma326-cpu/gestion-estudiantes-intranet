@@ -2,7 +2,7 @@
 "use strict";
 
 /* roles del sistema (Portal Matrícula 2.0): Administrador, Estudiante, Tesorería, Secretaría */
-const ROLES = ["Administrador", "Estudiante", "Tesorería", "Secretaría"];
+const ROLES = ["Administrador", "Estudiante", "Tesorería", "Secretaría", "Docente"];
 
 /* etapas del flujo documental de matrícula (borrador V2: carga → doble validación → conformidad) */
 const ETAPAS_MATRICULA = ["Documentos pendientes", "En validación", "Matriculado"];
@@ -159,6 +159,106 @@ const ESQUEMA = {
       { n: "fechaEmision", req: true, tipo: "date", soloLectura: true, et: "Emisión" },
       { n: "vigenciaHasta", req: true, tipo: "date", soloLectura: true, et: "Vigente hasta" },
       { n: "estado", req: true, opciones: ["Emitido", "Entregado"], et: "Estado" }
+    ]
+  },
+  /* ===== intranet académica (alumno-intranet.pdf) ===== */
+  unidadesDidacticas: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, pk: true, et: "Código", mayus: true },
+      { n: "nombre", req: true, et: "Unidad didáctica" },
+      { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
+      { n: "ciclo", req: true, ref: "ciclos", et: "Ciclo" },
+      { n: "creditos", req: true, tipo: "number", min: 0, et: "Créditos" },
+      { n: "preRequisitos", tipo: "array", et: "Pre-requisitos (códigos)" },
+      { n: "estado", req: true, opciones: ["Activo", "Inactivo"], et: "Estado" }
+    ]
+  },
+  horarios: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "unidad", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
+      { n: "ciclo", req: true, ref: "ciclos", et: "Ciclo" },
+      { n: "turno", req: true, ref: "turnos", et: "Turno" },
+      { n: "seccion", req: true, et: "Sección" },
+      { n: "dia", req: true, opciones: ["LU", "MA", "MI", "JU", "VI", "SA"], et: "Día" },
+      { n: "horaInicio", req: true, et: "Inicio" },
+      { n: "horaFin", req: true, et: "Fin" },
+      { n: "aula", et: "Aula" },
+      { n: "docente", ref: "docentes", et: "Docente" },
+      { n: "cupoTotal", req: true, tipo: "number", min: 1, et: "Cupo total" }
+    ]
+  },
+  notas: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "unidad", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "nota", tipo: "number", min: 0, max: 20, et: "Nota (0-20)" },
+      { n: "estado", req: true, opciones: ["Pendiente", "Aprobado", "Desaprobado"], et: "Estado" },
+      { n: "veces", req: true, tipo: "number", min: 1, et: "Veces llevado" }
+    ]
+  },
+  asistencias: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "unidad", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "fecha", req: true, tipo: "date", et: "Fecha" },
+      { n: "estado", req: true, opciones: ["Presente", "Ausente", "Tardanza"], et: "Estado" }
+    ]
+  },
+  autoAsistenciaVentanas: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "unidad", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "turno", req: true, ref: "turnos", et: "Turno" },
+      { n: "fecha", req: true, tipo: "date", et: "Fecha" },
+      { n: "horaInicio", req: true, et: "Inicio" },
+      { n: "horaFin", req: true, et: "Fin" },
+      { n: "activa", req: true, tipo: "bool", et: "Activa" },
+      { n: "creadoPor", et: "Creada por" }
+    ]
+  },
+  encuestas: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "titulo", req: true, et: "Título" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "curso", req: true, ref: "unidadesDidacticas", et: "Curso" },
+      { n: "docente", req: true, ref: "docentes", et: "Docente" },
+      { n: "preguntas", tipo: "array", et: "Preguntas" },
+      { n: "activa", req: true, tipo: "bool", et: "Activa" }
+    ]
+  },
+  encuestasRespuestas: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "encuesta", req: true, ref: "encuestas", et: "Encuesta" },
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "respuestas", tipo: "array", et: "Respuestas" },
+      { n: "fecha", req: true, tipo: "date", soloLectura: true, et: "Fecha" }
+    ]
+  },
+  docentes: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "usuario", ref: "usuarios", et: "Usuario" },
+      { n: "nombre", req: true, et: "Nombres" },
+      { n: "apellido", req: true, et: "Apellidos" },
+      { n: "email", et: "Email" },
+      { n: "telefono", et: "Teléfono" },
+      { n: "especialidad", et: "Especialidad" }
     ]
   },
   vacantes: {

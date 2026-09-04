@@ -2,16 +2,17 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.2.0") return;
+  if (localStorage.getItem("ia_version") === "2.3.0") return;
   Store.vaciarTodo();
 
-  /* ===== usuarios (4 roles) =====
-     El estudiante demo entra con su DNI como usuario y contraseña (74296138). */
+  /* ===== usuarios (5 roles) =====
+     admin/admin123 — secretaria/sec123 — tesoreria/tes123 — docente/doc123 — 74296138/74296138 */
   const usuarios = [
     ["U001", "admin", "admin123", "Administrador", "Carlos Ramírez Soto"],
     ["U002", "secretaria", "sec123", "Secretaría", "Lucía Fernández Rojas"],
     ["U003", "tesoreria", "tes123", "Tesorería", "Marta Quispe Alanoca"],
-    ["U004", "74296138", "74296138", "Estudiante", "Carlos Ismael Espinoza"]
+    ["U004", "74296138", "74296138", "Estudiante", "Carlos Ismael Espinoza"],
+    ["U005", "docente", "doc123", "Docente", "Roberto Quispe Mamani"]
   ];
   Store.escribir("usuarios", usuarios.map(([codigo, usuario, clave, rol, nombre]) => ({
     codigo, usuario, claveHash: hashSimple(clave), rol, nombre,
@@ -185,13 +186,89 @@ function sembrarTodo() {
     { id: 2, destinatario: "E0001", tipo: "Carné listo", mensaje: "Su Carné de Medio Pasaje está listo para recojo en Secretaría.", leida: false, emailSimulado: true, fecha: ahoraISO() }
   ]);
 
+  /* ===== intranet académica: docentes, unidades didácticas, horarios, notas, asistencias, encuestas ===== */
+  Store.escribir("docentes", [
+    { codigo: "D001", usuario: "U005", nombre: "Roberto", apellido: "Quispe Mamani", email: "rquispe@istpargentina.edu.pe", telefono: "987654321", especialidad: "Desarrollo de Software", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "D002", usuario: "", nombre: "Elena", apellido: "Vargas Ccama", email: "evargas@istpargentina.edu.pe", telefono: "987654322", especialidad: "Matemática", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
+  Store.escribir("unidadesDidacticas", [
+    { codigo: "ADS01", nombre: "Algorítmica y Estructura de Datos", carrera: "CEI", ciclo: "C2", creditos: 4, preRequisitos: ["MAT01"], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "PR02", nombre: "Programación II", carrera: "CEI", ciclo: "C2", creditos: 4, preRequisitos: ["ADS01"], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "MAT01", nombre: "Matemática Básica", carrera: "CEI", ciclo: "C1", creditos: 3, preRequisitos: [], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "COM01", nombre: "Comunicación", carrera: "CEI", ciclo: "C1", creditos: 3, preRequisitos: [], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "ING01", nombre: "Inglés I", carrera: "CEI", ciclo: "C1", creditos: 2, preRequisitos: [], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CFD01", nombre: "Cultura Física y Deportes", carrera: "CEI", ciclo: "C1", creditos: 2, preRequisitos: [], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CON01", nombre: "Contabilidad General", carrera: "CON", ciclo: "C1", creditos: 4, preRequisitos: [], estado: "Activo", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
+  Store.escribir("horarios", [
+    { codigo: "H0001", unidad: "ADS01", carrera: "CEI", ciclo: "C2", turno: "M", seccion: "AB", dia: "LU", horaInicio: "08:00", horaFin: "10:30", aula: "A-201", docente: "D001", cupoTotal: 30, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0002", unidad: "ADS01", carrera: "CEI", ciclo: "C2", turno: "M", seccion: "AB", dia: "JU", horaInicio: "08:00", horaFin: "10:30", aula: "A-201", docente: "D001", cupoTotal: 30, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0003", unidad: "MAT01", carrera: "CEI", ciclo: "C1", turno: "M", seccion: "AB", dia: "MA", horaInicio: "10:45", horaFin: "13:15", aula: "A-102", docente: "D002", cupoTotal: 42, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0004", unidad: "COM01", carrera: "CEI", ciclo: "C1", turno: "M", seccion: "AB", dia: "MI", horaInicio: "08:00", horaFin: "10:30", aula: "A-103", docente: "", cupoTotal: 35, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0005", unidad: "ING01", carrera: "CEI", ciclo: "C1", turno: "M", seccion: "AB", dia: "VI", horaInicio: "14:00", horaFin: "16:00", aula: "A-104", docente: "", cupoTotal: 30, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0006", unidad: "CFD01", carrera: "CEI", ciclo: "C1", turno: "M", seccion: "AB", dia: "SA", horaInicio: "08:00", horaFin: "10:00", aula: "Cancha", docente: "", cupoTotal: 50, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "H0007", unidad: "CON01", carrera: "CON", ciclo: "C1", turno: "T", seccion: "AB", dia: "LU", horaInicio: "18:00", horaFin: "21:00", aula: "B-101", docente: "D002", cupoTotal: 40, creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
+  /* notas demo: récord de E0001 (Carlos Ismael) ciclo I aprobado + un desaprobado */
+  const nNotas = [
+    ["N0001", "E0001", "MAT01", "2025-II", 16, "Aprobado", 1],
+    ["N0002", "E0001", "COM01", "2025-II", 15, "Aprobado", 1],
+    ["N0003", "E0001", "ING01", "2025-II", 11, "Aprobado", 1],
+    ["N0004", "E0001", "CFD01", "2025-II", 10, "Aprobado", 1],
+    ["N0005", "E0002", "MAT01", "2025-II", 9, "Desaprobado", 2],
+    ["N0006", "E0002", "COM01", "2025-II", 14, "Aprobado", 1],
+    ["N0007", "E0003", "MAT01", "2025-II", 13, "Aprobado", 1]
+  ];
+  Store.escribir("notas", nNotas.map(([codigo, estudiante, unidad, semestre, nota, estado, veces]) => ({
+    codigo, estudiante, unidad, semestre, nota, estado, veces,
+    creado: ahoraISO(), actualizado: ahoraISO()
+  })));
+
+  /* asistencias demo del semestre activo */
+  const nAsis = [
+    ["A0001", "E0001", "ADS01", "2026-I", "2026-03-09", "Presente"],
+    ["A0002", "E0001", "ADS01", "2026-I", "2026-03-12", "Presente"],
+    ["A0003", "E0001", "ADS01", "2026-I", "2026-03-16", "Tardanza"],
+    ["A0004", "E0001", "ADS01", "2026-I", "2026-03-19", "Ausente"],
+    ["A0005", "E0001", "ADS01", "2026-I", "2026-03-23", "Presente"],
+    ["A0006", "E0002", "ADS01", "2026-I", "2026-03-09", "Presente"],
+    ["A0007", "E0002", "ADS01", "2026-I", "2026-03-12", "Ausente"],
+    ["A0008", "E0002", "ADS01", "2026-I", "2026-03-16", "Presente"]
+  ];
+  Store.escribir("asistencias", nAsis.map(([codigo, estudiante, unidad, semestre, fecha, estado]) => ({
+    codigo, estudiante, unidad, semestre, fecha, estado,
+    creado: ahoraISO(), actualizado: ahoraISO()
+  })));
+
+  /* ventana de auto-asistencia activa (clase de hoy del curso del docente demo) */
+  Store.escribir("autoAsistenciaVentanas", [
+    { codigo: "V0001", unidad: "ADS01", turno: "M", fecha: hoyISO(), horaInicio: "00:00", horaFin: "23:59", activa: true, creadoPor: "docente", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
+  /* encuesta docente/curso activa (bloquea notas hasta que el alumno responda) */
+  Store.escribir("encuestas", [
+    { codigo: "ENC01", titulo: "Evaluación docente — Algorítmica y Estructura de Datos", semestre: "2026-I", curso: "ADS01", docente: "D001",
+      preguntas: [
+        "Domina el tema que enseña",
+        "Explica con claridad",
+        "Cumple el horario de clases",
+        "Evalúa conforme a lo enseñado",
+        "Fomenta la participación"
+      ],
+      activa: true, creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+  Store.escribir("encuestasRespuestas", []);
+
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.2.0)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.3.0 — intranet académica)"
   }]);
 
-  localStorage.setItem("ia_version", "2.2.0");
+  localStorage.setItem("ia_version", "2.3.0");
 }
 
 sembrarTodo();

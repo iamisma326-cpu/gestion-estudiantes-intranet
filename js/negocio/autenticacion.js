@@ -45,15 +45,16 @@ const Sesion = {
 
   menuPorRol() {
     const M = [
-      { id: "dashboard",   et: "Inicio",                roles: "TODOS" },
-      { id: "catalogos",   et: "Catálogos",             roles: ["Administrador", "Secretaría"] },
-      { id: "estudiantes", et: "Estudiantes",           roles: ["Administrador", "Secretaría"] },
-      { id: "matriculas",  et: "Matrículas",            roles: "TODOS" },
-      { id: "bandejas",    et: "Validaciones",          roles: ["Administrador", "Tesorería", "Secretaría"] },
-      { id: "tramites",    et: "Trámites",              roles: "TODOS" },
-      { id: "pagos",       et: "Pagos",                 roles: "TODOS" },
-      { id: "reportes",    et: "Reportes y Nóminas",    roles: ["Administrador", "Secretaría"] },
-      { id: "bitacora",    et: "Bitácora",              roles: ["Administrador", "Secretaría"] }
+      { id: "dashboard",     et: "Inicio",                roles: "TODOS" },
+      { id: "catalogos",     et: "Catálogos",             roles: ["Administrador", "Secretaría"] },
+      { id: "estudiantes",   et: "Estudiantes",           roles: ["Administrador", "Secretaría"] },
+      { id: "matriculas",    et: "Matrículas",            roles: ["Administrador", "Secretaría", "Estudiante"] },
+      { id: "bandejas",      et: "Validaciones",          roles: ["Administrador", "Tesorería", "Secretaría"] },
+      { id: "mis-cursos",    et: "Mis cursos",            roles: ["Docente"] },
+      { id: "tramites",      et: "Trámites",              roles: ["Administrador", "Secretaría", "Estudiante"] },
+      { id: "pagos",         et: "Pagos",                 roles: ["Administrador", "Secretaría", "Tesorería", "Estudiante"] },
+      { id: "reportes",      et: "Reportes y Nóminas",    roles: ["Administrador", "Secretaría"] },
+      { id: "bitacora",      et: "Bitácora",              roles: ["Administrador", "Secretaría"] }
     ];
     return M.filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)));
   },

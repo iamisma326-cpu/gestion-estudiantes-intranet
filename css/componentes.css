@@ -139,3 +139,9 @@ dialog.grande{width:min(920px,94vw)}
   .doc-hoja{padding:1.1rem;border-radius:var(--r-1)}
   .doc-fila b{min-width:130px}
 }
+
+/* ===== intranet académica: inputs del docente y escalas de encuesta ===== */
+.input-nota{width:70px;padding:.3rem .45rem;border:1px solid var(--borde);border-radius:var(--r-1);font:inherit;text-align:center}
+.chip-escala{display:inline-flex;align-items:center;gap:.25rem;margin-right:.6rem;font-size:.9rem;cursor:pointer}
+.chip-escala input{width:auto;accent-color:var(--primario)}
+.input[type="time"],input[type="time"]{padding:.35rem .5rem;border:1px solid var(--borde);border-radius:var(--r-1);font:inherit}
