@@ -36,7 +36,7 @@ const VistaDashboard = {
       "Secretaría": [["bandejas", "Validaciones"], ["estudiantes", "Estudiantes"], ["matriculas", "Matrículas"], ["tramites", "Trámites"], ["pagos", "Pagos"], ["reportes", "Nóminas"]],
       "Tesorería": [["bandejas", "Validar vouchers"], ["pagos", "Pagos"]],
       "Docente": [["mis-cursos", "Mis cursos"]],
-      Estudiante: [["matriculas", "Mi matrícula"], ["tramites", "Mis trámites"], ["pagos", "Mis pagos"]]
+      Estudiante: [["matriculas", "Mi matrícula"], ["academica", "Académica"], ["tramites", "Mis trámites"], ["pagos", "Mis pagos"]]
     }[rol] || [];
 
     /* paneles exclusivos del estudiante: encuestas pendientes + auto-asistencia */

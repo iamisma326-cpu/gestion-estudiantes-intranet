@@ -94,9 +94,14 @@
 
     <div id="login-error" class="alerta alerta-error oculto"></div>
     <div class="login-ayuda">
-      <strong>Cuentas demo:</strong><br>
-      Administrador: admin / admin123 — Secretaría: secretaria / sec123<br>
-      Tesorería: tesoreria / tes123 — Estudiante: 74296138 / 74296138
+      <strong>Cuentas demo (clic para autocompletar):</strong>
+      <div class="login-cuentas">
+        <button type="button" class="login-cuenta" data-u="admin" data-c="admin123"><strong>Administrador</strong><span>admin / admin123</span></button>
+        <button type="button" class="login-cuenta" data-u="secretaria" data-c="sec123"><strong>Secretaría</strong><span>secretaria / sec123</span></button>
+        <button type="button" class="login-cuenta" data-u="tesoreria" data-c="tes123"><strong>Tesorería</strong><span>tesoreria / tes123</span></button>
+        <button type="button" class="login-cuenta" data-u="docente" data-c="doc123"><strong>Docente</strong><span>docente / doc123</span></button>
+        <button type="button" class="login-cuenta" data-u="74296138" data-c="74296138"><strong>Estudiante</strong><span>74296138 / 74296138</span></button>
+      </div>
     </div>
   </div>
 </section>
@@ -151,6 +156,7 @@
 <script src="js/ui/vistas/bandejas.js"></script>
 <script src="js/ui/vistas/reportes.js"></script>
 <script src="js/ui/vistas/docente.js"></script>
+<script src="js/ui/vistas/academica.js"></script>
 <script src="js/ui/vistas/bitacora.js"></script>
 <script src="js/ui/router.js"></script>
 <script src="js/app.js"></script>

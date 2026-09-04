@@ -14,6 +14,15 @@ const VistaLogin = {
       this.mostrarRoles();
     });
 
+    /* cuentas demo: clic para autocompletar usuario y contraseña */
+    document.querySelectorAll(".login-cuenta").forEach(b => {
+      b.addEventListener("click", () => {
+        document.getElementById("login-usuario").value = b.dataset.u;
+        document.getElementById("login-clave").value = b.dataset.c;
+        document.getElementById("login-usuario").focus();
+      });
+    });
+
     const form = document.getElementById("form-login");
     form.addEventListener("submit", ev => {
       ev.preventDefault();

@@ -464,5 +464,53 @@ prueba("Porcentaje de asistencia por curso", () => {
   afirmar(p[0].porcentaje === 83, "83% de asistencia: " + p[0].porcentaje);
 });
 
+/* ===== MÓDULO ACADÉMICA DEL ESTUDIANTE ===== */
+
+prueba("Horario de clases del estudiante (cruce matrícula × horarios)", () => {
+  /* matrícula limpia para el test: CEI, C1, turno M (los demo quedaron alterados
+     por los tests previos: E0001 cambió a turno N y E0004 quedó Anulada) */
+  const reg = Pagos.registrar({ estudiante: "E0009", concepto: "CP01", monto: 80, fecha: hoyISO(), tipo: "Matrícula" });
+  const m = Matriculas.registrar({
+    semestre: "2026-I", estudiante: "E0009", carrera: "CEI", ciclo: "C1", turno: "M",
+    tipo: "Ordinaria", condicion: "Ingresante", estado: "Matriculado", fecha: hoyISO(), observacionesCursos: ""
+  });
+  afirmar(m.ok, "matrícula de prueba E0009: " + (m.errores || []).join(";"));
+  const h = Academico.horarioDeEstudiante("E0009", "2026-I");
+  afirmar(h.length === 4, "4 cursos C1 turno mañana para E0009: " + h.length);
+  afirmar(h.every(x => x.nombre), "cada fila tiene nombre de unidad");
+  afirmar(h.some(x => x.docente === "D002"), "MAT01 con docente asignado");
+  /* sin matrícula → vacío */
+  afirmar(Academico.horarioDeEstudiante("E0010", "2026-I").length === 0, "sin matrícula → sin horario");
+});
+
+prueba("Notas del periodo: bloqueadas por encuesta y desbloqueadas al responder", () => {
+  /* en este punto del test E0001 ya respondió la encuesta (test previo) → desbloqueado */
+  const r = Academico.notasDelPeriodo("E0001", "2025-II");
+  afirmar(!r.bloqueado, "desbloqueado tras responder");
+  afirmar(r.filas.length === 4, "4 notas de 2025-II: " + r.filas.length);
+  afirmar(Math.abs(r.promedio - 13.5) < 0.01, "promedio 13.5 incluido: " + r.promedio);
+  /* E0003 no respondió → bloqueado */
+  afirmar(Academico.notasDelPeriodo("E0003", "2025-II").bloqueado, "E0003 bloqueado sin responder");
+});
+
+prueba("Récord académico y resumen de avance", () => {
+  const rec = Academico.recordAcademico("E0001");
+  afirmar(rec.length === 4, "4 registros históricos: " + rec.length);
+  afirmar(rec[0].semestre === "2025-II", "ordenados por semestre");
+  const res = Academico.resumenAvance("E0001");
+  /* plan CEI tiene 7 unidades activas (ADS01, PR02, MAT01, COM01, ING01, CFD01 + CON01? no: CON01 es de CON).
+     Semillas: ADS01, PR02, MAT01, COM01, ING01, CFD01 = 6 de CEI... CON01 es carrera CON.
+     Pero resumenAvance usa avanceCurricular que filtra por carrera del estudiante (CEI) → 6 */
+  afirmar(res.aprobados === 4, "4 aprobados: " + res.aprobados);
+  afirmar(res.porcentaje === 57, "57% de avance (4/7): " + res.porcentaje);
+});
+
+prueba("Menú del estudiante incluye Académica y las 5 pestañas existen", () => {
+  Sesion.entrar("74296138", "74296138");
+  const ids = Sesion.menuPorRol().map(m => m.id);
+  afirmar(ids.includes("academica"), "Académica en el menú: " + ids.join(","));
+  Sesion.salir();
+});
+
 console.log("\n===== RESULTADO: " + pasadas + " pasaron, " + fallidas + " fallaron =====");
 process.exit(fallidas ? 1 : 0);

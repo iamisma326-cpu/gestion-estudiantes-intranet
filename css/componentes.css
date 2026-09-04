@@ -145,3 +145,11 @@ dialog.grande{width:min(920px,94vw)}
 .chip-escala{display:inline-flex;align-items:center;gap:.25rem;margin-right:.6rem;font-size:.9rem;cursor:pointer}
 .chip-escala input{width:auto;accent-color:var(--primario)}
 .input[type="time"],input[type="time"]{padding:.35rem .5rem;border:1px solid var(--borde);border-radius:var(--r-1);font:inherit}
+
+/* ===== login: tarjetas de cuentas demo (clic para autocompletar) ===== */
+.login-cuentas{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.6rem}
+.login-cuenta{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.5rem .65rem;border:1px solid var(--borde);border-radius:var(--r-1);background:var(--tarjeta,#fff);cursor:pointer;font:inherit;text-align:left;transition:border-color .15s, box-shadow .15s}
+.login-cuenta:hover{border-color:var(--primario);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.login-cuenta strong{font-size:.8rem}
+.login-cuenta span{font-size:.72rem;color:var(--mudo,#64748b);font-family:ui-monospace,monospace}
+@media (max-width:640px){.login-cuentas{grid-template-columns:1fr}}

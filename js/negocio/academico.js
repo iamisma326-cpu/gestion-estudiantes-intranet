@@ -249,5 +249,55 @@ const Academico = {
   encuestasDelDocente(usuario) {
     const cursos = this.cursosDelDocente(usuario).map(h => h.unidad);
     return Store.leer("encuestas").filter(e => cursos.includes(e.curso));
+  },
+
+  /* ---------- módulo Académica del estudiante ---------- */
+
+  /* horario de clases del estudiante: cruce de su matrícula vigente con horarios */
+  horarioDeEstudiante(codEstudiante, semestre) {
+    const m = Store.leer("matriculas").find(x =>
+      x.estudiante === codEstudiante && x.semestre === semestre && x.estado !== "Anulada");
+    if (!m) return [];
+    const cursos = m.cursos || [];
+    /* si la matrícula tiene cursos seleccionados, usa esos; si no, los de su carrera/ciclo/turno */
+    const codigos = cursos.length ? cursos.map(c => c.unidad) : null;
+    return Store.leer("horarios").filter(h => {
+      if (h.carrera !== m.carrera || h.turno !== m.turno) return false;
+      if (h.ciclo !== m.ciclo) return false;
+      return codigos ? codigos.includes(h.unidad) : true;
+    }).map(h => {
+      const u = this.unidad(h.unidad) || {};
+      return { unidad: h.unidad, nombre: u.nombre || h.unidad, creditos: u.creditos || 0,
+               seccion: h.seccion, dia: h.dia, horaInicio: h.horaInicio, horaFin: h.horaFin,
+               aula: h.aula, docente: h.docente };
+    });
+  },
+
+  /* notas del periodo para el estudiante — bloqueadas si tiene encuestas sin responder */
+  notasDelPeriodo(codEstudiante, semestre) {
+    if (this.notasBloqueadas(codEstudiante)) return { bloqueado: true, filas: [] };
+    const filas = this.notasDe(codEstudiante, semestre).map(n => {
+      const u = this.unidad(n.unidad) || {};
+      return { unidad: n.unidad, nombre: u.nombre || n.unidad, creditos: u.creditos || 0,
+               nota: n.nota, estado: n.estado, veces: n.veces };
+    });
+    return { bloqueado: false, filas, promedio: this.promedioPonderado(codEstudiante, semestre) };
+  },
+
+  /* récord académico: TODAS las notas históricas del estudiante (cualquier semestre) */
+  recordAcademico(codEstudiante) {
+    return Store.leer("notas").filter(n => n.estudiante === codEstudiante).map(n => {
+      const u = this.unidad(n.unidad) || {};
+      return { semestre: n.semestre, unidad: n.unidad, nombre: u.nombre || n.unidad,
+               creditos: u.creditos || 0, nota: n.nota, estado: n.estado, veces: n.veces };
+    }).sort((a, b) => a.semestre.localeCompare(b.semestre));
+  },
+
+  /* resumen del avance curricular: % de cursos aprobados del plan */
+  resumenAvance(codEstudiante) {
+    const avance = this.avanceCurricular(codEstudiante);
+    const aprobados = avance.filter(a => a.observacion === "Aprobado").length;
+    return { total: avance.length, aprobados, pendientes: avance.length - aprobados,
+             porcentaje: avance.length ? Math.round((aprobados / avance.length) * 100) : 0 };
   }
 };

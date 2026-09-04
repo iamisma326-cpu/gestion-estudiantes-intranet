@@ -12,7 +12,8 @@ const Router = {
     pagos: () => VistaPagos,
     reportes: () => VistaReportes,
     bitacora: () => VistaBitacora,
-    "mis-cursos": () => VistaDocente
+    "mis-cursos": () => VistaDocente,
+    "academica": () => VistaAcademica
   },
 
   iniciado: false,
