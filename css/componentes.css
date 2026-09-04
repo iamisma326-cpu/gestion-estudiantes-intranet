@@ -148,7 +148,6 @@ dialog.grande{width:min(920px,94vw)}
 
 /* requisitos de trámites: miniatura de imagen entregada */
 .doc-mini{max-width:64px;max-height:48px;border-radius:var(--r-1);border:1px solid var(--borde);display:block}
-.chip-azul{background:#e0ecff;color:#1d4ed8}
 
 /* ===== login: tarjetas de cuentas demo (clic para autocompletar) ===== */
 .login-cuentas{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.6rem}

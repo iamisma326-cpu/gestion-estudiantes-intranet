@@ -9,6 +9,7 @@ const VistaDashboard = {
     const mat = Store.leer("matriculas").filter(m => m.estado === "Matriculado" && m.semestre === (sem ? sem.codigo : "")).length;
     const tram = Store.leer("tramites").filter(t => t.estado === "Pendiente").length;
     const carn = Store.leer("carnes").length;
+    let codEst = null; /* ficha del estudiante logueado (alcance de función) */
 
     let tarjetas = "";
     if (rol !== "Estudiante") {
@@ -19,7 +20,7 @@ const VistaDashboard = {
         this._tarjeta(carn, "Carnés de medio pasaje emitidos") +
         "</div>";
     } else {
-      const codEst = this._estudianteDelUsuario();
+      codEst = this._estudianteDelUsuario();
       const miMat = codEst ? Matriculas.vigente(codEst, sem ? sem.codigo : "") : null;
       const misTram = codEst ? Tramites.porEstudiante(codEst).length : 0;
       const miCarne = codEst ? Tramites.carnéDe(codEst, sem ? sem.codigo : "") : null;
