@@ -9,7 +9,7 @@ const archivos = [
   "datos/esquema.js", "datos/store.js", "datos/semillas.js",
   "negocio/autenticacion.js", "negocio/pagos.js", "negocio/matriculas.js",
   "negocio/estudiantes.js", "negocio/notificaciones.js", "negocio/tramites.js",
-  "negocio/academico.js"
+  "negocio/academico.js", "negocio/requisitoDocs.js"
 ];
 const fuente = archivos.map(a => fs.readFileSync(path.join(base, a), "utf8")).join("\n");
 const MARCADOR = "/*==" + "CORTE==*/";
@@ -510,6 +510,45 @@ prueba("Menú del estudiante incluye Académica y las 5 pestañas existen", () =
   const ids = Sesion.menuPorRol().map(m => m.id);
   afirmar(ids.includes("academica"), "Académica en el menú: " + ids.join(","));
   Sesion.salir();
+});
+
+/* ===== REQUISITOS DE TRÁMITES (subida de archivos) ===== */
+
+prueba("Trámite nuevo se crea con requisitos inicializados", () => {
+  Sesion.entrar("secretaria", "sec123");
+  const res = Tramites.registrar({ tipo: "Constancia de Matrícula", estudiante: "E0001", fechaSolicitud: hoyISO() });
+  afirmar(res.ok, "trámite creado: " + (res.errores || []).join(";"));
+  const t = Store.obtener("tramites", res.registro.codigo);
+  afirmar(Array.isArray(t.requisitos) && t.requisitos.length === 1, "requisitos inicializados: " + t.requisitos.length);
+  afirmar(t.requisitos[0].nombre === "Copia de DNI" && t.requisitos[0].entregado === false, "Copia de DNI sin entregar");
+});
+
+prueba("Copia de DNI solo acepta PDF (regla obligatoria)", () => {
+  const t = Store.buscar("tramites", x => x.tipo === "Constancia de Matrícula" && x.estudiante === "E0001")[0];
+  /* imagen → rechazado */
+  const rImg = RequisitoDocs.subir(t.codigo, 0, "data:image/png;base64,iVBORw0KGgo=", "image/png", "dni.png");
+  afirmar(!rImg.ok && /PDF/.test(rImg.errores[0]), "imagen rechazada: " + rImg.errores[0]);
+  /* pdf → aceptado */
+  const rPdf = RequisitoDocs.subir(t.codigo, 0, "data:application/pdf;base64,JVBERi0xLjQ=", "application/pdf", "dni.pdf");
+  afirmar(rPdf.ok, "PDF aceptado: " + (rPdf.errores || []).join(";"));
+  const t2 = Store.obtener("tramites", t.codigo);
+  afirmar(t2.requisitos[0].entregado === true && t2.requisitos[0].nombreArchivo === "dni.pdf", "entregado con nombre");
+  /* notificación al estudiante */
+  afirmar(Notificaciones.delEstudiante("E0001").some(n => /Copia de DNI/.test(n.mensaje)), "notificación de requisito recibido");
+});
+
+prueba("Validación de requisito por Secretaría (validar/observar)", () => {
+  const t = Store.buscar("tramites", x => x.tipo === "Constancia de Matrícula" && x.estudiante === "E0001")[0];
+  const rObs = RequisitoDocs.validar(t.codigo, 0, false, "PDF ilegible");
+  afirmar(rObs.ok && !Store.obtener("tramites", t.codigo).requisitos[0].validado, "observado con motivo");
+  const rOk = RequisitoDocs.validar(t.codigo, 0, true);
+  afirmar(rOk.ok && Store.obtener("tramites", t.codigo).requisitos[0].validado === true, "validado");
+  /* trámite distinto de Pendiente/En proceso no acepta subidas */
+  const tListo = Store.buscar("tramites", x => x.estado === "Listo para recojo")[0];
+  if (tListo) {
+    const r = RequisitoDocs.subir(tListo.codigo, 0, "data:application/pdf;base64,JVBERi0=", "application/pdf", "x.pdf");
+    afirmar(!r.ok, "sin subida en estado terminal");
+  }
 });
 
 console.log("\n===== RESULTADO: " + pasadas + " pasaron, " + fallidas + " fallaron =====");

@@ -31,7 +31,9 @@ const Tramites = {
       completo.datos = completo.datos || {};
       completo.datos.tipoEmision = yaTiene.length ? "Renovación" : "Nueva";
     }
-    const res = Store.insertar("tramites", completo);
+    const res = Store.insertar("tramites", Object.assign(completo, {
+      requisitos: RequisitoDocs.inicializar(completo.tipo)
+    }));
     if (res.ok)
       Sesion.registrarAccion("Solicitar trámite", res.registro.codigo + " — " + completo.tipo + " (" + completo.estudiante + ")");
     return res;

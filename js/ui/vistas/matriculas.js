@@ -226,6 +226,9 @@ const VistaMatriculas = {
     const miCarne = Tramites.carnéDe(codEst, semCod);
 
     let cuerpo = "";
+    /* el panel de documentos (voucher + foto) SIEMPRE está disponible,
+       incluso con matrícula ya confirmada (reemplace de voucher/foto en cualquier etapa) */
+    const panelDocs = this._panelDocumentos(codEst, semCod);
     if (!m) {
       /* Paso 2 (inicio): sin trámite ni matrícula → botón para iniciar */
       cuerpo =
@@ -234,7 +237,6 @@ const VistaMatriculas = {
         '<button class="btn btn-primario" id="btn-iniciar-tramite">+ Iniciar trámite de matrícula</button></div>';
     } else if (enTramite) {
       /* Paso 2/3: trámite en curso → panel de documentos */
-      const pago = Pagos.pagoMatricula(codEst, semCod);
       cuerpo =
         '<div class="tarjeta"><h3>Mi trámite de matrícula ' + UI.esc(semCod) + "</h3>" +
         '<div class="fila esp-mb">' +
@@ -243,29 +245,10 @@ const VistaMatriculas = {
         " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
         "</div>" +
         '<p class="mudo">Suba sus documentos y espere la validación: <strong>Tesorería</strong> valida el voucher y <strong>Secretaría</strong> la foto. Con ambos aprobados se generará su Ficha de Matrícula.</p>' +
-        '<div class="grilla-2">' +
-        /* voucher */
-        '<div class="tarjeta tarjeta-doc">' +
-        "<h4>Voucher de pago</h4>" +
-        this._chipDocumento(pago ? pago.voucherEstado : "Sin voucher", pago ? pago.motivoRechazo : "") +
-        (pago && pago.voucher ? '<div class="doc-preview">' + (pago.voucher.startsWith("data:image") ? '<img src="' + pago.voucher + '" alt="voucher">' : '<span class="peq">📄 PDF adjunto</span>') + "</div>" : "") +
-        (pago && pago.voucherEstado === "Aprobado" ? '<p class="peq mudo">✓ Validado por ' + UI.esc(pago.validadoPor || "—") + " el " + UI.esc(pago.fechaValidacion || "") + "</p>" : "") +
-        '<input type="file" id="file-voucher" accept="image/png,image/jpeg,application/pdf" class="oculto">' +
-        '<button class="btn btn-chico" id="btn-subir-voucher">' + (pago && pago.voucher ? "Volver a subir" : "Subir voucher") + "</button>" +
-        "</div>" +
-        /* foto */
-        '<div class="tarjeta tarjeta-doc">' +
-        "<h4>Fotografía (fondo blanco)</h4>" +
-        this._chipDocumento(m.fotoEstado || "Sin foto", m.motivoRechazoFoto || "") +
-        '<div class="doc-preview">' + (m.foto ? '<img src="' + m.foto + '" alt="foto">' : "") + "</div>" +
-        '<input type="file" id="file-foto" accept="image/png,image/jpeg" class="oculto">' +
-        '<button class="btn btn-chico" id="btn-subir-foto">' + (m.foto ? "Volver a subir" : "Subir foto") + "</button>" +
-        (m.fotoEstado === "Rechazada" ? '<p class="peq alerta alerta-error">Rechazada: ' + UI.esc(m.motivoRechazoFoto || "") + ". Intentos: " + (m.reintentosFoto || 0) + "/3</p>" : "") +
-        "</div>" +
-        "</div>" +
+        panelDocs +
         "</div>";
     } else {
-      /* Paso 4: matriculado / reservada */
+      /* Paso 4: matriculado / reservada — ficha + documentos reemplazables */
       cuerpo =
         '<div class="tarjeta"><h3>Mi matrícula ' + UI.esc(semCod) + "</h3>" +
         '<div class="fila esp-mb">' +
@@ -277,7 +260,9 @@ const VistaMatriculas = {
         '<div class="fila"><button class="btn btn-primario" id="btn-mi-ficha">Ver Ficha de Matrícula</button>' +
         '<button class="btn" id="btn-mi-constancia">Constancia de Matrícula</button>' +
         (miCarne ? '<button class="btn" id="btn-mi-carne">Mi Carné de Medio Pasaje</button>' : "") +
-        "</div></div>";
+        "</div>" +
+        /* documentos disponibles también con matrícula confirmada (voucher/foto reemplazables) */
+        panelDocs;
     }
 
     cont.innerHTML =
@@ -314,6 +299,32 @@ const VistaMatriculas = {
     if (btnFoto) btnFoto.onclick = () => document.getElementById("file-foto").click();
     const fileFoto = document.getElementById("file-foto");
     if (fileFoto) fileFoto.onchange = e => this._leerFoto(e.target, codEst);
+  },
+
+  /* panel de documentos (voucher + foto): compartido por todas las etapas */
+  _panelDocumentos(codEst, semCod) {
+    const m = Matriculas.deEstudiante(codEst, semCod);
+    const pago = Pagos.pagoMatricula(codEst, semCod);
+    return '<div class="grilla-2">' +
+      /* voucher */
+      '<div class="tarjeta tarjeta-doc">' +
+      "<h4>Voucher de pago</h4>" +
+      this._chipDocumento(pago ? pago.voucherEstado : "Sin voucher", pago ? pago.motivoRechazo : "") +
+      (pago && pago.voucher ? '<div class="doc-preview">' + (pago.voucher.startsWith("data:image") ? '<img src="' + pago.voucher + '" alt="voucher">' : '<span class="peq">📄 PDF adjunto</span>') + "</div>" : "") +
+      (pago && pago.voucherEstado === "Aprobado" ? '<p class="peq mudo">✓ Validado por ' + UI.esc(pago.validadoPor || "—") + " el " + UI.esc(pago.fechaValidacion || "") + "</p>" : "") +
+      '<input type="file" id="file-voucher" accept="image/png,image/jpeg,application/pdf" class="oculto">' +
+      '<button class="btn btn-chico" id="btn-subir-voucher">' + (pago && pago.voucher ? "Volver a subir" : "Subir voucher") + "</button>" +
+      "</div>" +
+      /* foto */
+      '<div class="tarjeta tarjeta-doc">' +
+      "<h4>Fotografía (fondo blanco)</h4>" +
+      this._chipDocumento(m ? (m.fotoEstado || "Sin foto") : "Sin foto", m ? (m.motivoRechazoFoto || "") : "") +
+      '<div class="doc-preview">' + (m && m.foto ? '<img src="' + m.foto + '" alt="foto">' : "") + "</div>" +
+      '<input type="file" id="file-foto" accept="image/png,image/jpeg" class="oculto">' +
+      '<button class="btn btn-chico" id="btn-subir-foto">' + (m && m.foto ? "Volver a subir" : "Subir foto") + "</button>" +
+      (m && m.fotoEstado === "Rechazada" ? '<p class="peq alerta alerta-error">Rechazada: ' + UI.esc(m.motivoRechazoFoto || "") + ". Intentos: " + (m.reintentosFoto || 0) + "/3</p>" : "") +
+      "</div>" +
+      "</div>";
   },
 
   _chipDocumento(estado, motivo) {

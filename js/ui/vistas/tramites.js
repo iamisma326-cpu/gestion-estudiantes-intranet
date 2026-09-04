@@ -155,6 +155,27 @@ const VistaTramites = {
 
   ver(t) {
     const d = t.datos || {};
+    const reqs = t.requisitos || [];
+    const filasReq = reqs.map((r, i) => {
+      const estado = !r.entregado ? '<span class="chip chip-ambar">Sin entregar</span>'
+        : r.validado ? '<span class="chip chip-verde">Validado</span>'
+        : '<span class="chip chip-azul">Por validar</span>' + (r.observacion ? '<p class="peq alerta alerta-error">' + UI.esc(r.observacion) + "</p>" : "");
+      const vista = r.archivo
+        ? (r.tipoArchivo === "application/pdf"
+            ? '<span class="peq">📄 ' + UI.esc(r.nombreArchivo || "documento.pdf") + "</span>"
+            : '<img class="doc-mini" src="' + r.archivo + '" alt="requisito">')
+        : "—";
+      const acciones = r.entregado && ["Pendiente", "En proceso"].includes(t.estado)
+        ? '<button class="btn btn-chico" data-req-ok="' + i + '">Validar</button> ' +
+          '<button class="btn btn-chico btn-peligro" data-req-obs="' + i + '">Observar</button>'
+        : "—";
+      return "<tr><td>" + UI.esc(r.nombre) + "</td><td>" + vista + "</td><td>" + estado + "</td><td class=\"acciones\">" + acciones + "</td></tr>";
+    }).join("");
+    const tablaReq = reqs.length
+      ? '<label>Requisitos del trámite</label><table class="tabla"><thead><tr><th>Requisito</th><th>Archivo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' + filasReq + "</tbody></table>"
+      : "<label>Requisitos del trámite</label><ul class=\"checklist\">" +
+        (REQUISITOS_TRAMITE[t.tipo] || []).map(r => "<li>☐ " + UI.esc(r) + "</li>").join("") + "</ul>";
+
     UI.abrirModal(
       '<div class="doc-fila"><b>N° trámite:</b><span>' + UI.esc(t.codigo) + "</span></div>" +
       '<div class="doc-fila"><b>Tipo:</b><span>' + UI.esc(t.tipo) + "</span></div>" +
@@ -165,9 +186,24 @@ const VistaTramites = {
       '<div class="doc-fila"><b>Estado:</b><span>' + UI.chipEstado(t.estado) + "</span></div>" +
       (t.resolucion ? '<div class="doc-fila"><b>Resolución:</b><span>' + UI.esc(t.resolucion) + "</span></div>" : "") +
       (t.fechaResolucion ? '<div class="doc-fila"><b>Fecha resolución:</b><span>' + UI.esc(t.fechaResolucion) + "</span></div>" : "") +
-      "<label>Requisitos del trámite</label><ul class=\"checklist\">" +
-      (REQUISITOS_TRAMITE[t.tipo] || []).map(r => "<li>☐ " + UI.esc(r) + "</li>").join("") + "</ul>",
+      tablaReq,
       { titulo: "Detalle del trámite", grande: true, acciones: [["Cerrar", "btn-fantasma", () => UI.cerrarModal()]] });
+
+    /* validación/observación de requisitos por Secretaría */
+    const pedirObservacion = (i, req) => {
+      const texto = prompt("Observación del requisito «" + req.nombre + "»:", "Documento ilegible");
+      if (texto === null) return;
+      const res = RequisitoDocs.validar(t.codigo, i, false, texto);
+      if (res.ok) { UI.toast("Requisito observado", "ok"); UI.cerrarModal(); this.ver(Store.obtener("tramites", t.codigo)); }
+      else UI.toast(res.errores.join("; "), "error");
+    };
+    document.querySelectorAll("[data-req-ok]").forEach(b => b.onclick = () => {
+      const res = RequisitoDocs.validar(t.codigo, Number(b.dataset.reqOk), true);
+      if (res.ok) { UI.toast("Requisito validado", "ok"); UI.cerrarModal(); this.ver(Store.obtener("tramites", t.codigo)); }
+    });
+    document.querySelectorAll("[data-req-obs]").forEach(b => b.onclick = () => {
+      pedirObservacion(Number(b.dataset.reqObs), (t.requisitos || [])[Number(b.dataset.reqObs)]);
+    });
   },
 
   /* ===== formulario nuevo trámite ===== */
@@ -253,6 +289,8 @@ const VistaTramites = {
           { et: "Resolución", val: f => UI.esc(f.resolucion || "—") },
           { et: "Acciones", cls: "acciones", val: f => {
             let h = "";
+            if (["Pendiente", "En proceso", "Aprobado", "Listo para recojo"].includes(f.estado))
+              h += '<button class="btn btn-chico" data-mi-requisitos="' + f.codigo + '">Requisitos</button> ';
             if (f.estado === "Aprobado" && f.tipo === "Carné de Medio Pasaje") {
               const car = Store.buscar("carnes", c => c.tramite === f.codigo)[0];
               if (car) h += '<button class="btn btn-chico" data-mi-carne="' + car.codigo + '">Ver carné</button> ';
@@ -277,6 +315,64 @@ const VistaTramites = {
         const res = Tramites.eliminar(b.dataset.miDel);
         if (res.ok) { UI.toast("Solicitud anulada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
       });
+    });
+    cont.querySelectorAll("[data-mi-requisitos]").forEach(b => b.onclick = () => this.panelRequisitosEstudiante(b.dataset.miRequisitos, codEst));
+  },
+
+  /* panel de entrega de requisitos del estudiante (subida por requisito) */
+  panelRequisitosEstudiante(codTramite, codEst) {
+    const t = Store.obtener("tramites", codTramite);
+    if (!t) return;
+    const editable = ["Pendiente", "En proceso"].includes(t.estado);
+    const reqs = t.requisitos && t.requisitos.length ? t.requisitos : RequisitoDocs.inicializar(t.tipo);
+    const filas = reqs.map((r, i) => {
+      const regla = RequisitoDocs.reglas[r.nombre] || {};
+      const acepta = regla.pdfObligatorio ? "Solo PDF" : "Imagen o PDF";
+      const estado = !r.entregado ? '<span class="chip chip-ambar">Pendiente de entrega</span>'
+        : r.validado ? '<span class="chip chip-verde">Validado</span>'
+        : '<span class="chip chip-azul">Entregado — por validar</span>' + (r.observacion ? '<p class="peq alerta alerta-error">' + UI.esc(r.observacion) + "</p>" : "");
+      const vista = r.archivo
+        ? (r.tipoArchivo === "application/pdf"
+            ? '<span class="peq">📄 ' + UI.esc(r.nombreArchivo || "documento.pdf") + "</span>"
+            : '<img class="doc-mini" src="' + r.archivo + '" alt="requisito">')
+        : "";
+      return "<tr><td>" + UI.esc(r.nombre) +
+        (regla.pdfObligatorio ? ' <span class="chip chip-rojo">PDF obligatorio</span>' : "") +
+        "</td><td>" + acepta + "</td><td>" + vista + "</td><td>" + estado + "</td>" +
+        '<td class="acciones">' +
+        '<input type="file" id="req-file-' + i + '" accept="' + (regla.pdfObligatorio ? "application/pdf" : "image/png,image/jpeg,application/pdf") + '" class="oculto">' +
+        (editable ? '<button class="btn btn-chico btn-primario" data-req-subir="' + i + '">' + (r.entregado ? "Reemplazar" : "Subir archivo") + "</button>" : "—") +
+        "</td></tr>";
+    }).join("");
+
+    const dlg = UI.abrirModal(
+      '<p class="peq mudo">Entregue los archivos de cada requisito. ' +
+      (t.tipo === "Carné de Medio Pasaje" || REQUISITOS_TRAMITE[t.tipo].includes("Copia de DNI")
+        ? "La <strong>Copia de DNI</strong> debe ser un archivo <strong>PDF</strong> (obligatorio)."
+        : "") + "</p>" +
+      '<table class="tabla"><thead><tr><th>Requisito</th><th>Formato</th><th>Archivo</th><th>Estado</th><th>Acción</th></tr></thead><tbody>' + filas + "</tbody></table>",
+      {
+        titulo: "Requisitos — " + t.tipo + " (" + t.codigo + ")", grande: true,
+        acciones: [["Cerrar", "btn-fantasma", () => UI.cerrarModal()]]
+      });
+
+    dlg.querySelectorAll("[data-req-subir]").forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.reqSubir);
+      const input = dlg.querySelector("#req-file-" + i);
+      input.onchange = () => {
+        const archivo = input.files && input.files[0];
+        if (!archivo) return;
+        const regla = RequisitoDocs.reglas[reqs[i].nombre] || { maxMB: 2 };
+        if (archivo.size > regla.maxMB * 1024 * 1024) { UI.toast("El archivo excede " + regla.maxMB + " MB", "error"); return; }
+        const lector = new FileReader();
+        lector.onload = ev => {
+          const res = RequisitoDocs.subir(codTramite, i, ev.target.result, archivo.type || "application/pdf", archivo.name);
+          if (res.ok) { UI.toast("Archivo entregado — pendiente de validación", "ok"); UI.cerrarModal(); this.panelRequisitosEstudiante(codTramite, codEst); }
+          else UI.toast(res.errores.join("; "), "error");
+        };
+        lector.readAsDataURL(archivo);
+      };
+      input.click();
     });
   }
 };
