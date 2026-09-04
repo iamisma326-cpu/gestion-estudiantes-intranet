@@ -3,9 +3,10 @@
 > Fuente: `alumno-intranet.pdf` — Guía de Intranet Alumno del IESTP Argentina
 > (Sistema Integrado de Gestión Académica, istpargentina.jedu.pe).
 > Base actual: Portal de Matrícula Integrada 2.0 "Cero Filas" (HTML5+CSS3+JS vanilla,
-> localStorage, 4 roles, flujo voucher+foto+conformidad ya implementado y probado).
+> localStorage, 5 roles (Administrador, Secretaría, Tesorería, Docente, Estudiante),
+> flujo voucher+foto+conformidad ya implementado y probado).
 > Objetivo: implementar en el sistema los módulos de la intranet real que faltan,
-> integrándolos con los roles existentes (Administrador, Secretaría, Tesorería, Estudiante)
+> integrándolos con los roles existentes (Administrador, Secretaría, Tesorería, Docente, Estudiante)
 > y el flujo Cero Filas. **Sin migración a C#/ASP.NET**: todo en JS + localStorage,
 > simulando lo que requiere backend (notificaciones = email simulado, ya existe).
 
@@ -25,19 +26,22 @@
 | Avance curricular (plan de estudios, pre-requisitos, veces llevado) | No existe | **NUEVO — Sprint 2** |
 | Notas del periodo (bloqueadas por encuesta) | No existe | **NUEVO — Sprint 3** |
 | Asistencias por curso (% por curso) | No existe | **NUEVO — Sprint 3** |
-| Auto-asistencia (ventana de tiempo del docente) | No existe (no hay rol docente) | **ADAPTAR — Sprint 3** (Secretaría abre la ventana) |
+| Auto-asistencia (ventana de tiempo del docente) | No existe | **NUEVO — Sprint 3** (Docente abre la ventana) |
 | Trámites con subida de requisitos + estados | Trámites con flujo de estados ✅ pero SIN subida de archivos por requisito | **AMPLIAR — Sprint 4** |
 | Estado del fólder (requisitos validados por el área) | No existe | **NUEVO — Sprint 4** |
 | Estado de mis pagos (realizados/pendientes) | Mis pagos existe | **AMPLIAR — Sprint 4** (agregar pendientes) |
 | Mis documentos (constancias/certificados/diplomas en PDF) | Constancias generables bajo demanda | **NUEVO — Sprint 4** (bandeja de documentos emitidos) |
-| Encuestas (por docente/curso; bloquean notas) | No existe (no hay docentes) | **ADAPTAR — Sprint 5** (encuestas institucionales; bloquean notas) |
+| Encuestas (por docente/curso; bloquean notas) | No existe | **NUEVO — Sprint 5** (Docente ve resultados de sus encuestas) |
 | Aula virtual Moodle / SIGA / Pagos en línea | Fuera de alcance (servicios externos) | Solo enlace simulado en Inicio |
 | Dashboard estadístico para Administrador | No existe (plan V2.0 lo pedía, aún no implementado) | **NUEVO — Sprint 5** |
 
-**Principio de diseño:** la guía pertenece a un sistema con rol DOCENTE (carga notas,
-activa auto-asistencia, recibe encuestas). Nuestro sistema no tiene docentes, así que
-esas funciones las absorbe **Secretaría** (carga notas, abre ventanas de auto-asistencia)
-y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con la guía.
+**Principio de diseño:** la guía pertenece a un sistema con rol DOCENTE, y nuestro sistema
+lo incluye. Cada docente tiene asignadas unidades didácticas en `horarios` y gestiona
+**notas**, **asistencias** y **ventanas de auto-asistencia** de sus cursos. Las **encuestas**
+son por docente/curso (como la guía), configuradas por Secretaría/Admin, respondidas por
+estudiantes y visibles al docente como reporte. Secretaría/Admin mantienen la vista general
+de notas y asistencias (consulta/override), pero la carga principal es del docente. El
+resto es 1:1 con la guía.
 
 ---
 
@@ -54,24 +58,26 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 - La ficha/boleta suma créditos y muestra el horario.
 
 ### 1.3 `horarios` (nueva — horario de clases)
-`codigo (pk), unidad (ref), carrera, ciclo, turno, seccion (AB/M1...), dia (LU..SA), horaInicio, horaFin, aula, docente`
+`codigo (pk), unidad (ref), carrera, ciclo, turno, seccion (AB/M1...), dia (LU..SA), horaInicio, horaFin, aula, docente (ref usuarios.codigo del rol Docente)`
 - Alimenta el "Horario de clases" del alumno y el "Inscribirse" por turno/sección.
 
 ### 1.4 `notas` (nueva — récord académico)
 `codigo (pk), estudiante, unidad, semestre, nota (number 0-20), estado (Aprobado/Desaprobado/Pendiente), veces (number)`
 - Récord académico = consulta agrupada por unidad (nota final, veces llevado).
 - Avance curricular = cruce plan de estudios vs notas vs pre-requisitos.
-- La carga Secretaría (la intranet real lo hace el docente; aquí no existe ese rol).
+- **La carga la hace el Docente** de cada curso (módulo "Mis Notas" del rol Docente).
+- Secretaría/Admin pueden consultar y editar notas de cualquier curso (override).
 
 ### 1.5 `asistencias` (nueva)
 `codigo (pk), estudiante, unidad, semestre, fecha, estado (Presente/Ausente/Tardanza)`
 - % de asistencia por curso = calculado. Auto-asistencia = registro self-service
-  dentro de una ventana habilitada por Secretaría.
+  dentro de una ventana habilitada por el **Docente** del curso.
 
 ### 1.6 `autoAsistenciaVentanas` (nueva)
-`codigo (pk), unidad, carrera, ciclo, turno, fecha, horaInicio, horaFin, activa (bool)`
-- Secretaría crea la ventana; el estudiante ve el botón "Confirmar mi asistencia"
+`codigo (pk), unidad, carrera, ciclo, turno, fecha, horaInicio, horaFin, activa (bool), creadoPor (ref usuarios.codigo)`
+- **Docente** crea la ventana para su curso; el estudiante ve el botón "Confirmar mi asistencia"
   solo si la ventana está activa y está dentro del rango horario.
+- Secretaría/Admin también puede crear ventanas (override administrativo).
 
 ### 1.7 `tramites` (ampliada — fólder de requisitos)
 - Campo `requisitos` (ya existe como array) pasa a objetos:
@@ -80,10 +86,14 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 - Secretaría valida → `validado=SI` (el estado del trámite sigue su flujo actual).
 
 ### 1.8 `encuestas` + `encuestasRespuestas` (nuevas)
-- `encuestas`: `codigo, titulo, semestre, dirigidaA (carrera/todos), preguntas (array json), activa`
+- `encuestas`: `codigo, titulo, semestre, curso (ref unidadesDidacticas), docente (ref usuarios.codigo), preguntas (array json), activa`
 - `encuestasRespuestas`: `codigo, encuesta, estudiante, respuestas (array json), fecha`
-- Regla de la guía adaptada: si el estudiante tiene una encuesta activa sin responder,
-  **sus notas del periodo quedan bloqueadas** hasta responderla.
+- La encuesta es **por docente y curso** (como la intranet real: el alumno evalúa a su
+  docente en cada unidad didáctica del semestre).
+- **Secretaría/Admin** crea las encuestas y las activa; el **Docente** ve el reporte
+  de resultados de sus encuestas (promedio por pregunta, participación %).
+- Regla: si el estudiante tiene una encuesta activa sin responder, **sus notas del
+  periodo quedan bloqueadas** hasta responderla.
 
 ### 1.9 `documentosEmitidos` (nueva — Mis Documentos)
 `codigo (pk), estudiante, tipo (Constancia de Matrícula/Constancia de Estudios/Certificado/...), semestre, fechaEmision, generadoPor (vista/trámite)`
@@ -92,6 +102,14 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 ### 1.10 `pagos` (ampliada — estado de mis pagos)
 - Campo `vencimiento (date)` y estado derivado `Pagado/Pendiente/Vencido` para la vista
   "Estado de mis pagos" (realizados y pendientes de la guía).
+
+### 1.11 `docentes` (nueva — perfil del docente)
+`codigo (pk), usuario (ref usuarios.codigo con rol=Docente), nombre, apellido,
+email, telefono, especialidad`
+- Cada registro de `horarios.docente` referencia el `usuario.codigo` del docente.
+- El docente solo ve/edita datos de sus cursos asignados (filtro por `horarios.docente`).
+- Los usuarios de rol Docente se crean desde Catálogos → Usuarios (como los demás roles).
+- Semillas: 2-3 docentes de ejemplo asignados a las unidades didácticas demo.
 
 ---
 
@@ -129,34 +147,41 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 - Regla de negocio: un curso con pre-requisito desaprobado no se puede llevar si aún no
   se aprobó su pre-requisito; los "rojos" (desaprobados) son de inscripción obligatoria.
 
-### M4 — Récord académico y avance curricular (Estudiante / Secretaría)
+### M4 — Récord académico y avance curricular (Estudiante / Docente / Secretaría)
 1. **Récord**: tabla por unidad didáctica (todas las que tiene en `notas`): nota final,
    crédito, veces llevado, estado. Totales: creditaje acumulado, promedio ponderado.
 2. **Avance curricular**: agrupado por ciclos (1ER CICLO, 2DO CICLO... como la guía):
    cada curso del plan con nota, veces, pre-requisito y observación (Aprobado/Pendiente/
    Desaprobado). Resumen de avance % del plan.
-3. **Secretaría** carga/edita notas (módulo "Notas" nuevo) y ve el récord de cualquier
-   estudiante. El **Administrador** lo consulta.
+3. **Docente** carga/edita notas de **sus cursos** asignados (módulo "Mis Notas").
+   **Secretaría/Admin** pueden consultar y editar notas de cualquier curso (override).
+   El **Administrador** lo consulta.
 - Nota: las notas de un semestre quedan **bloqueadas para el estudiante** mientras tenga
   encuestas activas sin responder (ver M6).
 
-### M5 — Asistencias y auto-asistencia (Estudiante / Secretaría)
+### M5 — Asistencias y auto-asistencia (Estudiante / Docente / Secretaría)
 1. **Mis asistencias**: % de asistencia por curso del semestre (tabla como la guía).
-2. **Auto-asistencia**: cuando Secretaría abre una ventana (unidad didáctica + fecha +
+2. **Auto-asistencia**: cuando el **Docente** abre una ventana (unidad didáctica + fecha +
    rango horario), el estudiante ve en su Inicio/Matrícula el botón **"Confirmar mi
    asistencia"** (con cuenta regresiva). Al presionarlo se registra `Presente` con hora.
    Fuera de ventana no aparece (la guía advierte "REVISAR INICIO-FIN").
-3. **Secretaría**: CRUD de ventanas + carga manual de asistencias (Presente/Ausente/
-   Tardanza) por curso y fecha.
+3. **Docente**: CRUD de ventanas de auto-asistencia + carga manual de asistencias
+   (Presente/Ausente/Tardanza) por curso y fecha. Solo ve **sus cursos**.
+4. **Secretaría/Admin**: vista general de asistencias de todos los cursos (solo lectura
+   o override).
 
-### M6 — Encuestas (Estudiante / Secretaría / Administrador)
-1. **Secretaría** crea encuestas (título, semestre, preguntas de escala 1-5 + comentario).
-2. El estudiante ve "Mis encuestas" con **RESOLVER** (como la guía); al terminar ve
+### M6 — Encuestas (Estudiante / Docente / Secretaría / Administrador)
+1. **Secretaría/Admin** crea encuestas (título, semestre, curso, docente, preguntas
+   de escala 1-5 + comentario) y las activa.
+2. **Docente** ve el reporte de sus encuestas: promedio de calificación por pregunta,
+   participación (% de alumnos que respondieron), comentarios. Solo ve sus cursos.
+3. El estudiante ve "Mis encuestas" con **RESOLVER** (como la guía); al terminar ve
    confirmación y queda registrada (anónima en el reporte).
-3. **Bloqueo de notas**: si hay encuesta activa del semestre sin responder por el alumno,
+4. **Bloqueo de notas**: si hay encuesta activa del semestre sin responder por el alumno,
    la vista de notas muestra el aviso de la guía ("debe resolver la encuesta para poder
    visualizar la nota definitiva") y oculta las notas.
-4. **Administrador** ve el reporte agregado (promedio por pregunta, participación).
+5. **Administrador** ve el reporte agregado global (promedio general, participación
+   institucional).
 
 ### M7 — Trámites y fólder (Estudiante / Secretaría) — ampliación
 1. El formulario de solicitud actual suma el flujo de la guía: tras registrar el trámite,
@@ -208,18 +233,22 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 - **Criterio:** el estudiante arma su matrícula por cursos con horarios y la confirma.
 
 ### Sprint 3 — Académica: notas, récord, avance curricular, asistencias
-- Secretaría: módulo "Notas" (carga por estudiante/unidad/semestre) y "Asistencias"
-  (carga por fecha) + CRUD de ventanas de auto-asistencia.
+- **Docente** (nuevo rol): módulo "Mis Notas" (carga por curso asignado/estudiante) y
+  "Mis Asistencias" (carga por fecha + CRUD de ventanas de auto-asistencia).
+- Secretaría/Admin: vista general de notas y asistencias de todos los cursos (consulta
+  + override).
 - Estudiante: Récord académico (créditos, promedio ponderado, veces), Avance curricular
   por ciclos con observaciones, Mis asistencias (% por curso).
 - Auto-asistencia self-service dentro de la ventana (botón + confirmación).
 - Tests: cálculo de promedio ponderado, % de asistencia, pre-requisito según nota,
-  ventana de auto-asistencia (dentro/fuera de rango).
-- **Criterio:** el estudiante ve récord, avance y asistencias; la auto-asistencia
-  funciona solo dentro de la ventana.
+  ventana de auto-asistencia (dentro/fuera de rango), docente solo ve sus cursos.
+- **Criterio:** el estudiante ve récord, avance y asistencias; el docente carga notas
+  y abre ventanas de auto-asistencia de sus cursos; la auto-asistencia funciona solo
+  dentro de la ventana.
 
 ### Sprint 4 — Encuestas + bloqueo de notas + fólder de requisitos + pagos pendientes
-- Encuestas: CRUD (Secretaría), resolver (Estudiante), reporte (Administrador).
+- Encuestas: CRUD (Secretaría/Admin), resolver (Estudiante), reporte del docente
+  (resultados de sus encuestas) + reporte global (Administrador).
 - Bloqueo de notas por encuesta pendiente (aviso de la guía).
 - Trámites: subida de archivo por requisito + validación de Secretaría + estados
   entregado/validado visibles.
@@ -236,7 +265,7 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 - Menús finales por rol alineados a la guía; pulido de estilos; data demo completa
   (notas, asistencias, encuesta activa, pagos pendientes) en todos los módulos.
 - Pruebas integrales de todos los flujos + actualización README/PLAN.
-- **Criterio:** recorrido completo de la guía con los 4 roles sin errores.
+- **Criterio:** recorrido completo de la guía con los 5 roles sin errores.
 
 ---
 
@@ -245,7 +274,8 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 | Rol | Menú |
 |---|---|
 | **Estudiante** | Inicio · Personal (Mis datos, Cambio de clave) · Mi matrícula (cursos, boleta) · Académica (Récord, Avance curricular, Mis notas, Mis asistencias) · Trámites y Folder (Mis trámites, Estado de mi fólder, Estado de mis pagos, Mis documentos) · Mis encuestas |
-| **Secretaría** | Inicio · Validaciones (vouchers/fotos) · Estudiantes · Matrículas · Unidades didácticas · Horarios · Notas · Asistencias y ventanas · Encuestas · Trámites · Pagos · Reportes/Nóminas · Bitácora |
+| **Secretaría** | Inicio · Validaciones (vouchers/fotos) · Estudiantes · Matrículas · Unidades didácticas · Horarios · Encuestas (config) · Trámites · Pagos · Reportes/Nóminas · Bitácora · (consulta general de Notas y Asistencias) |
+| **Docente** | Inicio · Mis cursos (lista de unidades asignadas con horarios) · Mis notas (carga por estudiante/curso) · Mis asistencias (carga + ventanas de auto-asistencia) · Mis encuestas (resultados de sus encuestas) |
 | **Tesorería** | Inicio · Validaciones (vouchers) · Pagos (cargos y pagos) |
 | **Administrador** | Inicio (dashboard estadístico) · Catálogos · Usuarios · Encuestas (reporte) · Bitácora · (consulta de todos los módulos) |
 
@@ -256,10 +286,10 @@ y las encuestas se hacen institucionales (no por docente). El resto es 1:1 con l
 1. **Espacio en localStorage**: notas/asistencias/archivos crecen. Mitigación: dataURL
    comprimido (ya aplicado a foto/voucher) y datos académicos son texto plano (livianos).
    Vigilar con `JSON.stringify(localStorage).length` en pruebas.
-2. **Rol docente inexistente**: notas, asistencias y ventanas de auto-asistencia las
-   gestiona Secretaría (decisión documentada). Si luego se quiere el rol Docente, el
-   modelo ya lo soporta (campo `docente` en horarios).
-3. **Encuestas anónimas**: el reporte agregado no muestra al respondedor; solo flag
+2. **Credenciales del docente demo**: usuario `docente` / clave `doc123` (o DNI del
+   docente demo). El docente ve solo sus cursos asignados (filtro por `horarios.docente`).
+   Secretaría/Admin mantiene acceso general de consulta y override.
+3. **Encuestas anónimas**: el reporte del docente no muestra al respondedor; solo flag
    "respondió" por estudiante para el bloqueo de notas.
 4. **Pagos pendientes**: los genera Tesorería/Secretaría como "cargos" (sin recibo);
    al pagar se registra el pago normal. Simplificación válida de la intranet real.
