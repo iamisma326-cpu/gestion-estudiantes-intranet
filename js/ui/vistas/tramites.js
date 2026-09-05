@@ -209,11 +209,17 @@ const VistaTramites = {
   /* ===== formulario nuevo trámite ===== */
   formularioNuevo(codEstPre) {
     const sem = Pagos.semestreActivo();
+    const esEstudiante = Sesion.esRol("Estudiante");
+    /* para el estudiante logueado, el trámite es siempre suyo (sin selector) */
+    const campoEstudiante = esEstudiante
+      ? '<div class="campo"><label>Solicitante</label><input type="text" value="' +
+        UI.esc(Sesion.usuario.nombre + " (" + (codEstPre || "—") + ")") + '" disabled></div>'
+      : '<div class="campo"><label>Estudiante</label><select name="estudiante" id="t-est">' + UI.opciones("estudiantes", codEstPre || "", true) + "</select></div>";
     const tipos = Object.keys(REQUISITOS_TRAMITE);
     const dlg = UI.abrirModal(
       '<div class="campo"><label>Tipo de trámite</label><select name="tipo" id="t-tipo">' +
       UI.opcionesLista(tipos, "Carné de Medio Pasaje") + "</select></div>" +
-      '<div class="campo"><label>Estudiante</label><select name="estudiante" id="t-est">' + UI.opciones("estudiantes", codEstPre || "", true) + "</select></div>" +
+      campoEstudiante +
       '<div id="t-extra"></div>' +
       '<div id="t-requisitos" class="alerta alerta-info"></div>',
       {
@@ -248,8 +254,10 @@ const VistaTramites = {
 
   guardarNuevo(dlg) {
     const tipo = dlg.querySelector("#t-tipo").value;
-    const estudiante = dlg.querySelector("#t-est").value;
-    if (!estudiante) { UI.toast("Seleccione un estudiante", "error"); return; }
+    /* estudiante logueado: siempre él mismo; personal: por selector */
+    const esEstudiante = Sesion.esRol("Estudiante");
+    const estudiante = esEstudiante ? VistaDashboard._estudianteDelUsuario() : dlg.querySelector("#t-est").value;
+    if (!estudiante) { UI.toast(esEstudiante ? "No se encontró su ficha de estudiante" : "Seleccione un estudiante", "error"); return; }
     const datos = { tipo, estudiante, fechaSolicitud: hoyISO() };
     if (tipo === "Cambio de Turno") {
       const ta = dlg.querySelector('[name="turnoActual"]').value;

@@ -260,13 +260,17 @@ const VistaMatriculas = {
         '<div class="fila"><button class="btn btn-primario" id="btn-mi-ficha">Ver Ficha de Matrícula</button>' +
         '<button class="btn" id="btn-mi-constancia">Constancia de Matrícula</button>' +
         (miCarne ? '<button class="btn" id="btn-mi-carne">Mi Carné de Medio Pasaje</button>' : "") +
-        "</div>" +
-        /* documentos disponibles también con matrícula confirmada (voucher/foto reemplazables) */
-        panelDocs;
+        "</div></div>";
     }
 
     cont.innerHTML =
       cuerpo +
+      /* panel de documentos SIEMPRE al final, también cuando no hay matrícula
+         (foto del carné puede cargarse antes de iniciar el trámite) */
+      '<div class="tarjeta"><h3>Mis documentos</h3>' +
+      '<p class="peq mudo">Voucher de matrícula y fotografía para el carné. Secretaría revisa la foto; Tesorería el voucher.</p>' +
+      panelDocs +
+      "</div>" +
       '<div class="tarjeta"><h3>Mi historial de matrículas</h3>' +
       UI.tabla({
         columnas: [
