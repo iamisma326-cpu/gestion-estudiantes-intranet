@@ -262,6 +262,9 @@ email, telefono, especialidad`
 - `documentosEmitidos`: registro automático al emitir constancias/fichas/carné +
   vista "Mis documentos" (Estudiante) y consulta (Secretaría).
 - Dashboard del Administrador con gráficos canvas.
+- Vista "Recursos académicos" (Estudiante): silabos por curso descargables,
+  directorio de cursos gratuitos con certificado (referencia: capacitacionlaboral.trabajo.gob.pe/cursos)
+  y guía "¿Qué puedes hacer con tu cuenta institucional?" (Drive, correo, licencias).
 - Menús finales por rol alineados a la guía; pulido de estilos; data demo completa
   (notas, asistencias, encuesta activa, pagos pendientes) en todos los módulos.
 - Pruebas integrales de todos los flujos + actualización README/PLAN.
@@ -273,7 +276,7 @@ email, telefono, especialidad`
 
 | Rol | Menú |
 |---|---|
-| **Estudiante** | Inicio · Personal (Mis datos, Cambio de clave) · Mi matrícula (cursos, boleta) · Académica (Récord, Avance curricular, Mis notas, Mis asistencias) · Trámites y Folder (Mis trámites, Estado de mi fólder, Estado de mis pagos, Mis documentos) · Mis encuestas |
+| **Estudiante** | Inicio · Personal (Mis datos, Cambio de clave) · Mi matrícula (cursos, boleta) · Académica (Récord, Avance curricular, Mis notas, Mis asistencias) · Recursos académicos (Silabos, Cursos gratuitos, Cuenta institucional) · Trámites y Folder (Mis trámites, Estado de mi fólder, Estado de mis pagos, Mis documentos) · Mis encuestas |
 | **Secretaría** | Inicio · Validaciones (vouchers/fotos) · Estudiantes · Matrículas · Unidades didácticas · Horarios · Encuestas (config) · Trámites · Pagos · Reportes/Nóminas · Bitácora · (consulta general de Notas y Asistencias) |
 | **Docente** | Inicio · Mis cursos (lista de unidades asignadas con horarios) · Mis notas (carga por estudiante/curso) · Mis asistencias (carga + ventanas de auto-asistencia) · Mis encuestas (resultados de sus encuestas) |
 | **Tesorería** | Inicio · Validaciones (vouchers) · Pagos (cargos y pagos) |
@@ -297,3 +300,8 @@ email, telefono, especialidad`
    de ventanas de auto-asistencia y vencimientos.
 6. **Moodle/SIGA/Pagos en línea**: solo enlaces con modal "servicio externo no
    disponible en esta demo" (la guía los documenta como integraciones externas).
+7. **Recursos académicos**: los silabos se guardan como dataURL (PDF) que sube
+   Secretaría/Admin por curso (entidad `silabos`); los cursos gratuitos son una lista
+   sembrada con enlace externo real (capacitacionlaboral.trabajo.gob.pe) que abre en
+   pestaña nueva; la cuenta institucional es una página informativa estática. En Fase B
+   los silabos migran a archivos reales del servidor.
