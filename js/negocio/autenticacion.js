@@ -50,6 +50,7 @@ const Sesion = {
       { id: "estudiantes",   et: "Estudiantes",           roles: ["Administrador", "Secretaría"] },
       { id: "matriculas",    et: "Matrículas",            roles: ["Administrador", "Secretaría", "Estudiante"] },
       { id: "academica",     et: "Académica",             roles: ["Estudiante"] },
+      { id: "recursos",      et: "Recursos académicos",   roles: ["Estudiante"] },
       { id: "bandejas",      et: "Validaciones",          roles: ["Administrador", "Tesorería", "Secretaría"] },
       { id: "mis-cursos",    et: "Mis cursos",            roles: ["Docente"] },
       { id: "tramites",      et: "Trámites",              roles: ["Administrador", "Secretaría", "Estudiante"] },

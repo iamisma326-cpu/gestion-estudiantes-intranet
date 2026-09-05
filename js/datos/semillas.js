@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.3.0") return;
+  if (localStorage.getItem("ia_version") === "2.4.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (5 roles) =====
@@ -262,13 +262,36 @@ function sembrarTodo() {
   ]);
   Store.escribir("encuestasRespuestas", []);
 
+  /* ===== recursos académicos: silabos demo + cursos externos certificados ===== */
+  /* silabo demo: PDF mínimo válido (1 página con texto) para MAT01 */
+  const pdfSilabo = "data:application/pdf;base64," + btoa(
+    "%PDF-1.4 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj " +
+    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj " +
+    "4 0 obj<</Length 90>>stream BT /F1 14 Tf 72 720 Td (SILABO - Matematica Basica - IESTP Argentina - 2026-I) Tj ET endstream endobj " +
+    "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj trailer<</Root 1 0 R>>");
+  Store.escribir("silabos", [
+    { codigo: "SIL001", curso: "MAT01", semestre: "2026-I", archivo: pdfSilabo, nombreArchivo: "silabo_matematica_basica.pdf", subidoPor: "secretaria", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "SIL002", curso: "COM01", semestre: "2026-I", archivo: pdfSilabo.replace("Matematica Basica", "Comunicacion"), nombreArchivo: "silabo_comunicacion.pdf", subidoPor: "secretaria", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
+  Store.escribir("cursosExternos", [
+    { codigo: "CE001", nombre: "Portal de Capacitación Laboral — catálogo completo", entidad: "MTPE — Ministerio de Trabajo", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Otro", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE002", nombre: "Excel básico para el trabajo", entidad: "MTPE — Capacitación Laboral", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Ofimática", duracion: "20 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE003", nombre: "Herramientas de ofimática (Word/Excel/PPT)", entidad: "MTPE — Capacitación Laboral", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Ofimática", duracion: "30 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE004", nombre: "Introducción al desarrollo web", entidad: "Google Actívate", url: "https://grow.google/intl/es_la/", categoria: "Tecnología", duracion: "12 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE005", nombre: "Marketing digital básico", entidad: "Google Actívate", url: "https://grow.google/intl/es_la/", categoria: "Emprendimiento", duracion: "40 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE006", nombre: "English for IT (nivel básico)", entidad: "Fundación Telefónica — Campus 42", url: "https://fundaciontelefonica.org/", categoria: "Idiomas", duracion: "25 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE007", nombre: "Habilidades blandas para el empleo", entidad: "MTPE — Capacitación Laboral", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Soft skills", duracion: "16 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+  Store.escribir("certificadosExternos", []);
+
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.3.0 — intranet académica)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.4.0 — intranet académica + recursos)"
   }]);
 
-  localStorage.setItem("ia_version", "2.3.0");
+  localStorage.setItem("ia_version", "2.4.0");
 }
 
 sembrarTodo();

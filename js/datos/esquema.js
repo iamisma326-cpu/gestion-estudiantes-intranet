@@ -261,6 +261,42 @@ const ESQUEMA = {
       { n: "especialidad", et: "Especialidad" }
     ]
   },
+  silabos: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "curso", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "archivo", tipo: "json", et: "Archivo (dataURL)" },
+      { n: "nombreArchivo", et: "Nombre del archivo" },
+      { n: "subidoPor", et: "Subido por" }
+    ]
+  },
+  cursosExternos: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "nombre", req: true, et: "Curso" },
+      { n: "entidad", req: true, et: "Entidad" },
+      { n: "url", req: true, et: "Enlace" },
+      { n: "categoria", req: true, opciones: ["Tecnología", "Ofimática", "Idiomas", "Soft skills", "Emprendimiento", "Otro"], et: "Categoría" },
+      { n: "duracion", et: "Duración" },
+      { n: "certificado", req: true, tipo: "bool", et: "Emite certificado" },
+      { n: "activo", req: true, tipo: "bool", et: "Activo" }
+    ]
+  },
+  certificadosExternos: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "curso", req: true, ref: "cursosExternos", et: "Curso" },
+      { n: "archivo", tipo: "json", et: "Certificado (dataURL)" },
+      { n: "nombreArchivo", et: "Nombre del archivo" },
+      { n: "fechaRegistro", req: true, tipo: "date", soloLectura: true, et: "Registrado" },
+      { n: "validado", req: true, tipo: "bool", et: "Validado" }
+    ]
+  },
   vacantes: {
     id: "codigo",
     campos: [

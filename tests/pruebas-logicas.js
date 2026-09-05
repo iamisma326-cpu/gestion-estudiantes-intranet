@@ -9,7 +9,7 @@ const archivos = [
   "datos/esquema.js", "datos/store.js", "datos/semillas.js",
   "negocio/autenticacion.js", "negocio/pagos.js", "negocio/matriculas.js",
   "negocio/estudiantes.js", "negocio/notificaciones.js", "negocio/tramites.js",
-  "negocio/academico.js", "negocio/requisitoDocs.js"
+  "negocio/academico.js", "negocio/requisitoDocs.js", "negocio/recursos.js"
 ];
 const fuente = archivos.map(a => fs.readFileSync(path.join(base, a), "utf8")).join("\n");
 const MARCADOR = "/*==" + "CORTE==*/";
@@ -549,6 +549,52 @@ prueba("Validación de requisito por Secretaría (validar/observar)", () => {
     const r = RequisitoDocs.subir(tListo.codigo, 0, "data:application/pdf;base64,JVBERi0=", "application/pdf", "x.pdf");
     afirmar(!r.ok, "sin subida en estado terminal");
   }
+});
+
+/* ===== RECURSOS ACADÉMICOS ===== */
+
+prueba("Semillas de recursos: silabos y cursos externos con enlace real", () => {
+  afirmar(Store.leer("silabos").length >= 2, "hay silabos demo");
+  afirmar(Recursos.silaboDe("MAT01") !== null, "MAT01 tiene silabo");
+  afirmar(Recursos.silaboDe("ADS01") === null, "ADS01 sin silabo aún");
+  const ext = Recursos.cursosExternosActivos();
+  afirmar(ext.length === 7, "7 cursos externos activos: " + ext.length);
+  afirmar(ext.some(c => c.url === "https://capacitacionlaboral.trabajo.gob.pe/cursos/"), "enlace MTPE real presente");
+});
+
+prueba("subirSilabo: solo PDF, upsert por curso+semestre", () => {
+  Sesion.entrar("secretaria", "sec123");
+  const rImg = Recursos.subirSilabo("ADS01", "2026-I", "data:image/png;base64,iVBORw0KGgo=", "x.png", "secretaria");
+  afirmar(!rImg.ok, "imagen rechazada");
+  const r = Recursos.subirSilabo("ADS01", "2026-I", "data:application/pdf;base64,JVBERi0xLjQ=", "silabo_ads01.pdf", "secretaria");
+  afirmar(r.ok, "PDF aceptado: " + (r.errores || []).join(";"));
+  const r2 = Recursos.subirSilabo("ADS01", "2026-I", "data:application/pdf;base64,JVBERi0yLjA=", "silabo_ads01_v2.pdf", "secretaria");
+  afirmar(r2.ok && Store.leer("silabos").filter(s => s.curso === "ADS01").length === 1, "reemplazo sin duplicar");
+  afirmar(Store.obtener("silabos", "SIL001") !== null, "otro silabo intacto");
+});
+
+prueba("Certificados externos: registrar, duplicado bloqueado, validar", () => {
+  Sesion.entrar("74296138", "74296138");
+  const rPdf = Recursos.registrarCertificado("E0001", "CE001", "data:application/pdf;base64,JVBERi0xLjQ=", "certificado_mtpe.pdf");
+  afirmar(rPdf.ok, "certificado registrado: " + (rPdf.errores || []).join(";"));
+  const rImg = Recursos.registrarCertificado("E0001", "CE002", "data:image/jpeg;base64,/9j/4AAQ", "c.jpg");
+  afirmar(!rImg.ok && /PDF/.test(rImg.errores[0]), "solo PDF");
+  const rDup = Recursos.registrarCertificado("E0001", "CE001", "data:application/pdf;base64,JVBERi0=", "otro.pdf");
+  afirmar(!rDup.ok && /Ya registraste/.test(rDup.errores[0]), "duplicado bloqueado");
+  const mios = Recursos.certificadosDe("E0001");
+  afirmar(mios.length === 1 && mios[0].validado === false, "1 certificado por validar");
+  Sesion.entrar("secretaria", "sec123");
+  const rVal = Recursos.validarCertificado(mios[0].codigo, true);
+  afirmar(rVal.ok && Recursos.certificadosDe("E0001")[0].validado === true, "validado por Secretaría");
+  afirmar(Notificaciones.delEstudiante("E0001").some(n => /validado por Secretaría/.test(n.mensaje)), "notificación de validación");
+});
+
+prueba("guardarCursoExterno: valida URL y crea con código autogenerado", () => {
+  Sesion.entrar("admin", "admin123");
+  const rBad = Recursos.guardarCursoExterno({ nombre: "X", entidad: "Y", url: "javascript:alert(1)", categoria: "Otro" });
+  afirmar(!rBad.ok, "URL sin http rechazada");
+  const r = Recursos.guardarCursoExterno({ nombre: "Curso de prueba", entidad: "Entidad de prueba", url: "https://ejemplo.pe/cursos", categoria: "Tecnología" });
+  afirmar(r.ok && r.registro.codigo.startsWith("CE"), "creado: " + (r.registro.codigo || r.errores));
 });
 
 console.log("\n===== RESULTADO: " + pasadas + " pasaron, " + fallidas + " fallaron =====");
