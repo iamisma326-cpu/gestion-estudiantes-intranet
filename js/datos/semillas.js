@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.4.0") return;
+  if (localStorage.getItem("ia_version") === "2.5.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (5 roles) =====
@@ -292,10 +292,10 @@ function sembrarTodo() {
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.4.0 — intranet académica + recursos)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.5.0 — cursos externos verificados)"
   }]);
 
-  localStorage.setItem("ia_version", "2.4.0");
+  localStorage.setItem("ia_version", "2.5.0");
 }
 
 sembrarTodo();
