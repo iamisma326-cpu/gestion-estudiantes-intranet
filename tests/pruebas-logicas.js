@@ -558,7 +558,9 @@ prueba("Semillas de recursos: silabos y cursos externos con enlace real", () => 
   afirmar(Recursos.silaboDe("MAT01") !== null, "MAT01 tiene silabo");
   afirmar(Recursos.silaboDe("ADS01") === null, "ADS01 sin silabo aún");
   const ext = Recursos.cursosExternosActivos();
-  afirmar(ext.length === 12, "12 cursos externos activos: " + ext.length);
+  afirmar(ext.length === 8, "8 plataformas externas (una por portal): " + ext.length);
+  const urls = ext.map(c => c.url);
+  afirmar(new Set(urls).size === urls.length, "sin enlaces duplicados");
   afirmar(ext.some(c => c.url === "https://capacitacionlaboral.trabajo.gob.pe/cursos/"), "enlace MTPE real presente");
   afirmar(ext.some(c => c.url === "https://www.becasgruporomero.pe"), "enlace Becas Grupo Romero presente");
   afirmar(!ext.some(c => /fundaciontelefonica/.test(c.url)), "Aula Telefónica retirada");
