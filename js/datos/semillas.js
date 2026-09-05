@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.5.0") return;
+  if (localStorage.getItem("ia_version") === "2.6.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (5 roles) =====
@@ -275,17 +275,18 @@ function sembrarTodo() {
   ]);
 
   Store.escribir("cursosExternos", [
-    { codigo: "CE001", nombre: "Portal de Capacitación Laboral — catálogo completo", entidad: "MTPE — Ministerio de Trabajo", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Otro", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE002", nombre: "Excel básico para el trabajo", entidad: "MTPE — Capacitación Laboral", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Ofimática", duracion: "20 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE003", nombre: "Herramientas de ofimática (Word/Excel/PPT)", entidad: "MTPE — Capacitación Laboral", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Ofimática", duracion: "30 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE004", nombre: "Becas Grupo Romero — emprendimiento y empleabilidad", entidad: "Fundación Romero", url: "https://www.becasgruporomero.pe", categoria: "Emprendimiento", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE005", nombre: "Cursos MOOC del Estado (ENAP — SERVIR)", entidad: "SERVIR — Plataforma del Estado Peruano", url: "https://www.gob.pe/cursosmooc", categoria: "Otro", duracion: "4-8 sem", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE006", nombre: "Formación digital de Google (ex Actívate)", entidad: "Grow with Google", url: "https://grow.google/intl/es_la/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE007", nombre: "Introducción a la Ciberseguridad y redes", entidad: "Cisco Networking Academy", url: "https://www.netacad.com/es", categoria: "Tecnología", duracion: "15-30 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE008", nombre: "Fundamentos de IA y nube (rutas con insignias)", entidad: "Microsoft Learn", url: "https://learn.microsoft.com/es-es/training/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE009", nombre: "Habilidades digitales y datos con credenciales", entidad: "IBM SkillsBuild", url: "https://skillsbuild.org/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE010", nombre: "Agregador de cursos gratuitos del Estado peruano", entidad: "Formate.pe", url: "https://www.formate.pe/nuevos", categoria: "Otro", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
-    { codigo: "CE011", nombre: "Cursos online certificados de tecnología y sociedad", entidad: "Aula Virtual — Fundación Telefónica", url: "https://aulavirtual.fundaciontelefonica.org/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() }
+    { codigo: "CE001", nombre: "Portal de Capacitación Laboral — catálogo completo (200+ cursos)", entidad: "MTPE — Ministerio de Trabajo", url: "https://capacitacionlaboral.trabajo.gob.pe/cursos/", categoria: "Otro", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE002", nombre: "Excel Intermedio", entidad: "MTPE — Capacitación Laboral", url: "https://mtpe.trabajo.gob.pe/capacitacionlaboral/", categoria: "Ofimática", duracion: "20 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE003", nombre: "Python 1 (programación)", entidad: "MTPE — Capacitación Laboral", url: "https://mtpe.trabajo.gob.pe/capacitacionlaboral/", categoria: "Tecnología", duracion: "30 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE004", nombre: "Prevención de riesgos laborales", entidad: "MTPE — Capacitación Laboral", url: "https://mtpe.trabajo.gob.pe/capacitacionlaboral/", categoria: "Soft skills", duracion: "12 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE005", nombre: "Plan de marketing para emprender", entidad: "MTPE — Capacitación Laboral", url: "https://mtpe.trabajo.gob.pe/capacitacionlaboral/", categoria: "Emprendimiento", duracion: "16 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE006", nombre: "Becas Grupo Romero — emprendimiento y empleabilidad", entidad: "Fundación Romero", url: "https://www.becasgruporomero.pe", categoria: "Emprendimiento", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE007", nombre: "Cursos MOOC del Estado (ENAP — SERVIR)", entidad: "SERVIR — Plataforma del Estado Peruano", url: "https://www.gob.pe/cursosmooc", categoria: "Otro", duracion: "4-8 sem", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE008", nombre: "Formación digital de Google (ex Actívate)", entidad: "Grow with Google", url: "https://grow.google/intl/es_la/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE009", nombre: "Introducción a la Ciberseguridad y redes", entidad: "Cisco Networking Academy", url: "https://www.netacad.com/es", categoria: "Tecnología", duracion: "15-30 h", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE010", nombre: "Fundamentos de IA y nube (rutas con insignias)", entidad: "Microsoft Learn", url: "https://learn.microsoft.com/es-es/training/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE011", nombre: "Habilidades digitales y datos con credenciales", entidad: "IBM SkillsBuild", url: "https://skillsbuild.org/", categoria: "Tecnología", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "CE012", nombre: "Agregador de cursos, becas y voluntariados", entidad: "Formate.pe", url: "https://www.formate.pe/", categoria: "Otro", duracion: "Variada", certificado: true, activo: true, creado: ahoraISO(), actualizado: ahoraISO() }
   ]);
   Store.escribir("certificadosExternos", []);
 
@@ -295,7 +296,7 @@ function sembrarTodo() {
     accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.5.0 — cursos externos verificados)"
   }]);
 
-  localStorage.setItem("ia_version", "2.5.0");
+  localStorage.setItem("ia_version", "2.6.0");
 }
 
 sembrarTodo();
