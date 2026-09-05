@@ -221,7 +221,7 @@ const VistaTramites = {
       UI.opcionesLista(tipos, "Carné de Medio Pasaje") + "</select></div>" +
       campoEstudiante +
       '<div id="t-extra"></div>' +
-      '<div id="t-requisitos" class="alerta alerta-info"></div>',
+      '<div id="t-requisitos"></div>',
       {
         titulo: "Nuevo trámite" + (sem ? " — semestre " + sem.nombre : ""), grande: true,
         acciones: [
@@ -233,6 +233,7 @@ const VistaTramites = {
     const refrescarExtra = () => {
       const tipo = dlg.querySelector("#t-tipo").value;
       const extra = dlg.querySelector("#t-extra");
+      const requisitos = dlg.querySelector("#t-requisitos");
       if (tipo === "Cambio de Turno") {
         extra.innerHTML =
           '<div class="grilla-3">' +
@@ -244,12 +245,43 @@ const VistaTramites = {
       } else {
         extra.innerHTML = '<div class="campo"><label>Detalle / observaciones</label><textarea name="detalle" rows="2"></textarea></div>';
       }
-      dlg.querySelector("#t-requisitos").innerHTML =
-        "<strong>Requisitos:</strong><ul class=\"checklist\">" +
-        (REQUISITOS_TRAMITE[tipo] || []).map(r => "<li>☐ " + UI.esc(r) + "</li>").join("") + "</ul>";
+      /* requisitos con botón de subida directo en el formulario (según el tipo) */
+      const reqs = (REQUISITOS_TRAMITE[tipo] || []);
+      requisitos.innerHTML =
+        "<strong>Requisitos (adjunte los archivos):</strong>" +
+        reqs.map((r, i) => {
+          const regla = RequisitoDocs.reglas[r] || {};
+          const nota = regla.pdfObligatorio ? ' <span class="chip chip-rojo">PDF obligatorio</span>' : "";
+          const acepta = regla.pdfObligatorio ? "application/pdf" : "image/png,image/jpeg,application/pdf";
+          return '<div class="fila esp-mb" style="align-items:center">' +
+            '<span style="min-width:220px">' + UI.esc(r) + nota + "</span>" +
+            '<input type="file" id="t-req-file-' + i + '" accept="' + acepta + '" class="oculto" data-req-idx="' + i + '">' +
+            '<button type="button" class="btn btn-chico" data-t-req="' + i + '">Adjuntar</button>' +
+            '<span class="peq mudo" id="t-req-nombre-' + i + '">Sin archivo</span>' +
+            "</div>";
+        }).join("") +
+        '<p class="peq mudo">Formatos: PDF' + (regla_pdf(tipo) ? "" : " o imagen (JPG/PNG)") + " · máx. 2 MB por archivo.</p>";
+
+      /* bind de cada botón Adjuntar */
+      dlg.querySelectorAll("[data-t-req]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.tReq);
+        const input = dlg.querySelector("#t-req-file-" + i);
+        input.onchange = () => {
+          const archivo = input.files && input.files[0];
+          if (!archivo) return;
+          dlg.querySelector("#t-req-nombre-" + i).textContent = "📎 " + archivo.name;
+          input.dataset.nombre = archivo.name;
+        };
+        input.click();
+      });
     };
     dlg.querySelector("#t-tipo").onchange = refrescarExtra;
     refrescarExtra();
+
+    function regla_pdf(tipo) {
+      /* ¿algún requisito de este tipo exige PDF? (para el texto de formatos) */
+      return (REQUISITOS_TRAMITE[tipo] || []).some(r => (RequisitoDocs.reglas[r] || {}).pdfObligatorio);
+    }
   },
 
   guardarNuevo(dlg) {
@@ -268,11 +300,40 @@ const VistaTramites = {
       const det = dlg.querySelector('[name="detalle"]');
       if (det) datos.datos = { detalle: det.value };
     }
+    /* archivos adjuntados en el formulario (para inyectarlos tras crear el trámite) */
+    const adjuntos = [];
+    dlg.querySelectorAll("input[type=file][data-req-idx]").forEach(input => {
+      if (input.files && input.files[0]) {
+        adjuntos.push({ idx: Number(input.dataset.reqIdx), file: input.files[0] });
+      }
+    });
+    if (adjuntos.length) {
+      /* validar formato ANTES de registrar (no crear trámite si un PDF obligatorio viene como imagen) */
+      for (const a of adjuntos) {
+        const reqs = REQUISITOS_TRAMITE[tipo] || [];
+        const v = RequisitoDocs.valida(reqs[a.idx], a.file.type || "application/pdf");
+        if (!v.ok) { UI.toast(v.error, "error"); return; }
+      }
+    }
     const res = Tramites.registrar(datos);
     if (res.ok) {
-      UI.cerrarModal();
-      UI.toast("Trámite registrado: " + res.registro.codigo, "ok");
-      Router.refrescar();
+      /* inyectar los adjuntos en los requisitos del trámite recién creado */
+      let pend = adjuntos.length;
+      const terminar = () => {
+        UI.cerrarModal();
+        UI.toast("Trámite registrado: " + res.registro.codigo + (adjuntos.length ? " con " + adjuntos.length + " archivo(s)" : ""), "ok");
+        Router.refrescar();
+      };
+      if (!pend) return terminar();
+      adjuntos.forEach(a => {
+        const lector = new FileReader();
+        lector.onload = ev => {
+          RequisitoDocs.subir(res.registro.codigo, a.idx, ev.target.result, a.file.type || "application/pdf", a.file.name);
+          pend--;
+          if (!pend) terminar();
+        };
+        lector.readAsDataURL(a.file);
+      });
     } else UI.toast(res.errores.join(" "), "error");
   },
 
