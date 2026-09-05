@@ -2,7 +2,8 @@
    - mis-cursos: unidades didácticas asignadas con horarios.
    - mis-notas: carga de notas por estudiante de sus cursos.
    - mis-asistencias: carga manual + ventanas de auto-asistencia.
-   - mis-encuestas: resultados de las encuestas de sus cursos. */
+   - mis-encuestas: resultados de las encuestas de sus cursos.
+   - mis-evaluaciones: programar Parcial 1/2, Examen Final, Proyecto Final por curso. */
 "use strict";
 
 const VistaDocente = {
@@ -12,6 +13,7 @@ const VistaDocente = {
     if (ruta === "notas") return this._notas(cont, unidad);
     if (ruta === "asistencias") return this._asistencias(cont, unidad);
     if (ruta === "encuestas") return this._encuestas(cont);
+    if (ruta === "evaluaciones") return this._evaluaciones(cont, unidad);
     return this._cursos(cont);
   },
 
@@ -34,7 +36,8 @@ const VistaDocente = {
         '<td>' + matriculados + "/" + h.cupoTotal + '</td>' +
         '<td class="acciones">' +
         '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/notas/' + h.unidad + '">Notas</a> ' +
-        '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/asistencias/' + h.unidad + '">Asistencias</a>' +
+        '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/asistencias/' + h.unidad + '">Asistencias</a> ' +
+        '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/evaluaciones/' + h.unidad + '">Evaluaciones</a> ' +
         '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/encuestas">Encuestas</a>' +
         '</td></tr>';
     }).join("");
@@ -168,5 +171,106 @@ const VistaDocente = {
         '<table class="tabla"><thead><tr><th>Pregunta</th><th>Promedio</th><th>Respuestas</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
     }).join("");
     cont.innerHTML = bloques;
+  },
+
+  /* ---------- Mis evaluaciones ---------- */
+  _evaluaciones(cont, codUnidad) {
+    const cursos = Academico.cursosDelDocente(Sesion.usuario);
+    if (!cursos.length) {
+      cont.innerHTML = '<div class="tarjeta vacia">No tienes cursos asignados.</div>';
+      return;
+    }
+    if (!codUnidad) {
+      const filas = cursos.map(h => {
+        const u = Academico.unidad(h.unidad) || {};
+        const evals = Academico.evaluacionesDe(h.unidad, Academico.semCod());
+        const tipos = evals.map(e => e.tipo);
+        const tiposHTML = ["Parcial 1","Parcial 2","Examen Final","Proyecto Final"].map(t =>
+          '<span class="chip ' + (tipos.includes(t) ? "chip-verde" : "chip-gris") + '">' + t + '</span>'
+        ).join(" ");
+        return '<tr>' +
+          '<td>' + UI.esc(u.codigo || h.unidad) + '</td>' +
+          '<td>' + UI.esc(u.nombre || h.unidad) + '</td>' +
+          '<td>' + tiposHTML + '</td>' +
+          '<td class="acciones">' +
+          '<a class="btn btn-primario btn-chico" href="#/mis-cursos/evaluaciones/' + h.unidad + '">Gestionar</a>' +
+          '</td></tr>';
+      }).join("");
+      cont.innerHTML =
+        '<div class="tarjeta"><h3 class="esp-mt-0">Mis evaluaciones — ' + UI.esc(Academico.semCod()) + '</h3>' +
+        '<p>Seleccione un curso para programar o editar las fechas de evaluación.</p>' +
+        '<table class="tabla"><thead><tr><th>Código</th><th>Curso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+      return;
+    }
+    const u = Academico.unidad(codUnidad) || {};
+    const sem = Academico.semCod();
+    const evaluaciones = Academico.evaluacionesDe(codUnidad, sem);
+    const tiposEvaluacion = ["Parcial 1", "Parcial 2", "Examen Final", "Proyecto Final"];
+    const hoy = hoyISO();
+    const filas = tiposEvaluacion.map(tipo => {
+      const ev = evaluaciones.find(e => e.tipo === tipo);
+      const tiene = !!ev;
+      const fechaVal = tiene ? ev.fecha : "";
+      const hIniVal = tiene ? (ev.horaInicio || "") : "";
+      const hFinVal = tiene ? (ev.horaFin || "") : "";
+      const pesoVal = tiene ? (ev.peso != null ? ev.peso : "") : "";
+      const obsVal = tiene ? (ev.observaciones || "") : "";
+      let chip = '<span class="chip chip-gris">Sin programar</span>';
+      if (tiene) {
+        if (ev.fecha < hoy) chip = '<span class="chip chip-gris">Realizada</span>';
+        else if (ev.fecha === hoy) chip = '<span class="chip" style="background:#f59e0b;color:#000">HOY</span>';
+        else {
+          const diff = Math.ceil((new Date(ev.fecha) - new Date(hoy)) / 86400000);
+          chip = diff <= 3 ? '<span class="chip chip-azul">Próxima (' + diff + 'd)</span>' : '<span class="chip chip-verde">Programada</span>';
+        }
+      }
+      return '<tr>' +
+        '<td><strong>' + UI.esc(tipo) + '</strong></td>' +
+        '<td><input type="date" class="eval-fecha" data-tipo="' + UI.esc(tipo) + '" data-cod="' + (ev ? ev.codigo : "") + '" value="' + fechaVal + '"></td>' +
+        '<td><input type="time" class="eval-hini" value="' + hIniVal + '" style="width:90px"></td>' +
+        '<td><input type="time" class="eval-hfin" value="' + hFinVal + '" style="width:90px"></td>' +
+        '<td><input type="number" class="eval-peso" value="' + pesoVal + '" min="0" max="100" style="width:60px"> %</td>' +
+        '<td><input type="text" class="eval-obs" value="' + UI.esc(obsVal) + '" placeholder="—" style="width:140px"></td>' +
+        '<td>' + chip + '</td>' +
+        '<td class="acciones">' +
+        (tiene
+          ? '<button class="btn btn-chico btn-guardar-eval" data-tipo="' + UI.esc(tipo) + '">Guardar</button> ' +
+            '<button class="btn btn-chico btn-fantasma btn-eliminar-eval" data-cod="' + ev.codigo + '">Eliminar</button>'
+          : '<button class="btn btn-chico btn-primario btn-guardar-eval" data-tipo="' + UI.esc(tipo) + '">Programar</button>') +
+        '</td></tr>';
+    }).join("");
+    cont.innerHTML =
+      '<div class="tarjeta">' +
+      '<div class="fila" style="justify-content:space-between;align-items:center">' +
+      '<h3 class="esp-mt-0">Evaluaciones — ' + UI.esc(u.nombre || codUnidad) + ' (' + UI.esc(sem) + ')</h3>' +
+      '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/evaluaciones">← Volver a cursos</a></div>' +
+      '<table class="tabla"><thead><tr><th>Tipo</th><th>Fecha</th><th>Inicio</th><th>Fin</th><th>Peso</th><th>Observaciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' +
+      filas + '</tbody></table></div>';
+    cont.querySelectorAll(".btn-guardar-eval").forEach(btn => btn.onclick = () => {
+      const tipo = btn.dataset.tipo;
+      const row = btn.closest("tr");
+      const fecha = row.querySelector(".eval-fecha").value;
+      if (!fecha) { UI.toast("Indique la fecha de la evaluación", "error"); return; }
+      const hIni = row.querySelector(".eval-hini").value;
+      const hFin = row.querySelector(".eval-hfin").value;
+      const peso = row.querySelector(".eval-peso").value;
+      const obs = row.querySelector(".eval-obs").value;
+      const res = Academico.guardarEvaluacion({
+        unidad: codUnidad, semestre: sem, tipo, fecha,
+        horaInicio: hIni, horaFin: hFin, peso: peso !== "" ? Number(peso) : null,
+        observaciones: obs, creadoPor: Sesion.usuario.codigo
+      });
+      if (res.ok) {
+        UI.toast("Evaluación guardada: " + tipo + " — " + fecha, "ok");
+        Router.refrescar();
+      } else UI.toast(res.errores.join(" "), "error");
+    });
+    cont.querySelectorAll(".btn-eliminar-eval").forEach(btn => btn.onclick = () => {
+      const cod = btn.dataset.cod;
+      if (!confirm("¿Eliminar esta evaluación?")) return;
+      const res = Academico.eliminarEvaluacion(cod);
+      if (res.ok) { UI.toast("Evaluación eliminada", "ok"); Router.refrescar(); }
+      else UI.toast(res.errores.join(" "), "error");
+    });
   }
 };

@@ -2,7 +2,7 @@
 "use strict";
 
 function sembrarTodo() {
-  if (localStorage.getItem("ia_version") === "2.7.0") return;
+  if (localStorage.getItem("ia_version") === "2.8.0") return;
   Store.vaciarTodo();
 
   /* ===== usuarios (5 roles) =====
@@ -262,6 +262,18 @@ function sembrarTodo() {
   ]);
   Store.escribir("encuestasRespuestas", []);
 
+  /* ===== evaluaciones programadas por el docente (Calendario de evaluaciones) ===== */
+  Store.escribir("evaluaciones", [
+    { codigo: "EV0001", unidad: "ADS01", semestre: "2026-I", tipo: "Parcial 1", fecha: "2026-05-15", horaInicio: "08:00", horaFin: "10:00", peso: 20, observaciones: "Tema 1-4", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0002", unidad: "ADS01", semestre: "2026-I", tipo: "Parcial 2", fecha: "2026-06-20", horaInicio: "08:00", horaFin: "10:00", peso: 20, observaciones: "Tema 5-8", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0003", unidad: "ADS01", semestre: "2026-I", tipo: "Examen Final", fecha: "2026-07-15", horaInicio: "08:00", horaFin: "11:00", peso: 30, observaciones: "", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0004", unidad: "ADS01", semestre: "2026-I", tipo: "Proyecto Final", fecha: "2026-07-10", peso: 30, observaciones: "Entrega en grupo de 3", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0005", unidad: "COM01", semestre: "2026-I", tipo: "Parcial 1", fecha: "2026-05-16", horaInicio: "10:00", horaFin: "12:00", peso: 20, observaciones: "", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0006", unidad: "COM01", semestre: "2026-I", tipo: "Parcial 2", fecha: "2026-06-21", horaInicio: "10:00", horaFin: "12:00", peso: 20, observaciones: "", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0007", unidad: "COM01", semestre: "2026-I", tipo: "Examen Final", fecha: "2026-07-16", horaInicio: "10:00", horaFin: "13:00", peso: 30, observaciones: "", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() },
+    { codigo: "EV0008", unidad: "COM01", semestre: "2026-I", tipo: "Proyecto Final", fecha: "2026-07-11", peso: 30, observaciones: "Ensayo argumentativo", creadoPor: "D001", creado: ahoraISO(), actualizado: ahoraISO() }
+  ]);
+
   /* ===== recursos académicos: silabos demo + cursos externos certificados ===== */
   /* silabo demo: PDF mínimo válido (1 página con texto) para MAT01 */
   const pdfSilabo = "data:application/pdf;base64," + btoa(
@@ -289,10 +301,10 @@ function sembrarTodo() {
   /* bitácora inicial */
   Store.escribir("bitacora", [{
     id: 1, fecha: ahoraISO(), usuario: "sistema", rol: "—",
-    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.7.0 — 8 plataformas de cursos externos)"
+    accion: "Instalación", detalle: "Datos iniciales cargados (semillas v2.8.0 — calendario de evaluaciones)"
   }]);
 
-  localStorage.setItem("ia_version", "2.7.0");
+  localStorage.setItem("ia_version", "2.8.0");
 }
 
 sembrarTodo();

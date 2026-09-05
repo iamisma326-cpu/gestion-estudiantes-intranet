@@ -13,6 +13,7 @@ const VistaAcademica = {
       ["horario", "Horario de clases"],
       ["notas", "Mis notas"],
       ["record", "Récord académico"],
+      ["evaluaciones", "Mis evaluaciones"],
       ["avance", "Avance curricular"],
       ["asistencias", "Mis asistencias"]
     ].map(([id, et]) => '<a class="btn ' + (id === pestana ? "btn-primario" : "btn-fantasma") + ' btn-chico" href="#/academica/' + id + '">' + UI.esc(et) + "</a>").join("");
@@ -139,5 +140,35 @@ const VistaAcademica = {
     return '<div class="tarjeta"><h3 class="esp-mt-0">Mis asistencias — ' + UI.esc(semCod) + '</h3>' +
       '<table class="tabla"><thead><tr><th>Unidad didáctica</th><th>Asistencias</th><th>%</th></tr></thead><tbody>' + filas + '</tbody></table>' +
       '<p class="peq mudo">Tardanza cuenta como asistido. Mínimo recomendado: 70%.</p></div>';
+  },
+
+  /* ---------- Mis evaluaciones ---------- */
+  _evaluaciones() {
+    const codEst = this._codEstudiante();
+    const semCod = Academico.semCod();
+    const evals = Academico.evaluacionesDelEstudiante(codEst, semCod);
+    if (!evals.length) return '<div class="tarjeta"><p class="mudo">No hay evaluaciones programadas para tus cursos en ' + UI.esc(semCod) + '.</p></div>';
+    const hoy = hoyISO();
+    const filas = evals.map(ev => {
+      const u = Academico.unidad(ev.unidad) || {};
+      let chip;
+      if (ev.fecha < hoy) chip = '<span class="chip chip-gris">Realizada</span>';
+      else if (ev.fecha === hoy) chip = '<span class="chip" style="background:#f59e0b;color:#000">HOY</span>';
+      else {
+        const diff = Math.ceil((new Date(ev.fecha) - new Date(hoy)) / 86400000);
+        chip = diff <= 3 ? '<span class="chip chip-azul">Próxima (' + diff + 'd)</span>' : '<span class="chip chip-verde">Programada</span>';
+      }
+      return '<tr>' +
+        '<td>' + ev.fecha + (ev.horaInicio ? ' ' + UI.esc(ev.horaInicio) : '') + '</td>' +
+        '<td>' + UI.esc(u.nombre || ev.unidad) + '</td>' +
+        '<td><strong>' + UI.esc(ev.tipo) + '</strong></td>' +
+        '<td>' + (ev.peso != null ? ev.peso + '%' : '—') + '</td>' +
+        '<td>' + UI.esc(ev.observaciones || '—') + '</td>' +
+        '<td>' + chip + '</td></tr>';
+    }).join("");
+    return '<div class="tarjeta"><h3 class="esp-mt-0">Calendario de evaluaciones — ' + UI.esc(semCod) + '</h3>' +
+      '<p class="mudo">Tus evaluaciones programadas ordenadas por fecha.</p>' +
+      '<table class="tabla"><thead><tr><th>Fecha</th><th>Curso</th><th>Tipo</th><th>Peso</th><th>Observaciones</th><th>Estado</th></tr></thead><tbody>' +
+      filas + '</tbody></table></div>';
   }
 };

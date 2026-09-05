@@ -249,6 +249,21 @@ const ESQUEMA = {
       { n: "fecha", req: true, tipo: "date", soloLectura: true, et: "Fecha" }
     ]
   },
+  evaluaciones: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "unidad", req: true, ref: "unidadesDidacticas", et: "Unidad didáctica" },
+      { n: "semestre", req: true, ref: "semestres", et: "Semestre" },
+      { n: "tipo", req: true, opciones: ["Parcial 1","Parcial 2","Examen Final","Proyecto Final"], et: "Tipo de evaluación" },
+      { n: "fecha", req: true, tipo: "date", et: "Fecha" },
+      { n: "horaInicio", et: "Hora inicio" },
+      { n: "horaFin", et: "Hora fin" },
+      { n: "peso", tipo: "number", min: 0, max: 100, et: "Peso (%)" },
+      { n: "observaciones", et: "Observaciones" },
+      { n: "creadoPor", et: "Creado por" }
+    ]
+  },
   docentes: {
     id: "codigo",
     campos: [

@@ -299,5 +299,64 @@ const Academico = {
     const aprobados = avance.filter(a => a.observacion === "Aprobado").length;
     return { total: avance.length, aprobados, pendientes: avance.length - aprobados,
              porcentaje: avance.length ? Math.round((aprobados / avance.length) * 100) : 0 };
+  },
+
+  /* ========== evaluaciones ========== */
+
+  /* evaluaciones de un curso en un semestre */
+  evaluacionesDe(codUnidad, semestre) {
+    return Store.leer("evaluaciones").filter(e =>
+      e.unidad === codUnidad && (!semestre || e.semestre === semestre));
+  },
+
+  /* evaluaciones de TODOS los cursos donde está matriculado el estudiante */
+  evaluacionesDelEstudiante(codEstudiante, semestre) {
+    const sem = semestre || this.semCod();
+    const est = Store.obtener("estudiantes", codEstudiante);
+    if (!est) return [];
+    /* cursos del estudiante: de sus matrículas del semestre activo */
+    const mats = Store.leer("matriculas").filter(m => m.estudiante === codEstudiante && m.semestre === sem && (m.estado === "Matriculado" || m.estado === "Reservada"));
+    const cursosSet = new Set();
+    mats.forEach(m => (m.cursos || []).forEach(c => cursosSet.add(c.unidad)));
+    /* buscar evaluaciones de esos cursos */
+    const evals = Store.leer("evaluaciones").filter(e => e.semestre === sem && cursosSet.has(e.unidad));
+    return evals.sort((a, b) => (a.fecha || "").localeCompare(b.fecha || ""));
+  },
+
+  /* crear o actualizar evaluación (upsert por unidad+semestre+tipo) */
+  guardarEvaluacion(datos) {
+    if (!datos.unidad || !datos.semestre || !datos.tipo || !datos.fecha) {
+      return { ok: false, errores: ["Unidad, semestre, tipo y fecha son obligatorios"] };
+    }
+    const lista = Store.leer("evaluaciones");
+    const existente = lista.find(e =>
+      e.unidad === datos.unidad && e.semestre === datos.semestre && e.tipo === datos.tipo);
+    if (existente) {
+      existente.fecha = datos.fecha;
+      existente.horaInicio = datos.horaInicio || "";
+      existente.horaFin = datos.horaFin || "";
+      existente.peso = datos.peso != null ? Number(datos.peso) : existente.peso;
+      existente.observaciones = datos.observaciones || "";
+      existente.actualizado = ahoraISO();
+      Store.escribir("evaluaciones", lista);
+      Sesion.registrarAccion("Actualizar evaluación", existente.codigo + " " + datos.tipo + " " + datos.fecha);
+      return { ok: true, registro: existente };
+    }
+    const nuevo = Store.insertar("evaluaciones", Object.assign({
+      codigo: "EV" + String(lista.length + 1).padStart(4, "0"),
+      creado: ahoraISO(), actualizado: ahoraISO()
+    }, datos));
+    if (nuevo.ok) Sesion.registrarAccion("Crear evaluación", nuevo.registro.codigo + " " + datos.tipo + " " + datos.fecha);
+    return nuevo;
+  },
+
+  /* eliminar evaluación por código */
+  eliminarEvaluacion(codigo) {
+    const ev = Store.obtener("evaluaciones", codigo);
+    if (!ev) return { ok: false, errores: ["Evaluación no encontrada"] };
+    const lista = Store.leer("evaluaciones").filter(e => e.codigo !== codigo);
+    Store.escribir("evaluaciones", lista);
+    Sesion.registrarAccion("Eliminar evaluación", codigo + " " + ev.tipo);
+    return { ok: true };
   }
 };

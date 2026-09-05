@@ -602,5 +602,94 @@ prueba("guardarCursoExterno: valida URL y crea con código autogenerado", () => 
   afirmar(r.ok && r.registro.codigo.startsWith("CE"), "creado: " + (r.registro.codigo || r.errores));
 });
 
+/* ========== EVALUACIONES (Calendario de evaluaciones) ========== */
+
+prueba("Semillas de evaluaciones: 8 evaluaciones demo para ADS01 y COM01", () => {
+  const evals = Store.leer("evaluaciones");
+  afirmar(evals.length === 8, "8 evaluaciones demo: " + evals.length);
+  const ads = evals.filter(e => e.unidad === "ADS01");
+  afirmar(ads.length === 4, "4 evaluaciones para ADS01: " + ads.length);
+  afirmar(ads.every(e => e.peso > 0), "todas con peso asignado");
+  afirmar(ads.some(e => e.tipo === "Parcial 1" && e.fecha === "2026-05-15"), "Parcial 1 ADS01 el 15/05");
+});
+
+prueba("guardarEvaluacion: crea nueva evaluación", () => {
+  Sesion.entrar("docente", "doc123");
+  const r = Academico.guardarEvaluacion({
+    unidad: "MAT01", semestre: "2026-I", tipo: "Parcial 1",
+    fecha: "2026-05-20", peso: 25, creadoPor: "D001"
+  });
+  afirmar(r.ok, "creada: " + (r.registro ? r.registro.codigo : r.errores));
+  afirmar(r.registro && r.registro.codigo.startsWith("EV"), "código EV: " + (r.registro && r.registro.codigo));
+});
+
+prueba("guardarEvaluacion: upsert no duplica (misma unidad+semestre+tipo)", () => {
+  Sesion.entrar("docente", "doc123");
+  const antes = Store.leer("evaluaciones").filter(e => e.unidad === "MAT01").length;
+  const r = Academico.guardarEvaluacion({
+    unidad: "MAT01", semestre: "2026-I", tipo: "Parcial 1",
+    fecha: "2026-05-25", peso: 30, creadoPor: "D001"
+  });
+  afirmar(r.ok, "upsert ok");
+  const despues = Store.leer("evaluaciones").filter(e => e.unidad === "MAT01").length;
+  afirmar(despues === antes, "no duplicó: " + antes + " → " + despues);
+  const ev = Store.leer("evaluaciones").find(e => e.unidad === "MAT01" && e.tipo === "Parcial 1");
+  afirmar(ev && ev.fecha === "2026-05-25", "fecha actualizada a 25/05: " + (ev && ev.fecha));
+});
+
+prueba("evaluacionesDe: filtra por curso y semestre", () => {
+  const ads = Academico.evaluacionesDe("ADS01", "2026-I");
+  afirmar(ads.length === 4, "4 evaluaciones de ADS01: " + ads.length);
+  const com = Academico.evaluacionesDe("COM01", "2026-I");
+  afirmar(com.length === 4, "4 evaluaciones de COM01: " + com.length);
+  const vacio = Academico.evaluacionesDe("ADS01", "2099-I");
+  afirmar(vacio.length === 0, "semestre inexistente: 0");
+});
+
+prueba("evaluacionesDelEstudiante: devuelve evaluaciones de cursos matriculados", () => {
+  /* tests previos mutan matrículas → insertar una limpia para E0001 */
+  const mats = Store.leer("matriculas");
+  const limpia = mats.find(m => m.estudiante === "E0001" && m.codigo === "MAT-EVAL-TEST");
+  if (!limpia) {
+    mats.push({
+      codigo: "MAT-EVAL-TEST", estudiante: "E0001", semestre: "2026-I",
+      turno: "M", estado: "Matriculado",
+      cursos: [{ unidad: "ADS01" }, { unidad: "COM01" }],
+      creado: ahoraISO(), actualizado: ahoraISO()
+    });
+    Store.escribir("matriculas", mats);
+  }
+  const evals = Academico.evaluacionesDelEstudiante("E0001", "2026-I");
+  afirmar(evals.length === 8, "8 evaluaciones (ADS01+COM01): " + evals.length);
+  for (let i = 1; i < evals.length; i++) {
+    afirmar(evals[i].fecha >= evals[i-1].fecha, "orden: " + evals[i-1].fecha + " ≤ " + evals[i].fecha);
+  }
+});
+
+prueba("eliminarEvaluacion: elimina por código", () => {
+  Sesion.entrar("docente", "doc123");
+  const evals = Store.leer("evaluaciones");
+  const ultima = evals[evals.length - 1];
+  const cod = ultima.codigo;
+  const r = Academico.eliminarEvaluacion(cod);
+  afirmar(r.ok, "eliminada: " + cod);
+  afirmar(!Store.obtener("evaluaciones", cod), "ya no existe en store");
+  const lista = Store.leer("evaluaciones");
+  lista.push(ultima);
+  Store.escribir("evaluaciones", lista);
+});
+
+prueba("guardarEvaluacion: campos obligatorios validados", () => {
+  Sesion.entrar("docente", "doc123");
+  const r = Academico.guardarEvaluacion({ unidad: "ADS01", semestre: "2026-I" });
+  afirmar(!r.ok, "sin tipo ni fecha → rechazado");
+  afirmar(r.errores && r.errores.length > 0, "tiene errores");
+});
+
+prueba("Eliminar evaluación inexistente devuelve error", () => {
+  const r = Academico.eliminarEvaluacion("EV9999");
+  afirmar(!r.ok, "no existe");
+});
+
 console.log("\n===== RESULTADO: " + pasadas + " pasaron, " + fallidas + " fallaron =====");
 process.exit(fallidas ? 1 : 0);
