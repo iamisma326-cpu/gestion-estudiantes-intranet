@@ -1,0 +1,99 @@
+<?php
+/* Tablas.php — mapa entidad JS ↔ tabla SQL y camelCase ↔ snake_case */
+
+final class Tablas
+{
+    /** entidad JS (Store) → tabla MySQL */
+    private static array $mapa = [
+        'usuarios'             => 'usuarios',
+        'carreras'            => 'carreras',
+        'turnos'              => 'turnos',
+        'ciclos'              => 'ciclos',
+        'semestres'           => 'semestres',
+        'conceptosPago'        => 'conceptos_pago',
+        'tiposMatricula'       => 'tipos_matricula',
+        'docentes'            => 'docentes',
+        'unidadesDidacticas'  => 'unidades_didacticas',
+        'estudiantes'         => 'estudiantes',
+        'vacantes'            => 'vacantes',
+        'matriculas'          => 'matriculas',
+        'pagos'               => 'pagos',
+        'tramites'            => 'tramites',
+        'carnes'              => 'carnes',
+        'horarios'            => 'horarios',
+        'notas'               => 'notas',
+        'asistencias'         => 'asistencias',
+        'autoAsistenciaVentanas' => 'auto_asistencia_ventanas',
+        'encuestas'           => 'encuestas',
+        'encuestasRespuestas' => 'encuestas_respuestas',
+        'evaluaciones'        => 'evaluaciones',
+        'silabos'             => 'silabos',
+        'cursosExternos'      => 'cursos_externos',
+        'certificadosExternos'=> 'certificados_externos',
+        'notificaciones'      => 'notificaciones',
+        'bitacora'            => 'bitacora',
+    ];
+
+    public static function tabla(string $entidad): string
+    {
+        return self::$mapa[$entidad] ?? $entidad;
+    }
+
+    public static function existe(string $entidad): bool
+    {
+        return isset(self::$mapa[$entidad]);
+    }
+
+    /** camelCase JS → snake_case SQL */
+    public static function campo(string $campo): string
+    {
+        /* excepciones donde el nombre SQL difiere de la conversión automática */
+        $excepciones = [
+            'usuario' => 'usuario_cod',        // docentes.usuario → columna FK
+            'claveHash' => 'clave_hash',
+            'clave' => 'clave_hash',
+        ];
+        if (isset($excepciones[$campo])) return $excepciones[$campo];
+        return strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', $campo));
+    }
+
+    /** snake_case SQL → camelCase JS (para respuestas) */
+    public static function campoJs(string $col): string
+    {
+        $excepciones = [
+            'usuario_cod' => 'usuario',
+            'clave_hash'  => 'claveHash',
+        ];
+        if (isset($excepciones[$col])) return $excepciones[$col];
+        $partes = explode('_', $col);
+        $primera = array_shift($partes);
+        return $primera . implode('', array_map('ucfirst', $partes));
+    }
+
+    /** campo id de una entidad JS */
+    public static function defId(string $entidad): string
+    {
+        $ids = [
+            'notificaciones' => 'id',
+            'bitacora' => 'id',
+        ];
+        return $ids[$entidad] ?? 'codigo';
+    }
+
+    /** convierte una fila SQL (snake) a formato JS (camel) — para respuestas compatibles con la UI */
+    public static function filaAJs(array $fila, string $entidad): array
+    {
+        $salida = [];
+        foreach ($fila as $col => $valor) {
+            if (in_array($col, ['estado_vigente'], true)) continue;   // columna técnica
+            $salida[Tablas::campoJs($col)] = $valor;
+        }
+        return $salida;
+    }
+
+    /** lista de filas SQL → camelCase */
+    public static function filasAJs(array $filas, string $entidad): array
+    {
+        return array_map(fn($f) => self::filaAJs($f, $entidad), $filas);
+    }
+}
