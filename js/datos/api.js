@@ -1,9 +1,17 @@
-/* api.js — adaptador del backend PHP+MySQL.
-   Sustituye a Store (datos/store.js) con la MISMA interfaz síncrona:
-   el Store ahora es una caché en memoria hidratada desde la API en App.iniciar().
-   Los workflows (foto, voucher, conformidad...) llaman a la API y devuelven {ok, errores[]}. */
+/* api.js — capa de datos contra el backend PHP + MySQL.
+   Store = caché en memoria hidratada desde la API (App.iniciar → Store.hidratar).
+   insertar/actualizar/eliminar son remotas y mantienen la caché sincronizada.
+   Los workflows (foto, voucher, conformidad...) van por NegocioRemoto → {ok, errores[]}. */
 
 "use strict";
+
+/* ===== utilidades de fecha (zona America/Lima, igual que el backend) ===== */
+function hoyISO() {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
+}
+function ahoraISO() {
+  return new Date().toLocaleString("sv-SE", { timeZone: "America/Lima" }).replace(" ", "T");
+}
 
 const Api = {
   base: "api/",
@@ -156,23 +164,7 @@ const Store = {
 
   buscar(entidad, filtroFn) { return this.leer(entidad).filter(filtroFn); },
 
-  /* siguienteId ya no se usa (los códigos los genera el servidor),
-     se mantiene por compat con código viejo */
-  siguienteId(entidad) {
-    const lista = this.leer(entidad);
-    let max = 0;
-    for (const item of lista) {
-      const num = this._extraerNumeros(item[ESQUEMA[entidad].id]);
-      if (num > max) max = num;
-    }
-    return max + 1;
-  },
-  _extraerNumeros(texto) {
-    const cola = String(texto).split("-").pop() || "";
-    const num = parseInt(cola.replace(/\D+/g, ""), 10);
-    return isNaN(num) ? 0 : num;
-  },
-
+  /* limpia la caché en memoria (al cerrar sesión) */
   vaciarTodo() {
     this._cache = {};
     this._cargadas = {};

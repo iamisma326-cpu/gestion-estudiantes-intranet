@@ -16,7 +16,6 @@ const App = {
   async entrarApp() {
     VistaLogin.ocultar();
     document.getElementById("app").classList.remove("oculto");
-    Sesion.guardar();
     await Store.hidratar();            /* caché completa desde MySQL */
     Router.iniciar();
   },

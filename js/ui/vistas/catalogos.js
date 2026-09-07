@@ -78,7 +78,7 @@ const VistaCatalogos = {
             if (esNuevo) {
               const clave = prompt("Contraseña para el nuevo usuario:");
               if (!clave) return;
-              datos.claveHash = hashSimple(clave);
+              datos.clave = clave;   /* el backend la hashea con bcrypt */
             }
             if (!datos.estado) datos.estado = "Activo";
           }
@@ -88,7 +88,6 @@ const VistaCatalogos = {
           if (entidad === "cursosExternos" && esNuevo) datos.codigo = undefined; /* autogenerado */
           const res = esNuevo ? await Store.insertar(entidad, datos) : await Store.actualizar(entidad, registro[def.id], datos);
           if (UI.errores(res, dlg.querySelector("#zona-errores-modal") || null)) {
-            Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
             UI.cerrarModal(); UI.toast("Guardado correctamente", "ok"); Router.refrescar();
           } else {
             dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");

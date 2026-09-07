@@ -46,7 +46,6 @@ const VistaLogin = {
         return;
       }
       err.classList.add("oculto");
-      Sesion.guardar();
       App.entrarApp();
     });
   },

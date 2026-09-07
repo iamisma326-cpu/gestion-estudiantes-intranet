@@ -361,11 +361,4 @@ const ESTADOS_TRAMITE_COLOR = {
   "Rechazado": "chip-rojo", "Listo para recojo": "chip-verde"
 };
 
-function hashSimple(txt) {
-  let h = 5381;
-  for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) >>> 0;
-  return "h" + h.toString(36);
-}
-function hoyISO() { return new Date().toISOString().slice(0, 10); }
-function ahoraISO() { return new Date().toISOString(); }
 function limpiarTexto(v) { return (v == null ? "" : String(v)).trim(); }

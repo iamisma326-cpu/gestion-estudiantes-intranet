@@ -4,6 +4,7 @@
 
 const Sesion = {
   usuario: null,
+  estudiante: null,   /* código E#### del usuario con rol Estudiante (resuelto por el backend) */
 
   async entrar(usuarioTxt, claveTxt) {
     const r = await Api.login(usuarioTxt, claveTxt);
@@ -15,11 +16,7 @@ const Sesion = {
   salir() {
     Api.logout();
     this.usuario = null;
-    localStorage.removeItem("ia_sesion");
-  },
-
-  guardar() {
-    if (this.usuario) localStorage.setItem("ia_sesion", JSON.stringify(this.usuario));
+    this.estudiante = null;
   },
 
   async restaurar() {
@@ -28,17 +25,18 @@ const Sesion = {
     const r = await Api.verificarSesion();
     if (r.ok) {
       this.usuario = r.usuario;
-      this.estudiante = r.estudiante || null;   /* código E#### del usuario Estudiante */
+      this.estudiante = r.estudiante || null;
     } else {
       Api.token = null;
       localStorage.removeItem("ia_token");
       this.usuario = null;
+      this.estudiante = null;
     }
   },
 
   esRol(...roles) { return !!this.usuario && roles.includes(this.usuario.rol); },
 
-  /* espejo de la matriz del backend (permisos de servidor) */
+  /* espejo de la matriz del backend (el servidor la aplica en cada endpoint) */
   puedeEditarMatriculas() { return this.esRol("Administrador", "Secretaría"); },
   puedeGestionarTramites() { return this.esRol("Administrador", "Secretaría"); },
   puedeRegistrarPagos() { return this.esRol("Administrador", "Secretaría", "Tesorería"); },
