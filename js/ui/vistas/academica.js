@@ -7,7 +7,7 @@
 "use strict";
 
 const VistaAcademica = {
-  render(cont, params) {
+  async render(cont, params) {
     const pestana = params[0] || "horario";
     const pestanas = [
       ["horario", "Horario de clases"],
@@ -19,22 +19,23 @@ const VistaAcademica = {
     ].map(([id, et]) => '<a class="btn ' + (id === pestana ? "btn-primario" : "btn-fantasma") + ' btn-chico" href="#/academica/' + id + '">' + UI.esc(et) + "</a>").join("");
 
     let cuerpo = "";
-    if (pestana === "notas") cuerpo = this._notas();
-    else if (pestana === "record") cuerpo = this._record();
+    if (pestana === "notas") cuerpo = await this._notas();
+    else if (pestana === "record") cuerpo = await this._record();
     else if (pestana === "avance") cuerpo = this._avance();
     else if (pestana === "asistencias") cuerpo = this._asistencias();
-    else cuerpo = this._horario();
+    else if (pestana === "evaluaciones") cuerpo = await this._evaluaciones();
+    else cuerpo = await this._horario();
 
     cont.innerHTML = '<div class="fila esp-mb">' + pestanas + "</div>" + cuerpo;
   },
 
-  _codEstudiante() { return VistaDashboard._estudianteDelUsuario(); },
+  _codEstudiante() { return Sesion.estudianteCodigo() || VistaDashboard._estudianteDelUsuario(); },
 
   /* ---------- Horario de clases ---------- */
-  _horario() {
+  async _horario() {
     const codEst = this._codEstudiante();
     const semCod = Academico.semCod();
-    const filas = Academico.horarioDeEstudiante(codEst, semCod);
+    const filas = await Academico.horarioDeEstudiante(codEst, semCod);
     if (!filas.length) return '<div class="tarjeta"><p class="mudo">No tienes horario para el semestre ' + UI.esc(semCod) + '. Inicia tu matrícula para ver tus clases.</p></div>';
     const DIAS = { LU: "Lunes", MA: "Martes", MI: "Miércoles", JU: "Jueves", VI: "Viernes", SA: "Sábado" };
     const orden = ["LU", "MA", "MI", "JU", "VI", "SA"];
@@ -53,10 +54,10 @@ const VistaAcademica = {
   },
 
   /* ---------- Mis notas del periodo ---------- */
-  _notas() {
+  async _notas() {
     const codEst = this._codEstudiante();
     const semCod = Academico.semCod();
-    const r = Academico.notasDelPeriodo(codEst, semCod);
+    const r = await Academico.notasDelPeriodo(codEst, semCod);
     if (r.bloqueado) {
       const pend = Academico.pendientesDe(codEst).map(e => UI.esc(e.titulo)).join(" · ");
       return '<div class="tarjeta centrado-t"><h3 class="esp-mt-0">Notas bloqueadas</h3>' +
@@ -77,9 +78,9 @@ const VistaAcademica = {
   },
 
   /* ---------- Récord académico ---------- */
-  _record() {
+  async _record() {
     const codEst = this._codEstudiante();
-    const filas = Academico.recordAcademico(codEst);
+    const filas = await Academico.recordAcademico(codEst);
     if (!filas.length) return '<div class="tarjeta"><p class="mudo">Sin récord académico registrado.</p></div>';
     const creAcum = filas.filter(f => f.estado === "Aprobado").reduce((s, f) => s + Number(f.creditos || 0), 0);
     const cuerpoFilas = filas.map(f => '<tr>' +
@@ -143,10 +144,10 @@ const VistaAcademica = {
   },
 
   /* ---------- Mis evaluaciones ---------- */
-  _evaluaciones() {
+  async _evaluaciones() {
     const codEst = this._codEstudiante();
     const semCod = Academico.semCod();
-    const evals = Academico.evaluacionesDelEstudiante(codEst, semCod);
+    const evals = await Academico.evaluacionesDelEstudiante(codEst, semCod);
     if (!evals.length) return '<div class="tarjeta"><p class="mudo">No hay evaluaciones programadas para tus cursos en ' + UI.esc(semCod) + '.</p></div>';
     const hoy = hoyISO();
     const filas = evals.map(ev => {

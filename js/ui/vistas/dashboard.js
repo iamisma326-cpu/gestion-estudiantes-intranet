@@ -82,8 +82,8 @@ const VistaDashboard = {
       "</ol></div>";
 
     /* acciones de los paneles del estudiante */
-    document.querySelectorAll("[data-auto-asis]").forEach(b => b.onclick = () => {
-      const r = Academico.confirmarAsistencia(codEst, b.dataset.autoAsis);
+    document.querySelectorAll("[data-auto-asis]").forEach(b => b.onclick = async () => {
+      const r = await Academico.confirmarAsistencia(codEst, b.dataset.autoAsis);
       UI.toast(r.ok ? "Asistencia registrada" : r.errores[0], r.ok ? "ok" : "error");
       if (r.ok) this.render(cont);
     });
@@ -101,12 +101,12 @@ const VistaDashboard = {
         [1, 2, 3, 4, 5].map(n => '<label class="chip-escala"><input type="radio" name="enc-' + i + '" value="' + n + '"> ' + n + '</label>').join("") +
         '</div></div>').join("") +
       '<button class="btn btn-primario" id="btn-enviar-encuesta">Enviar evaluación</button>';
-    document.getElementById("btn-enviar-encuesta").onclick = () => {
+    document.getElementById("btn-enviar-encuesta").onclick = async () => {
       const respuestas = (enc.preguntas || []).map((p, i) => {
         const sel = zona.querySelector('input[name="enc-' + i + '"]:checked');
         return sel ? Number(sel.value) : null;
       });
-      const r = Academico.responderEncuesta(codEst, codEncuesta, respuestas);
+      const r = await Academico.responderEncuesta(codEst, codEncuesta, respuestas);
       UI.toast(r.ok ? "Gracias por tu evaluación" : r.errores[0], r.ok ? "ok" : "error");
       if (r.ok) this.render(cont);
     };

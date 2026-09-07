@@ -72,7 +72,10 @@ final class EntidadesHandler
             }
         }
         /* búsqueda textual q (solo estudiantes por ahora — misma semántica que vistas) */
-        $sql = "SELECT * FROM `$tabla`" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        $select = $entidad === 'usuarios'
+            ? "codigo, usuario, rol, nombre, estado, creado, actualizado"   /* sin clave_hash */
+            : '*';
+        $sql = "SELECT $select FROM `$tabla`" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
         $sql .= " ORDER BY `$idCampo` ASC";
         $filas = Database::filas($sql, $params);
         Responder::lista(Tablas::filasAJs($filas, $entidad));

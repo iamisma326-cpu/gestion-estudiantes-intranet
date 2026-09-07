@@ -24,12 +24,15 @@ const VistaLogin = {
     });
 
     const form = document.getElementById("form-login");
-    form.addEventListener("submit", ev => {
+    form.addEventListener("submit", async ev => {
       ev.preventDefault();
       const usuario = document.getElementById("login-usuario").value;
       const clave = document.getElementById("login-clave").value;
       const err = document.getElementById("login-error");
-      const res = Sesion.entrar(usuario, clave);
+      const boton = form.querySelector("button[type=submit]");
+      boton.disabled = true;
+      const res = await Sesion.entrar(usuario, clave);
+      boton.disabled = false;
       if (!res.ok) {
         err.textContent = res.error;
         err.classList.remove("oculto");

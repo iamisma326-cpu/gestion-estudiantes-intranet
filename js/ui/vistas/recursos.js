@@ -117,7 +117,7 @@ const VistaRecursos = {
   _bind() {
     document.querySelectorAll("[data-descargar]").forEach(b => b.onclick = () => this._descargarSilabo(b.dataset.descargar));
 
-    document.querySelectorAll("[data-cert]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-cert]").forEach(b => b.onclick = async () => {
       const codEst = this._codEstudiante();
       const codCurso = b.dataset.cert;
       const input = document.createElement("input");
@@ -128,8 +128,8 @@ const VistaRecursos = {
         if (!archivo) return;
         if (archivo.size > Recursos.MAX_MB * 1024 * 1024) { UI.toast("El PDF excede " + Recursos.MAX_MB + " MB", "error"); return; }
         const lector = new FileReader();
-        lector.onload = ev => {
-          const res = Recursos.registrarCertificado(codEst, codCurso, ev.target.result, archivo.name);
+        lector.onload = async ev => {
+          const res = await Recursos.registrarCertificado(codEst, codCurso, ev.target.result, archivo.name);
           UI.toast(res.ok ? "Certificado registrado — por validar" : res.errores.join("; "), res.ok ? "ok" : "error");
           if (res.ok) Router.refrescar();
         };
@@ -138,9 +138,9 @@ const VistaRecursos = {
       input.click();
     });
 
-    document.querySelectorAll("[data-cert-del]").forEach(b => b.onclick = () => {
-      UI.confirmar("Quitar certificado", "¿Confirma quitar este certificado registrado?", () => {
-        Store.eliminar("certificadosExternos", b.dataset.certDel);
+    document.querySelectorAll("[data-cert-del]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Quitar certificado", "¿Confirma quitar este certificado registrado?", async () => {
+        await Store.eliminar("certificadosExternos", b.dataset.certDel);
         UI.toast("Certificado quitado", "ok");
         Router.refrescar();
       });

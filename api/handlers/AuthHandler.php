@@ -27,6 +27,7 @@ final class AuthHandler
     public static function me(): void
     {
         $u = Auth::requiere();
-        Responder::ok(['usuario' => $u]);
+        $est = Auth::estudianteDeUsuario($u);
+        Responder::ok(['usuario' => $u, 'estudiante' => $est]);
     }
 }

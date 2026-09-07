@@ -1,8 +1,5 @@
-/* recursos.js — negocio de "Recursos académicos" (Estudiante):
-   - Silabos por curso (PDF que sube Secretaría/Admin).
-   - Cursos externos gratuitos con certificado (enlace real, p. ej. MTPE).
-   - Certificados externos: el estudiante registra el PDF del certificado obtenido;
-     Secretaría lo valida. */
+/* recursos.js — recursos académicos contra la API */
+
 "use strict";
 
 const Recursos = {
@@ -13,34 +10,19 @@ const Recursos = {
     return Store.leer("silabos").find(s => s.curso === codCurso && s.archivo) || null;
   },
 
-  subirSilabo(codCurso, semestre, dataURL, nombreArchivo, subidoPor) {
+  async subirSilabo(codCurso, semestre, dataURL, nombreArchivo, subidoPor) {
     if (!codCurso) return { ok: false, errores: ["Seleccione un curso"] };
     if (!dataURL || !dataURL.startsWith("data:application/pdf"))
       return { ok: false, errores: ["El silabo debe ser un archivo PDF"] };
-    const lista = Store.leer("silabos");
-    const previo = lista.find(s => s.curso === codCurso && s.semestre === semestre);
-    if (previo) {
-      previo.archivo = dataURL;
-      previo.nombreArchivo = nombreArchivo || "";
-      previo.subidoPor = subidoPor || "";
-      previo.actualizado = ahoraISO();
-      Store.escribir("silabos", lista);
-      Sesion.registrarAccion("Actualizar silabo", codCurso);
-      return { ok: true, registro: previo };
-    }
-    const res = Store.insertar("silabos", {
-      codigo: "SIL" + String(lista.length + 1).padStart(3, "0"),
-      curso: codCurso, semestre, archivo: dataURL, nombreArchivo: nombreArchivo || "",
-      subidoPor: subidoPor || "", creado: ahoraISO(), actualizado: ahoraISO()
-    });
-    if (res.ok) Sesion.registrarAccion("Subir silabo", codCurso);
-    return res;
+    const r = await NegocioRemoto.subirSilabo({ curso: codCurso, semestre, dataURL, nombreArchivo });
+    if (r.ok) await Store.recargar(["silabos", "bitacora"]);
+    return r;
   },
 
-  eliminarSilabo(codigo) {
-    const res = Store.eliminar("silabos", codigo);
-    if (res) Sesion.registrarAccion("Eliminar silabo", codigo);
-    return { ok: !!res };
+  async eliminarSilabo(codigo) {
+    const r = await NegocioRemoto.eliminarSilabo(codigo);
+    if (r.ok) await Store.recargar(["silabos", "bitacora"]);
+    return r;
   },
 
   /* ---------- cursos externos ---------- */
@@ -50,28 +32,22 @@ const Recursos = {
 
   cursoExterno(codigo) { return Store.obtener("cursosExternos", codigo); },
 
-  guardarCursoExterno(datos) {
+  async guardarCursoExterno(datos) {
     if (!datos.nombre || !datos.entidad || !datos.url)
       return { ok: false, errores: ["Nombre, entidad y enlace son obligatorios"] };
     if (!/^https?:\/\//.test(datos.url))
       return { ok: false, errores: ["El enlace debe iniciar con http:// o https://"] };
-    if (datos.codigo) {
-      const r = Store.actualizar("cursosExternos", datos.codigo, Object.assign(datos, { actualizado: ahoraISO() }));
-      Sesion.registrarAccion("Actualizar curso externo", datos.nombre);
-      return { ok: true, registro: r };
-    }
-    const res = Store.insertar("cursosExternos", Object.assign({
-      codigo: "CE" + String(Store.leer("cursosExternos").length + 1).padStart(3, "0"),
-      certificado: true, activo: true
-    }, datos, { creado: ahoraISO(), actualizado: ahoraISO() }));
-    if (res.ok) Sesion.registrarAccion("Registrar curso externo", datos.nombre);
-    return res;
+    const r = datos.codigo
+      ? await NegocioRemoto.actualizarCursoExterno(datos.codigo, datos)
+      : await NegocioRemoto.guardarCursoExterno(datos);
+    if (r.ok) await Store.recargar(["cursosExternos", "bitacora"]);
+    return r;
   },
 
-  eliminarCursoExterno(codigo) {
-    const res = Store.eliminar("cursosExternos", codigo);
-    if (res) Sesion.registrarAccion("Eliminar curso externo", codigo);
-    return { ok: !!res };
+  async eliminarCursoExterno(codigo) {
+    const r = await NegocioRemoto.eliminarCursoExterno(codigo);
+    if (r.ok) await Store.recargar(["cursosExternos", "bitacora"]);
+    return r;
   },
 
   /* ---------- certificados externos (registro del estudiante) ---------- */
@@ -81,39 +57,20 @@ const Recursos = {
       .map(c => Object.assign({}, c, { cursoDatos: this.cursoExterno(c.curso) || {} }));
   },
 
-  registrarCertificado(codEstudiante, codCurso, dataURL, nombreArchivo) {
+  async registrarCertificado(codEstudiante, codCurso, dataURL, nombreArchivo) {
     const curso = this.cursoExterno(codCurso);
     if (!curso) return { ok: false, errores: ["Curso externo no encontrado"] };
     if (!dataURL || !dataURL.startsWith("data:application/pdf"))
       return { ok: false, errores: ["El certificado debe ser un archivo PDF"] };
-    const ya = Store.leer("certificadosExternos")
-      .some(c => c.estudiante === codEstudiante && c.curso === codCurso);
-    if (ya) return { ok: false, errores: ["Ya registraste un certificado para este curso"] };
-    const res = Store.insertar("certificadosExternos", {
-      codigo: "CX" + String(Store.leer("certificadosExternos").length + 1).padStart(3, "0"),
-      estudiante: codEstudiante, curso: codCurso, archivo: dataURL,
-      nombreArchivo: nombreArchivo || "", fechaRegistro: hoyISO(),
-      validado: false, creado: ahoraISO(), actualizado: ahoraISO()
-    });
-    if (res.ok) {
-      Sesion.registrarAccion("Registrar certificado externo", curso.nombre);
-      Notificaciones.crear(codEstudiante, "Certificado registrado",
-        "Tu certificado de «" + curso.nombre + "» quedó registrado y será validado por Secretaría.");
-    }
-    return res;
+    const r = await NegocioRemoto.registrarCertificado({ estudiante: codEstudiante, curso: codCurso, dataURL, nombreArchivo });
+    if (r.ok) await Store.recargar(["certificadosExternos", "notificaciones", "bitacora"]);
+    return r;
   },
 
-  validarCertificado(codigo, ok) {
-    const c = Store.obtener("certificadosExternos", codigo);
-    if (!c) return { ok: false, errores: ["Certificado no encontrado"] };
-    c.validado = !!ok;
-    c.actualizado = ahoraISO();
-    Store.actualizar("certificadosExternos", codigo, c);
-    Sesion.registrarAccion(ok ? "Validar certificado externo" : "Rechazar certificado externo",
-      codigo + " — " + (this.cursoExterno(c.curso) || {}).nombre);
-    Notificaciones.crear(c.estudiante, ok ? "Certificado validado" : "Certificado no validado",
-      ok ? "Tu certificado fue validado por Secretaría." : "Tu certificado no pudo validarse. Acércate a Secretaría.");
-    return { ok: true };
+  async validarCertificado(codigo, ok) {
+    const r = await NegocioRemoto.validarCertificado(codigo, ok);
+    if (r.ok) await Store.recargar(["certificadosExternos", "notificaciones", "bitacora"]);
+    return r;
   },
 
   /* ---------- cuenta institucional (contenido informativo) ---------- */

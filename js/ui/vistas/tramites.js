@@ -54,13 +54,13 @@ const VistaTramites = {
     cont.querySelectorAll("[data-avanzar]").forEach(b => b.onclick = () => this.avanzar(Store.obtener("tramites", b.dataset.avanzar)));
     cont.querySelectorAll("[data-rechazar]").forEach(b => b.onclick = () => this.rechazar(Store.obtener("tramites", b.dataset.rechazar)));
     cont.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => this.documento(Store.obtener("tramites", b.dataset.doc)));
-    cont.querySelectorAll("[data-entregar]").forEach(b => b.onclick = () => {
-      const res = Tramites.actualizarEstado(b.dataset.entregar, "Listo para recojo");
+    cont.querySelectorAll("[data-entregar]").forEach(b => b.onclick = async () => {
+      const res = await Tramites.actualizarEstado(b.dataset.entregar, "Listo para recojo");
       if (res.ok) { UI.toast("Trámite listo para recojo", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
     });
-    cont.querySelectorAll("[data-eliminar]").forEach(b => b.onclick = () => {
-      UI.confirmar("Eliminar trámite", "¿Confirma eliminar este trámite?", () => {
-        const res = Tramites.eliminar(b.dataset.eliminar);
+    cont.querySelectorAll("[data-eliminar]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Eliminar trámite", "¿Confirma eliminar este trámite?", async () => {
+        const res = await Tramites.eliminar(b.dataset.eliminar);
         if (res.ok) { UI.toast("Trámite eliminado", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
       });
     });
@@ -91,10 +91,10 @@ const VistaTramites = {
     return html;
   },
 
-  documento(t) {
+  async documento(t) {
     /* al pulsar Aprobar: según tipo de trámite */
     if (t.tipo === "Carné de Medio Pasaje") {
-      const res = Tramites.actualizarEstado(t.codigo, "Aprobado");
+      const res = await Tramites.actualizarEstado(t.codigo, "Aprobado");
       if (res.ok) {
         const car = Store.buscar("carnes", c => c.tramite === t.codigo)[0];
         UI.toast("Trámite aprobado y carné emitido", "ok");
@@ -104,12 +104,12 @@ const VistaTramites = {
       return;
     }
     if (t.tipo === "Constancia de Matrícula") {
-      const res = Tramites.actualizarEstado(t.codigo, "Aprobado");
+      const res = await Tramites.actualizarEstado(t.codigo, "Aprobado");
       if (res.ok) { UI.toast("Trámite aprobado", "ok"); Router.refrescar(); Documentos.constanciaMatricula(t.estudiante, t.semestre); }
       else UI.toast(res.errores.join("; "), "error");
       return;
     }
-    const res = Tramites.actualizarEstado(t.codigo, "Aprobado");
+    const res = await Tramites.actualizarEstado(t.codigo, "Aprobado");
     if (res.ok) {
       UI.toast("Trámite aprobado" + (t.tipo === "Cambio de Turno" ? " — turno actualizado en la matrícula" : ""), "ok");
       Router.refrescar();
@@ -125,9 +125,9 @@ const VistaTramites = {
         titulo: "Revisar trámite " + t.codigo,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Marcar En proceso", "btn-primario", () => {
+          ["Marcar En proceso", "btn-primario", async () => {
             const obs = dlg.querySelector('[name="obs"]').value;
-            const res = Tramites.actualizarEstado(t.codigo, "En proceso", obs);
+            const res = await Tramites.actualizarEstado(t.codigo, "En proceso", obs);
             if (res.ok) { UI.cerrarModal(); UI.toast("Trámite en proceso", "ok"); Router.refrescar(); }
             else UI.toast(res.errores.join("; "), "error");
           }]
@@ -142,10 +142,10 @@ const VistaTramites = {
         titulo: "Rechazar trámite " + t.codigo,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Rechazar", "btn-peligro", () => {
+          ["Rechazar", "btn-peligro", async () => {
             const motivo = dlg.querySelector('[name="motivo"]').value.trim();
             if (!motivo) { UI.toast("Indique el motivo del rechazo", "error"); return; }
-            const res = Tramites.actualizarEstado(t.codigo, "Rechazado", motivo);
+            const res = await Tramites.actualizarEstado(t.codigo, "Rechazado", motivo);
             if (res.ok) { UI.cerrarModal(); UI.toast("Trámite rechazado", "ok"); Router.refrescar(); }
             else UI.toast(res.errores.join("; "), "error");
           }]
@@ -190,15 +190,15 @@ const VistaTramites = {
       { titulo: "Detalle del trámite", grande: true, acciones: [["Cerrar", "btn-fantasma", () => UI.cerrarModal()]] });
 
     /* validación/observación de requisitos por Secretaría */
-    const pedirObservacion = (i, req) => {
+    const pedirObservacion = async (i, req) => {
       const texto = prompt("Observación del requisito «" + req.nombre + "»:", "Documento ilegible");
       if (texto === null) return;
-      const res = RequisitoDocs.validar(t.codigo, i, false, texto);
+      const res = await RequisitoDocs.validar(t.codigo, i, false, texto);
       if (res.ok) { UI.toast("Requisito observado", "ok"); UI.cerrarModal(); this.ver(Store.obtener("tramites", t.codigo)); }
       else UI.toast(res.errores.join("; "), "error");
     };
-    document.querySelectorAll("[data-req-ok]").forEach(b => b.onclick = () => {
-      const res = RequisitoDocs.validar(t.codigo, Number(b.dataset.reqOk), true);
+    document.querySelectorAll("[data-req-ok]").forEach(b => b.onclick = async () => {
+      const res = await RequisitoDocs.validar(t.codigo, Number(b.dataset.reqOk), true);
       if (res.ok) { UI.toast("Requisito validado", "ok"); UI.cerrarModal(); this.ver(Store.obtener("tramites", t.codigo)); }
     });
     document.querySelectorAll("[data-req-obs]").forEach(b => b.onclick = () => {
@@ -284,7 +284,7 @@ const VistaTramites = {
     }
   },
 
-  guardarNuevo(dlg) {
+  async guardarNuevo(dlg) {
     const tipo = dlg.querySelector("#t-tipo").value;
     /* estudiante logueado: siempre él mismo; personal: por selector */
     const esEstudiante = Sesion.esRol("Estudiante");
@@ -315,7 +315,7 @@ const VistaTramites = {
         if (!v.ok) { UI.toast(v.error, "error"); return; }
       }
     }
-    const res = Tramites.registrar(datos);
+    const res = await Tramites.registrar(datos);
     if (res.ok) {
       /* inyectar los adjuntos en los requisitos del trámite recién creado */
       let pend = adjuntos.length;
@@ -325,10 +325,10 @@ const VistaTramites = {
         Router.refrescar();
       };
       if (!pend) return terminar();
-      adjuntos.forEach(a => {
+      adjuntos.forEach(async a => {
         const lector = new FileReader();
-        lector.onload = ev => {
-          RequisitoDocs.subir(res.registro.codigo, a.idx, ev.target.result, a.file.type || "application/pdf", a.file.name);
+        lector.onload = async ev => {
+          await RequisitoDocs.subir(res.registro.codigo, a.idx, ev.target.result, a.file.type || "application/pdf", a.file.name);
           pend--;
           if (!pend) terminar();
         };
@@ -379,9 +379,9 @@ const VistaTramites = {
     cont.querySelectorAll("[data-mi-cons]").forEach(b => b.onclick = () => {
       Documentos.constanciaMatricula(codEst, semCod);
     });
-    cont.querySelectorAll("[data-mi-del]").forEach(b => b.onclick = () => {
-      UI.confirmar("Anular solicitud", "¿Confirma anular esta solicitud?", () => {
-        const res = Tramites.eliminar(b.dataset.miDel);
+    cont.querySelectorAll("[data-mi-del]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Anular solicitud", "¿Confirma anular esta solicitud?", async () => {
+        const res = await Tramites.eliminar(b.dataset.miDel);
         if (res.ok) { UI.toast("Solicitud anulada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
       });
     });
@@ -425,7 +425,7 @@ const VistaTramites = {
         acciones: [["Cerrar", "btn-fantasma", () => UI.cerrarModal()]]
       });
 
-    dlg.querySelectorAll("[data-req-subir]").forEach(b => b.onclick = () => {
+    dlg.querySelectorAll("[data-req-subir]").forEach(b => b.onclick = async () => {
       const i = Number(b.dataset.reqSubir);
       const input = dlg.querySelector("#req-file-" + i);
       input.onchange = () => {
@@ -434,8 +434,8 @@ const VistaTramites = {
         const regla = RequisitoDocs.reglas[reqs[i].nombre] || { maxMB: 2 };
         if (archivo.size > regla.maxMB * 1024 * 1024) { UI.toast("El archivo excede " + regla.maxMB + " MB", "error"); return; }
         const lector = new FileReader();
-        lector.onload = ev => {
-          const res = RequisitoDocs.subir(codTramite, i, ev.target.result, archivo.type || "application/pdf", archivo.name);
+        lector.onload = async ev => {
+          const res = await RequisitoDocs.subir(codTramite, i, ev.target.result, archivo.type || "application/pdf", archivo.name);
           if (res.ok) { UI.toast("Archivo entregado — pendiente de validación", "ok"); UI.cerrarModal(); this.panelRequisitosEstudiante(codTramite, codEst); }
           else UI.toast(res.errores.join("; "), "error");
         };

@@ -36,11 +36,11 @@ const VistaEstudiantes = {
     document.getElementById("btn-nuevo-est").onclick = () => this.formulario(null);
     cont.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => this.formulario(Store.obtener("estudiantes", b.dataset.editar)));
     cont.querySelectorAll("[data-eliminar]").forEach(b =>
-      b.onclick = () => {
+      b.onclick = async () => {
         const id = b.dataset.eliminar;
-        UI.confirmar("Eliminar estudiante", "¿Confirma eliminar al estudiante? Las matrículas y trámites se conservarán.", () => {
-          const res = Store.eliminar("estudiantes", id);
-          if (res.ok) { Sesion.registrarAccion("Eliminar estudiante", id); UI.toast("Estudiante eliminado", "ok"); }
+        UI.confirmar("Eliminar estudiante", "¿Confirma eliminar al estudiante? Las matrículas y trámites se conservarán.", async () => {
+          const res = await Store.eliminar("estudiantes", id);
+          if (res.ok) { UI.toast("Estudiante eliminado", "ok"); }
           Router.refrescar();
         });
       });
@@ -57,16 +57,15 @@ const VistaEstudiantes = {
         titulo: (esNuevo ? "Nuevo" : "Editar") + " estudiante", grande: true,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Guardar", "btn-primario", () => {
+          ["Guardar", "btn-primario", async () => {
             const datos = UI.leerFormulario(dlg);
             if (esNuevo) {
               /* estado documental inicial del nuevo estudiante */
               datos.fotoEstado = "Sin foto";
               datos.reintentosFoto = 0;
             }
-            const res = esNuevo ? Store.insertar("estudiantes", datos) : Store.actualizar("estudiantes", registro[def.id], datos);
+            const res = esNuevo ? await Store.insertar("estudiantes", datos) : await Store.actualizar("estudiantes", registro[def.id], datos);
             if (UI.errores(res)) {
-              Sesion.registrarAccion(esNuevo ? "Crear estudiante" : "Editar estudiante", res.registro.codigo + " — " + res.registro.apellidos);
               UI.cerrarModal(); UI.toast("Estudiante guardado", "ok"); Router.refrescar();
             } else dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");
           }]

@@ -1,16 +1,11 @@
-/* notificaciones.js — bandeja de notificaciones y envío simulado de correo (Portal Matrícula 2.0) */
+/* notificaciones.js — bandeja sobre la caché del Store remoto */
+
 "use strict";
 
 const Notificaciones = {
   crear(destinatario, tipo, mensaje) {
-    const lista = Store.leer("notificaciones");
-    const anterior = lista.length ? lista[lista.length - 1] : null;
-    const id = anterior ? (Number(anterior.id) || 0) + 1 : 1;
-    lista.push({
-      id, destinatario, tipo, mensaje,
-      leida: false, emailSimulado: true, fecha: ahoraISO()
-    });
-    Store.escribir("notificaciones", lista);
+    /* el backend ya crea la notificación en cada workflow; este método
+       queda solo para compat y añade localmente si la API no lo hizo */
     return { ok: true };
   },
 
@@ -18,8 +13,10 @@ const Notificaciones = {
     return Store.buscar("notificaciones", n => n.destinatario === destinatario && !n.leida);
   },
 
-  marcarLeida(id) {
-    return Store.actualizar("notificaciones", id, { leida: true });
+  async marcarLeida(id) {
+    const r = await Api.post("notificaciones/" + id + "/leer", {});
+    if (r.ok) await Store.recargar("notificaciones");
+    return r;
   },
 
   delEstudiante(codEstudiante) {

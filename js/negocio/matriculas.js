@@ -1,9 +1,11 @@
-/* matriculas.js — lógica de matrículas (Módulo M3 / Portal 2.0): flujo documental Cero Filas */
+/* matriculas.js — lógica de matrículas contra la API (Módulo M3 / Portal 2.0) */
+
 "use strict";
 
 const Matriculas = {
   semestreActivo() { return Pagos.semestreActivo(); },
 
+  /* precondiciones de matrícula (la re-valida el backend al registrar) */
   validarPrecondiciones(codEstudiante, semestre) {
     const est = Store.obtener("estudiantes", codEstudiante);
     if (!est) return { ok: false, errores: ["El estudiante no existe"] };
@@ -14,7 +16,6 @@ const Matriculas = {
     return { ok: true, estudiante: est };
   },
 
-  /* matrícula vigente (estado Matriculado o Reservada) del semestre dado */
   vigente(codEstudiante, semestre) {
     return Store.buscar("matriculas", m =>
       m.estudiante === codEstudiante && m.semestre === semestre &&
@@ -22,17 +23,12 @@ const Matriculas = {
     )[0] || null;
   },
 
-  /* condición sugerida: primera matrícula = Ingresante; luego Promovido.
-     Secretaría la ajusta manualmente según lo informado por el sistema MINEDU. */
-  _propCondicion(mAnterior) { return mAnterior ? "Promovido" : "Ingresante"; },
-
-  /* propuesta simple para el formulario: ciclo siguiente al anterior, condición por defecto */
   proponer(codEstudiante) {
     const mAnterior = Store.buscar("matriculas", m => m.estudiante === codEstudiante)
       .sort((a, b) => (b.semestre || "").localeCompare(a.semestre || ""))[0] || null;
     return {
       ciclo: mAnterior ? (mAnterior.ciclo !== "C6" ? "C" + (parseInt(mAnterior.ciclo.slice(1), 10) + 1) : "C6") : "C1",
-      condicion: this._propCondicion(mAnterior),
+      condicion: mAnterior ? "Promovido" : "Ingresante",
       tipo: "Ordinaria",
       turno: mAnterior ? mAnterior.turno : "M",
       carrera: mAnterior ? mAnterior.carrera : "CEI"
@@ -58,98 +54,34 @@ const Matriculas = {
     return Math.max(0, total - this.ocupadas(carrera, turno, semestre));
   },
 
-  registrar(datos) {
+  async registrar(datos) {
     if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
       return { ok: false, errores: ["Su rol no permite registrar matrículas (solo Secretaría)"] };
-    const pre = this.validarPrecondiciones(datos.estudiante, datos.semestre);
-    if (!pre.ok) return pre;
-
-    const existente = this.vigente(datos.estudiante, datos.semestre);
-    if (existente && datos.estado !== "Anulada")
-      return { ok: false, errores: ["El estudiante ya tiene una matrícula vigente (" + existente.codigo + ") en " + datos.semestre + ". Anúlela o resérvela antes de crear otra."] };
-
-    if (datos.estado === "Matriculado") {
-      const restantes = this.restantes(datos.carrera, datos.turno, datos.semestre);
-      if (restantes <= 0)
-        return { ok: false, errores: ["No hay vacantes disponibles en " + datos.carrera + " turno " + datos.turno + " (" + this.ocupadas(datos.carrera, datos.turno, datos.semestre) + "/" + (this.vacante(datos.carrera, datos.turno, datos.semestre)?.total ?? 0) + " ocupadas)"] };
-    }
-
-    const res = Store.insertar("matriculas", Object.assign({}, datos, {
-      codigo: "MAT-" + String(datos.semestre).replace("-", "") + "-" +
-              String(Store.siguienteId("matriculas")).padStart(3, "0")
-    }));
-    if (res.ok) Sesion.registrarAccion("Registrar matrícula", res.registro.codigo + " — " + datos.estudiante + " (" + datos.carrera + ", " + datos.ciclo + ", turno " + datos.turno + ")");
-    return res;
+    const r = await Store.insertar("matriculas", datos);
+    if (r.ok) await Store.recargar(["matriculas", "bitacora"]);
+    return r;
   },
 
   /* ===== Portal Matrícula 2.0 (flujo Cero Filas) ===== */
 
-  /* Paso 2: el estudiante inicia su trámite de matrícula en el semestre activo.
-     Crea la matrícula en estado "En trámite" (etapa Documentos pendientes).
-     NO consume vacante todavía: solo la consume la conformidad final (Paso 4). */
-  iniciarTramite(codEstudiante, datos) {
-    const sem = Pagos.semestreActivo();
-    if (!sem) return { ok: false, errores: ["No hay semestre activo"] };
-    const semCod = sem.codigo;
-    const existente = Store.buscar("matriculas", m =>
-      m.estudiante === codEstudiante && m.semestre === semCod &&
-      m.estado !== "Anulada"
-    )[0];
-    if (existente)
-      return { ok: false, errores: ["Ya tiene un trámite o matrícula en " + semCod + " (" + existente.codigo + ", " + existente.estado + ")."] };
-
-    /* el pago (voucher) aún no existe: en el portal el estudiante sube el voucher
-       de su derecho de matrícula y Tesorería lo valida (Paso 3). */
-    const res = Store.insertar("matriculas", {
-      codigo: "MAT-" + String(semCod).replace("-", "") + "-" +
-              String(Store.siguienteId("matriculas")).padStart(3, "0"),
-      semestre: semCod,
-      estudiante: codEstudiante,
-      carrera: datos.carrera, ciclo: datos.ciclo, turno: datos.turno,
-      tipo: datos.tipo || "Ordinaria",
-      condicion: datos.condicion || "Ingresante",
-      estado: "En trámite",
-      etapa: "Documentos pendientes",
-      voucherOk: false, fotoOk: false,
-      fecha: hoyISO(),
-      observacionesCursos: datos.observacionesCursos || ""
-    });
-    if (res.ok) Sesion.registrarAccion("Iniciar trámite de matrícula", res.registro.codigo + " — " + codEstudiante);
-    return res;
+  async iniciarTramite(codEstudiante, datos) {
+    const r = await NegocioRemoto.iniciarTramiteMatricula(Object.assign({ estudiante: codEstudiante }, datos));
+    if (r.ok) await Store.recargar(["matriculas", "bitacora"]);
+    return r;
   },
 
-  /* matrícula "en trámite" del estudiante en el semestre activo */
   enTramite(codEstudiante, semestre) {
     return Store.buscar("matriculas", m =>
       m.estudiante === codEstudiante && m.semestre === semestre && m.estado === "En trámite"
     )[0] || null;
   },
 
-  /* Paso 4: conformidad final — ambos documentos aprobados → "Matriculado".
-     Consume la vacante (validación en actualizar) y registra conformidad. */
-  darConformidad(codigo) {
-    if (Sesion.usuario && !Sesion.puedeGestionarTramites())
-      return { ok: false, errores: ["Su rol no permite dar conformidad (solo Secretaría)"] };
-    const m = Store.obtener("matriculas", codigo);
-    if (!m) return { ok: false, errores: ["Matrícula no encontrada"] };
-    if (m.estado !== "En trámite") return { ok: false, errores: ["Solo se da conformidad a matrículas en trámite"] };
-    if (!m.voucherOk || !m.fotoOk)
-      return { ok: false, errores: ["No se puede dar conformidad: faltan documentos aprobados (voucher/foto)."] };
-    const res = this.actualizar(codigo, {
-      estado: "Matriculado", etapa: "Matriculado",
-      fechaConformidad: hoyISO(), conformidadPor: Sesion.usuario ? Sesion.usuario.usuario : "sistema"
-    });
-    if (res.ok) {
-      Sesion.registrarAccion("Conformidad final de matrícula", codigo);
-      Notificaciones.crear(m.estudiante, "Matrícula finalizada",
-        "Su matrícula " + codigo + " fue confirmada por Secretaría. Ya puede descargar su Ficha de Matrícula y solicitar su Carné de Medio Pasaje.");
-    }
-    return res;
+  async darConformidad(codigo) {
+    const r = await NegocioRemoto.darConformidad(codigo);
+    if (r.ok) await Store.recargar(["matriculas", "notificaciones", "bitacora"]);
+    return r;
   },
 
-  /* matrícula más relevante del estudiante en el semestre:
-     prefiere En trámite > Matriculado/Reservada > Anulada (p. ej. tras anular
-     una matrícula y abrir un nuevo trámite, el portal debe mostrar el trámite) */
   deEstudiante(codEstudiante, semestre) {
     const lista = Store.buscar("matriculas", m => m.estudiante === codEstudiante && m.semestre === semestre);
     if (!lista.length) return null;
@@ -158,33 +90,21 @@ const Matriculas = {
     return lista[0];
   },
 
-  actualizar(codigo, cambios) {
+  async actualizar(codigo, cambios) {
     if (Sesion.usuario && !Sesion.puedeEditarMatriculas())
       return { ok: false, errores: ["Su rol no permite modificar matrículas (solo Secretaría)"] };
-    const m = Store.obtener("matriculas", codigo);
-    if (!m) return { ok: false, errores: ["Matrícula no encontrada"] };
-
-    if (cambios.estado === "Matriculado" && m.estado !== "Matriculado") {
-      const restantes = this.restantes(m.carrera, m.turno, m.semestre);
-      if (restantes <= 0)
-        return { ok: false, errores: ["No hay vacantes para activar esta matrícula"] };
-    }
-    const res = Store.actualizar("matriculas", codigo, cambios);
-    if (res.ok) {
-      const transicion = Object.keys(cambios).includes("estado") ? " → " + cambios.estado : "";
-      Sesion.registrarAccion("Actualizar matrícula", codigo + transicion);
-    }
-    return res;
+    const r = await Store.actualizar("matriculas", codigo, cambios);
+    if (r.ok) await Store.recargar(["matriculas", "bitacora"]);
+    return r;
   },
 
-  reservar(codigo) { return this.actualizar(codigo, { estado: "Reservada" }); },
-  anular(codigo) { return this.actualizar(codigo, { estado: "Anulada" }); },
+  async reservar(codigo) { return this.actualizar(codigo, { estado: "Reservada" }); },
+  async anular(codigo)   { return this.actualizar(codigo, { estado: "Anulada" }); },
 
   porSemestre(semestre) {
     return Store.buscar("matriculas", m => m.semestre === semestre);
   },
 
-  /* filtra matriculados por carrera/ciclo/turno y ordena alfabéticamente (nómina MINEDU) */
   nomina(semestre, carrera, ciclo, turno) {
     return Store.buscar("matriculas", m =>
       m.semestre === semestre && m.carrera === carrera &&

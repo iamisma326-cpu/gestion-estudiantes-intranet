@@ -60,7 +60,23 @@ final class TramitesHandler
             }
         }
         $sql = 'SELECT * FROM tramites' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY fecha_solicitud DESC, codigo';
-        Responder::lista(Tablas::filasAJs(Database::filas($sql, $params), 'tramites'));
+        $filas = Database::filas($sql, $params);
+        /* embeber requisitos en cada trámite (evita N+1 desde la UI) */
+        $salida = [];
+        foreach ($filas as $t) {
+            $reg = Tablas::filaAJs($t, 'tramites');
+            $reg['datos'] = json_decode((string)$t['datos'], true) ?? [];
+            $reqs = Database::filas('SELECT nombre, entregado, validado, observacion, nombre_archivo FROM tramite_requisitos WHERE tramite = ? ORDER BY indice', [$t['codigo']]);
+            $reg['requisitos'] = array_map(function ($r) {
+                return [
+                    'nombre' => $r['nombre'], 'archivo' => '', 'tipoArchivo' => '',
+                    'nombreArchivo' => $r['nombre_archivo'], 'entregado' => (bool)$r['entregado'],
+                    'validado' => (bool)$r['validado'], 'observacion' => $r['observacion'],
+                ];
+            }, $reqs);
+            $salida[] = $reg;
+        }
+        Responder::lista($salida);
     }
 
     private static function obtener(string $cod): void

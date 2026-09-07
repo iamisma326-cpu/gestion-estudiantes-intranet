@@ -35,9 +35,9 @@ const VistaPagos = {
     document.getElementById("f-est").onchange = e => { this._fEst = e.target.value; Router.refrescar(); };
     document.getElementById("btn-nuevo-pago").onclick = () => this.formulario();
     cont.querySelectorAll("[data-recibo]").forEach(b => b.onclick = () => Documentos.recibo(b.dataset.recibo));
-    cont.querySelectorAll("[data-eliminar]").forEach(b => b.onclick = () => {
-      UI.confirmar("Eliminar pago", "¿Confirma eliminar este pago? Si era el requisito de matrícula, el estudiante dejará de aparecer en la búsqueda.", () => {
-        const res = Pagos.eliminar(b.dataset.eliminar);
+    cont.querySelectorAll("[data-eliminar]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Eliminar pago", "¿Confirma eliminar este pago? Si era el requisito de matrícula, el estudiante dejará de aparecer en la búsqueda.", async () => {
+        const res = await Pagos.eliminar(b.dataset.eliminar);
         if (res.ok) { UI.toast("Pago eliminado", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
       });
     });
@@ -54,7 +54,7 @@ const VistaPagos = {
         titulo: "Registrar pago" + (sem ? " — " + sem.nombre : ""), grande: true,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Registrar e imprimir recibo", "btn-primario", () => {
+          ["Registrar e imprimir recibo", "btn-primario", async () => {
             const datos = UI.leerFormulario(dlg);
             datos.semestre = sem ? sem.codigo : "";
             /* un pago registrado directamente por Secretaría/Administrador
@@ -62,7 +62,7 @@ const VistaPagos = {
             datos.voucherEstado = "Aprobado";
             datos.validadoPor = Sesion.usuario ? Sesion.usuario.usuario : "secretaria";
             datos.fechaValidacion = hoyISO();
-            const res = Pagos.registrar(datos);
+            const res = await Pagos.registrar(datos);
             if (UI.errores(res)) {
               UI.cerrarModal();
               UI.toast("Pago registrado: " + res.registro.codigo, "ok");

@@ -42,7 +42,7 @@ const VistaDocente = {
         '</td></tr>';
     }).join("");
     cont.innerHTML =
-      '<div class="tarjeta"><h3 class="esp-mt-0">Mis cursos — ' + UI.esc(Academico.semestreActivo() || "") + '</h3>' +
+      '<div class="tarjeta"><h3 class="esp-mt-0">Mis cursos — ' + UI.esc(Academico.semCod()) + '</h3>' +
       '<table class="tabla"><thead><tr><th>Código</th><th>Unidad didáctica</th><th>Sección</th><th>Horario</th><th>Aula</th><th>Matriculados</th><th>Acciones</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
   },
 
@@ -78,12 +78,12 @@ const VistaDocente = {
       '<table class="tabla"><thead><tr><th>Código</th><th>Estudiante</th><th>Nota (0-20)</th><th>Estado</th><th>Veces</th></tr></thead><tbody>' + filas + '</tbody></table>' +
       '<button class="btn btn-primario" id="btn-guardar-notas">Guardar notas</button></div>';
 
-    document.getElementById("btn-guardar-notas").onclick = () => {
+    document.getElementById("btn-guardar-notas").onclick = async () => {
       let ok = 0, err = 0;
-      document.querySelectorAll("[data-nota-est]").forEach(inp => {
+      document.querySelectorAll("[data-nota-est]").forEach(async inp => {
         const valor = inp.value.trim();
         if (valor === "") return; /* vacío = sin nota todavía */
-        const r = Academico.guardarNota(inp.dataset.notaEst, actual, Academico.semestreActivo(), valor, 1);
+        const r = await Academico.guardarNota(inp.dataset.notaEst, actual, Academico.semestreActivo(), valor, 1);
         r.ok ? ok++ : err++;
       });
       UI.toast("Notas guardadas: " + ok + (err ? " — errores: " + err : ""), err ? "error" : "ok");
@@ -133,22 +133,22 @@ const VistaDocente = {
       '<table class="tabla"><thead><tr><th>Código</th><th>Estudiante</th><th>Marcar</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
 
     const abrir = document.getElementById("btn-abrir-ventana");
-    if (abrir) abrir.onclick = () => {
-      const r = Academico.abrirVentana(actual, "M", document.getElementById("ventana-inicio").value, document.getElementById("ventana-fin").value, Sesion.usuario ? Sesion.usuario.usuario : "");
+    if (abrir) abrir.onclick = async () => {
+      const r = await Academico.abrirVentana(actual, "M", document.getElementById("ventana-inicio").value, document.getElementById("ventana-fin").value, Sesion.usuario ? Sesion.usuario.usuario : "");
       UI.toast(r.ok ? "Ventana abierta" : r.errores[0], r.ok ? "ok" : "error");
       if (r.ok) this.render(cont, ["asistencias"]);
     };
     const cerrar = document.getElementById("btn-cerrar-ventana");
-    if (cerrar) cerrar.onclick = () => {
-      Academico.cerrarVentana(ventana.codigo);
+    if (cerrar) cerrar.onclick = async () => {
+      await Academico.cerrarVentana(ventana.codigo);
       UI.toast("Ventana cerrada", "ok");
       this.render(cont, ["asistencias"]);
     };
-    document.querySelectorAll("[data-asis]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-asis]").forEach(b => b.onclick = async () => {
       const [est, est2] = b.dataset.asis.split("|");
       const previo = Store.leer("asistencias").find(a => a.estudiante === est && a.unidad === actual && a.fecha === hoy);
-      if (previo) Store.eliminar("asistencias", previo.codigo);
-      Academico.registrarAsistenciaManual(est, actual, hoy, est2);
+      if (previo) await Store.eliminar("asistencias", previo.codigo);
+      await Academico.registrarAsistenciaManual(est, actual, hoy, est2);
       UI.toast(est2 + " — " + est, "ok");
       this.render(cont, ["asistencias"]);
     });
@@ -246,7 +246,7 @@ const VistaDocente = {
       '<a class="btn btn-fantasma btn-chico" href="#/mis-cursos/evaluaciones">← Volver a cursos</a></div>' +
       '<table class="tabla"><thead><tr><th>Tipo</th><th>Fecha</th><th>Inicio</th><th>Fin</th><th>Peso</th><th>Observaciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' +
       filas + '</tbody></table></div>';
-    cont.querySelectorAll(".btn-guardar-eval").forEach(btn => btn.onclick = () => {
+    cont.querySelectorAll(".btn-guardar-eval").forEach(btn => btn.onclick = async () => {
       const tipo = btn.dataset.tipo;
       const row = btn.closest("tr");
       const fecha = row.querySelector(".eval-fecha").value;
@@ -255,7 +255,7 @@ const VistaDocente = {
       const hFin = row.querySelector(".eval-hfin").value;
       const peso = row.querySelector(".eval-peso").value;
       const obs = row.querySelector(".eval-obs").value;
-      const res = Academico.guardarEvaluacion({
+      const res = await Academico.guardarEvaluacion({
         unidad: codUnidad, semestre: sem, tipo, fecha,
         horaInicio: hIni, horaFin: hFin, peso: peso !== "" ? Number(peso) : null,
         observaciones: obs, creadoPor: Sesion.usuario.codigo
@@ -265,10 +265,10 @@ const VistaDocente = {
         Router.refrescar();
       } else UI.toast(res.errores.join(" "), "error");
     });
-    cont.querySelectorAll(".btn-eliminar-eval").forEach(btn => btn.onclick = () => {
+    cont.querySelectorAll(".btn-eliminar-eval").forEach(btn => btn.onclick = async () => {
       const cod = btn.dataset.cod;
       if (!confirm("¿Eliminar esta evaluación?")) return;
-      const res = Academico.eliminarEvaluacion(cod);
+      const res = await Academico.eliminarEvaluacion(cod);
       if (res.ok) { UI.toast("Evaluación eliminada", "ok"); Router.refrescar(); }
       else UI.toast(res.errores.join(" "), "error");
     });

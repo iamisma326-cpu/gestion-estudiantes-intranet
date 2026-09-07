@@ -70,25 +70,25 @@ const VistaBandejas = {
           { titulo: "Voucher " + p.codigo, acciones: [["Cerrar", "btn-fantasma", () => UI.cerrarModal()]] });
       }
     });
-    document.querySelectorAll("[data-ok-voucher]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-ok-voucher]").forEach(b => b.onclick = async () => {
       const p = Store.obtener("pagos", b.dataset.okVoucher);
       if (!p) { UI.toast("Pago no encontrado", "error"); return; }
       if (!p.voucher) { UI.toast("Este pago no tiene voucher adjunto: no se puede aprobar", "error"); return; }
-      const res = Pagos.validarVoucher(b.dataset.okVoucher, true, "");
+      const res = await Pagos.validarVoucher(b.dataset.okVoucher, true, "");
       if (res.ok) { UI.toast("Voucher aprobado", "ok"); Router.refrescar(); }
       else UI.toast(res.errores.join("; "), "error");
     });
-    document.querySelectorAll("[data-no-voucher]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-no-voucher]").forEach(b => b.onclick = async () => {
       const dlg = UI.abrirModal(
         '<div class="campo"><label>Motivo del rechazo (obligatorio)</label><textarea name="motivo" rows="3" required></textarea></div>',
         {
           titulo: "Rechazar voucher " + b.dataset.noVoucher,
           acciones: [
             ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-            ["Rechazar", "btn-peligro", () => {
+            ["Rechazar", "btn-peligro", async () => {
               const motivo = dlg.querySelector('[name="motivo"]').value.trim();
               if (!motivo) { UI.toast("Indique el motivo", "error"); return; }
-              const res = Pagos.validarVoucher(b.dataset.noVoucher, false, motivo);
+              const res = await Pagos.validarVoucher(b.dataset.noVoucher, false, motivo);
               if (res.ok) { UI.cerrarModal(); UI.toast("Voucher rechazado", "ok"); Router.refrescar(); }
               else UI.toast(res.errores.join("; "), "error");
             }]
@@ -96,22 +96,22 @@ const VistaBandejas = {
         });
     });
     /* foto */
-    document.querySelectorAll("[data-ok-foto]").forEach(b => b.onclick = () => {
-      const res = EstudiantesNegocio.aprobarFoto(b.dataset.okFoto);
+    document.querySelectorAll("[data-ok-foto]").forEach(b => b.onclick = async () => {
+      const res = await EstudiantesNegocio.aprobarFoto(b.dataset.okFoto);
       if (res.ok) { UI.toast("Foto aprobada", "ok"); Router.refrescar(); }
       else UI.toast(res.errores.join("; "), "error");
     });
-    document.querySelectorAll("[data-no-foto]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-no-foto]").forEach(b => b.onclick = async () => {
       const dlg = UI.abrirModal(
         '<div class="campo"><label>Motivo del rechazo (obligatorio)</label><textarea name="motivo" rows="3" required></textarea></div>',
         {
           titulo: "Rechazar foto de " + b.dataset.noFoto,
           acciones: [
             ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-            ["Rechazar", "btn-peligro", () => {
+            ["Rechazar", "btn-peligro", async () => {
               const motivo = dlg.querySelector('[name="motivo"]').value.trim();
               if (!motivo) { UI.toast("Indique el motivo", "error"); return; }
-              const res = EstudiantesNegocio.rechazarFoto(b.dataset.noFoto, motivo);
+              const res = await EstudiantesNegocio.rechazarFoto(b.dataset.noFoto, motivo);
               if (res.ok) { UI.cerrarModal(); UI.toast("Foto rechazada — se notificará al estudiante", "ok"); Router.refrescar(); }
               else UI.toast(res.errores.join("; "), "error");
             }]

@@ -20,7 +20,6 @@ const VistaBitacora = {
     document.getElementById("btn-limpiar").onclick = () =>
       UI.confirmar("Vaciar bitácora", "¿Confirma eliminar todo el historial de la bitácora?", () => {
         Store.escribir("bitacora", []);
-        Sesion.registrarAccion("Vaciar bitácora", "");
         UI.toast("Bitácora vaciada", "ok");
         Router.refrescar();
       });

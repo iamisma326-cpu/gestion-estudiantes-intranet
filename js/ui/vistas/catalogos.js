@@ -52,11 +52,11 @@ const VistaCatalogos = {
     cont.querySelectorAll("[data-editar]").forEach(b =>
       b.onclick = () => this.formulario(entidad, Store.obtener(entidad, b.dataset.editar)));
     cont.querySelectorAll("[data-eliminar]").forEach(b =>
-      b.onclick = () => {
+      b.onclick = async () => {
         const id = b.dataset.eliminar;
-        UI.confirmar("Eliminar registro", "¿Confirma eliminar este registro de <strong>" + UI.esc(this.entidades.find(e => e[0] === entidad)[1]) + "</strong>? Esta acción no se puede deshacer.", () => {
-          const res = Store.eliminar(entidad, id);
-          if (res.ok) { Sesion.registrarAccion("Eliminar catálogo", entidad + ": " + id); UI.toast("Registro eliminado", "ok"); }
+        UI.confirmar("Eliminar registro", "¿Confirma eliminar este registro de <strong>" + UI.esc(this.entidades.find(e => e[0] === entidad)[1]) + "</strong>? Esta acción no se puede deshacer.", async () => {
+          const res = await Store.eliminar(entidad, id);
+          if (res.ok) { UI.toast("Registro eliminado", "ok"); }
           else UI.toast(res.errores.join("; "), "error");
           Router.refrescar();
         });
@@ -72,7 +72,7 @@ const VistaCatalogos = {
       grande: true,
       acciones: [
         ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-        ["Guardar", "btn-primario", () => {
+        ["Guardar", "btn-primario", async () => {
           const datos = UI.leerFormulario(dlg);
           if (entidad === "usuarios") {
             if (esNuevo) {
@@ -86,7 +86,7 @@ const VistaCatalogos = {
             datos.codigo = (datos.semestre || "") + "-" + (datos.carrera || "") + "-" + (datos.turno || "");
           }
           if (entidad === "cursosExternos" && esNuevo) datos.codigo = undefined; /* autogenerado */
-          const res = esNuevo ? Store.insertar(entidad, datos) : Store.actualizar(entidad, registro[def.id], datos);
+          const res = esNuevo ? await Store.insertar(entidad, datos) : await Store.actualizar(entidad, registro[def.id], datos);
           if (UI.errores(res, dlg.querySelector("#zona-errores-modal") || null)) {
             Sesion.registrarAccion(esNuevo ? "Crear catálogo" : "Editar catálogo", entidad + ": " + (res.registro ? res.registro[def.id] : ""));
             UI.cerrarModal(); UI.toast("Guardado correctamente", "ok"); Router.refrescar();
@@ -143,28 +143,28 @@ const VistaCatalogos = {
       if (!cursoSel) { UI.toast("No hay cursos pendientes de silabo", "error"); return; }
       document.getElementById("sil-file").click();
     };
-    document.getElementById("sil-file").onchange = e => {
+    document.getElementById("sil-file").onchange = async e => {
       const archivo = e.target.files && e.target.files[0];
       if (!archivo || !cursoSel) return;
       if (archivo.size > Recursos.MAX_MB * 1024 * 1024) { UI.toast("El PDF excede " + Recursos.MAX_MB + " MB", "error"); return; }
       const lector = new FileReader();
-      lector.onload = ev => {
-        const r = Recursos.subirSilabo(cursoSel, semCod, ev.target.result, archivo.name, Sesion.usuario ? Sesion.usuario.usuario : "");
+      lector.onload = async ev => {
+        const r = await Recursos.subirSilabo(cursoSel, semCod, ev.target.result, archivo.name, Sesion.usuario ? Sesion.usuario.usuario : "");
         UI.toast(r.ok ? "Silabo publicado" : r.errores.join("; "), r.ok ? "ok" : "error");
         if (r.ok) Router.refrescar();
       };
       lector.readAsDataURL(archivo);
     };
     /* reemplazar */
-    document.querySelectorAll("[data-sil-nuevo]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-sil-nuevo]").forEach(b => b.onclick = async () => {
       const input = document.createElement("input");
       input.type = "file"; input.accept = "application/pdf";
       input.onchange = () => {
         const archivo = input.files && input.files[0];
         if (!archivo) return;
         const lector = new FileReader();
-        lector.onload = ev => {
-          const r = Recursos.subirSilabo(b.dataset.silNuevo, semCod, ev.target.result, archivo.name, Sesion.usuario ? Sesion.usuario.usuario : "");
+        lector.onload = async ev => {
+          const r = await Recursos.subirSilabo(b.dataset.silNuevo, semCod, ev.target.result, archivo.name, Sesion.usuario ? Sesion.usuario.usuario : "");
           UI.toast(r.ok ? "Silabo actualizado" : r.errores.join("; "), r.ok ? "ok" : "error");
           if (r.ok) Router.refrescar();
         };
@@ -173,9 +173,9 @@ const VistaCatalogos = {
       input.click();
     });
     /* eliminar */
-    document.querySelectorAll("[data-sil-del]").forEach(b => b.onclick = () => {
-      UI.confirmar("Eliminar silabo", "¿Confirma eliminar este silabo? Los estudiantes dejarán de verlo.", () => {
-        Recursos.eliminarSilabo(b.dataset.silDel);
+    document.querySelectorAll("[data-sil-del]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Eliminar silabo", "¿Confirma eliminar este silabo? Los estudiantes dejarán de verlo.", async () => {
+        await Recursos.eliminarSilabo(b.dataset.silDel);
         UI.toast("Silabo eliminado", "ok");
         Router.refrescar();
       });

@@ -86,7 +86,12 @@ final class Tablas
         $salida = [];
         foreach ($fila as $col => $valor) {
             if (in_array($col, ['estado_vigente'], true)) continue;   // columna técnica
-            $salida[Tablas::campoJs($col)] = $valor;
+            $v = $valor;
+            /* horas TIME de MySQL "HH:MM:SS" → "HH:MM" (igual que la UI esperaba del localStorage) */
+            if (is_string($v) && preg_match('/^\d{2}:\d{2}:\d{2}$/', $v)) {
+                $v = substr($v, 0, 5);
+            }
+            $salida[Tablas::campoJs($col)] = $v;
         }
         return $salida;
     }

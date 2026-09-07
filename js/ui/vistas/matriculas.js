@@ -56,23 +56,23 @@ const VistaMatriculas = {
     if (btnNueva) btnNueva.onclick = () => this.formularioNueva();
     cont.querySelectorAll("[data-ficha]").forEach(b => b.onclick = () => Documentos.fichaMatricula(b.dataset.ficha));
     cont.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => this.formularioEditar(Store.obtener("matriculas", b.dataset.editar)));
-    cont.querySelectorAll("[data-reservar]").forEach(b => b.onclick = () => {
-      const res = Matriculas.reservar(b.dataset.reservar);
+    cont.querySelectorAll("[data-reservar]").forEach(b => b.onclick = async () => {
+      const res = await Matriculas.reservar(b.dataset.reservar);
       if (res.ok) { UI.toast("Matrícula reservada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
     });
-    cont.querySelectorAll("[data-activar]").forEach(b => b.onclick = () => {
-      const res = Matriculas.actualizar(b.dataset.activar, { estado: "Matriculado" });
+    cont.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => {
+      const res = await Matriculas.actualizar(b.dataset.activar, { estado: "Matriculado" });
       if (res.ok) { UI.toast("Matrícula activada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
     });
-    cont.querySelectorAll("[data-anular]").forEach(b => b.onclick = () => {
-      UI.confirmar("Anular matrícula", "¿Confirma anular la matrícula <strong>" + UI.esc(b.dataset.anular) + "</strong>? Se liberará la vacante del turno. Acción irreversible.", () => {
-        const res = Matriculas.anular(b.dataset.anular);
+    cont.querySelectorAll("[data-anular]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Anular matrícula", "¿Confirma anular la matrícula <strong>" + UI.esc(b.dataset.anular) + "</strong>? Se liberará la vacante del turno. Acción irreversible.", async () => {
+        const res = await Matriculas.anular(b.dataset.anular);
         if (res.ok) { UI.toast("Matrícula anulada", "ok"); Router.refrescar(); } else UI.toast(res.errores.join("; "), "error");
       });
     });
-    cont.querySelectorAll("[data-conformidad]").forEach(b => b.onclick = () => {
-      UI.confirmar("Conformidad final", "Voucher y foto aprobados. ¿Confirmar la matrícula <strong>" + UI.esc(b.dataset.conformidad) + "</strong>? Pasará a estado Matriculado (Paso 4).", () => {
-        const res = Matriculas.darConformidad(b.dataset.conformidad);
+    cont.querySelectorAll("[data-conformidad]").forEach(b => b.onclick = async () => {
+      UI.confirmar("Conformidad final", "Voucher y foto aprobados. ¿Confirmar la matrícula <strong>" + UI.esc(b.dataset.conformidad) + "</strong>? Pasará a estado Matriculado (Paso 4).", async () => {
+        const res = await Matriculas.darConformidad(b.dataset.conformidad);
         if (res.ok) { UI.toast("Matrícula confirmada: " + b.dataset.conformidad, "ok"); Router.refrescar(); }
         else UI.toast(res.errores.join("; "), "error");
       });
@@ -165,7 +165,7 @@ const VistaMatriculas = {
     dlg.dataset.estudiante = codigo;
   },
 
-  guardar(dlg) {
+  async guardar(dlg) {
     const codigo = dlg.dataset.estudiante;
     if (!codigo) { UI.toast("Primero seleccione un estudiante", "error"); return; }
     const obs = dlg.querySelector('[name="observacionesCursos"]');
@@ -181,7 +181,7 @@ const VistaMatriculas = {
       fecha: hoyISO(),
       observacionesCursos: obs ? obs.value.trim() : ""
     };
-    const res = Matriculas.registrar(datos);
+    const res = await Matriculas.registrar(datos);
     if (res.ok) {
       UI.cerrarModal();
       UI.toast("Matrícula registrada: " + res.registro.codigo, "ok");
@@ -200,9 +200,9 @@ const VistaMatriculas = {
         titulo: "Editar matrícula " + m.codigo, grande: true,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Guardar", "btn-primario", () => {
+          ["Guardar", "btn-primario", async () => {
             const datos = UI.leerFormulario(dlg);
-            const res = Matriculas.actualizar(m.codigo, datos);
+            const res = await Matriculas.actualizar(m.codigo, datos);
             if (UI.errores(res)) { UI.cerrarModal(); UI.toast("Matrícula actualizada", "ok"); Router.refrescar(); }
             else dlg.insertAdjacentHTML("afterbegin", '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>");
           }]
@@ -343,8 +343,8 @@ const VistaMatriculas = {
     if (!archivo) return;
     if (archivo.size > 2 * 1024 * 1024) { UI.toast("El voucher excede 2 MB", "error"); return; }
     const lector = new FileReader();
-    lector.onload = ev => {
-      const res = Pagos.subirVoucher(codEst, ev.target.result);
+    lector.onload = async ev => {
+      const res = await Pagos.subirVoucher(codEst, ev.target.result);
       if (res.ok) { UI.toast("Voucher enviado a validación de Tesorería", "ok"); Router.refrescar(); }
       else UI.toast(res.errores.join("; "), "error");
     };
@@ -356,9 +356,9 @@ const VistaMatriculas = {
     const archivo = input.files && input.files[0];
     if (!archivo) return;
     const lector = new FileReader();
-    lector.onload = ev => {
+    lector.onload = async ev => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         const lienzo = document.createElement("canvas");
         const ancho = 400;
         const alto = Math.round(img.height * (ancho / img.width));
@@ -367,7 +367,7 @@ const VistaMatriculas = {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, ancho, alto);
         ctx.drawImage(img, 0, 0, ancho, alto);
-        const res = EstudiantesNegocio.subirFoto(codEst, lienzo.toDataURL("image/jpeg", 0.85));
+        const res = await EstudiantesNegocio.subirFoto(codEst, lienzo.toDataURL("image/jpeg", 0.85));
         if (res.ok) { UI.toast("Foto enviada a revisión de Secretaría", "ok"); Router.refrescar(); }
         else UI.toast(res.errores.join("; "), "error");
       };
@@ -391,14 +391,14 @@ const VistaMatriculas = {
         titulo: "Iniciar trámite de matrícula — " + semCod,
         acciones: [
           ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
-          ["Iniciar trámite", "btn-primario", () => {
+          ["Iniciar trámite", "btn-primario", async () => {
             const datos = {
               carrera: dlg.querySelector('[name="carrera"]').value,
               ciclo: dlg.querySelector('[name="ciclo"]').value,
               turno: dlg.querySelector('[name="turno"]').value,
               tipo: dlg.querySelector('[name="tipo"]').value
             };
-            const res = Matriculas.iniciarTramite(codEst, datos);
+            const res = await Matriculas.iniciarTramite(codEst, datos);
             if (res.ok) { UI.cerrarModal(); UI.toast("Trámite iniciado: " + res.registro.codigo, "ok"); Router.refrescar(); }
             else UI.toast(res.errores.join("; "), "error");
           }]
