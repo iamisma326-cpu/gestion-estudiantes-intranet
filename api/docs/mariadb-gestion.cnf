@@ -1,0 +1,23 @@
+# ============================================================================
+# Ajustes MariaDB para gestion_estudiantes (aplicado tras auditoría mysql-expert)
+# Perfil: small-OLTP, PHP mismo host, datos académicos pequeños
+# ============================================================================
+[mysqld]
+# --- conexiones: PHP-FPM/built-in server por-hijo + margen ---
+max_connections          = 60
+wait_timeout             = 120
+interactive_timeout      = 120
+innodb_lock_wait_timeout = 10
+
+# --- buffer pool: BD ~3MB hoy; 192M deja holgura para BDs vecinas del host ---
+innodb_buffer_pool_size  = 192M
+
+# --- slow query log (skill §6: identificador esencial de queries lentas) ---
+slow_query_log           = ON
+long_query_time          = 1
+log_queries_not_using_indexes = ON
+slow_query_log_file      = /var/log/mysql/slow.log
+
+[mysqldump]
+# backups consistentes sin bloquear writes
+single-transaction

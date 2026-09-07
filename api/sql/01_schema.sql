@@ -214,7 +214,6 @@ CREATE TABLE matriculas (
   actualizado         DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
   UNIQUE KEY uq_mat_vigente (estudiante, semestre, estado_vigente),   -- máx 1 matrícula no-anulada por est+sem
-  KEY idx_matriculas_semestre (semestre),
   KEY idx_matriculas_filtro (semestre, carrera, turno, estado),
   KEY idx_matriculas_estudiante (estudiante),
   CONSTRAINT fk_mat_semestre  FOREIGN KEY (semestre)  REFERENCES semestres (codigo),
@@ -231,6 +230,7 @@ CREATE TABLE matricula_cursos (                              -- m.cursos[]
   matricula VARCHAR(20) NOT NULL,
   unidad    VARCHAR(10) NOT NULL,
   PRIMARY KEY (matricula, unidad),
+  KEY idx_mc_unidad (unidad),
   CONSTRAINT fk_mc_matricula FOREIGN KEY (matricula) REFERENCES matriculas (codigo) ON DELETE CASCADE,
   CONSTRAINT fk_mc_unidad    FOREIGN KEY (unidad)    REFERENCES unidades_didacticas (codigo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -367,6 +367,7 @@ CREATE TABLE notas (
   actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
   UNIQUE KEY uq_notas_estudiante_unidad_sem (estudiante, unidad, semestre),
+  KEY idx_notas_estudiante_sem (estudiante, semestre),
   CONSTRAINT fk_notas_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
   CONSTRAINT fk_notas_unidad     FOREIGN KEY (unidad)     REFERENCES unidades_didacticas (codigo),
   CONSTRAINT fk_notas_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
