@@ -75,7 +75,19 @@ final class EntidadesHandler
         $select = $entidad === 'usuarios'
             ? "codigo, usuario, rol, nombre, estado, creado, actualizado"   /* sin clave_hash */
             : '*';
-        $sql = "SELECT $select FROM `$tabla`" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        /* 3NF: entidades aplanadas vía JOIN (personas / tipos_pago) */
+        $from = '`' . $tabla . '`';
+        if ($entidad === 'estudiantes') {
+            $select = "e.*, p.apellidos, p.nombres, p.numero_documento AS dni, p.fecha_nac, p.sexo, p.direccion, p.distrito, p.telefono, p.correo";
+            $from = "estudiantes e JOIN personas p ON p.id = e.persona_id";
+        } elseif ($entidad === 'docentes') {
+            $select = "d.*, p.nombres AS nombre, p.apellidos AS apellido, p.correo AS email, p.telefono";
+            $from = "docentes d JOIN personas p ON p.id = d.persona_id";
+        } elseif ($entidad === 'conceptosPago') {
+            $select = "cp.*, tp.nombre AS tipo";
+            $from = "conceptos_pago cp JOIN tipos_pago tp ON tp.codigo = cp.tipo_pago";
+        }
+        $sql = "SELECT $select FROM $from" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
         $sql .= " ORDER BY `$idCampo` ASC";
         $filas = Database::filas($sql, $params);
         Responder::lista(Tablas::filasAJs($filas, $entidad));
@@ -107,6 +119,7 @@ final class EntidadesHandler
 
         $res = Validador::validar($entidad, $datos);
         if (!$res['ok']) Responder::error($res['errores']);
+        if ($entidad === 'conceptosPago') $datos = self::traducirTipoPago($datos);
 
         $tabla = Tablas::tabla($entidad);
         $idCampo = Tablas::defId($entidad);
@@ -115,6 +128,9 @@ final class EntidadesHandler
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
+            /* 3NF: entidades con datos personales → persona primero */
+            $personaId = self::insertarPersonaSiAplica($entidad, $datos);
+
             /* código autogenerado si la entidad no usa PK manual y falta */
             $tienePkManual = false;
             foreach ($def['campos'] as $c) if (!empty($c['pk'])) $tienePkManual = true;
@@ -126,8 +142,14 @@ final class EntidadesHandler
             $ph = [];
             foreach ($datos as $k => $v) {
                 if ($k === 'creado' || $k === 'actualizado') continue;
+                if (self::esCampoPersona($entidad, $k)) continue;   /* ya vive en personas */
                 $cols[] = '`' . Tablas::campo($k) . '`';
                 $vals[] = self::valorSql($v);
+                $ph[] = '?';
+            }
+            if ($personaId !== null) {
+                $cols[] = '`persona_id`';
+                $vals[] = $personaId;
                 $ph[] = '?';
             }
             $sql = "INSERT INTO `$tabla` (" . implode(',', $cols) . ") VALUES (" . implode(',', $ph) . ")";
@@ -135,11 +157,11 @@ final class EntidadesHandler
             foreach ($vals as $i => $v) $st->bindValue($i + 1, $v);
             $st->execute();
             $id = (string)$datos[$idCampo];
-            Bitacora::registrar('Registrar ' . self::etiqueta($entidad), (string)$id);
+            Bitacora::registrar('Registrar ' . self::etiqueta($entidad), $id);
             $pdo->commit();
 
-            $fila = Database::fila("SELECT * FROM `$tabla` WHERE `$idCampo` = ?", [$id]);
-            Responder::ok(['registro' => Tablas::filaAJs($fila ?? [], $entidad)]);
+            $fila = self::leerRegistro($entidad, $id);
+            Responder::ok(['registro' => $fila]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             self::traducirErrorSql($e, $entidad);
@@ -159,12 +181,13 @@ final class EntidadesHandler
         $tabla = Tablas::tabla($entidad);
         $idCampo = Tablas::defId($entidad);
 
-        $fila = Database::fila("SELECT * FROM `$tabla` WHERE `$idCampo` = ?", [$id]);
+        $fila = Database::fila(self::sqlLeer($entidad) . " WHERE `$idCampo` = ?", [$id]);
         if (!$fila) Responder::error(['Registro no encontrado'], 404);
 
         $datos = self::preparar($entidad, $datos, $id);
         $res = Validador::validar($entidad, array_merge(Tablas::filaAJs($fila, $entidad), $datos), $id);
         if (!$res['ok']) Responder::error($res['errores']);
+        if ($entidad === 'conceptosPago') $datos = self::traducirTipoPago($datos);
 
         /* regla especial: activar semestre desactiva los demás (B.5.5) */
         if ($entidad === 'semestres' && !empty($datos['activo'])) {
@@ -174,10 +197,13 @@ final class EntidadesHandler
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
+            /* 3NF: actualizar datos personales en personas */
+            self::actualizarPersonaSiAplica($entidad, $id, $datos);
             $sets = [];
             $vals = [];
             foreach ($datos as $k => $v) {
                 if ($k === 'creado' || $k === 'actualizado' || $k === Tablas::defId($entidad)) continue;
+                if (self::esCampoPersona($entidad, $k)) continue;   /* ya se actualizó en personas */
                 $sets[] = '`' . Tablas::campo($k) . '` = ?';
                 $vals[] = self::valorSql($v);
             }
@@ -196,8 +222,8 @@ final class EntidadesHandler
             }
             Bitacora::registrar('Actualizar ' . self::etiqueta($entidad), $id);
             $pdo->commit();
-            $fila = Database::fila("SELECT * FROM `$tabla` WHERE `$idCampo` = ?", [$id]);
-            Responder::ok(['registro' => Tablas::filaAJs($fila ?? [], $entidad)]);
+            $fila = self::leerRegistro($entidad, $id);
+            Responder::ok(['registro' => $fila]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             self::traducirErrorSql($e, $entidad);
@@ -234,6 +260,17 @@ final class EntidadesHandler
         return $datos;
     }
 
+    /** 3NF conceptosPago: 'tipo' legible (validado) → columna tipo_pago (código) */
+    private static function traducirTipoPago(array $datos): array
+    {
+        if (!isset($datos['tipo'])) return $datos;
+        $tp = Database::escalar('SELECT codigo FROM tipos_pago WHERE nombre = ?', [(string)$datos['tipo']]);
+        if (!$tp) Responder::error(['Tipo de pago no válido']);
+        $datos['tipoPago'] = $tp;
+        unset($datos['tipo']);
+        return $datos;
+    }
+
     private static function valorSql($v)
     {
         if (is_bool($v)) return $v ? 1 : 0;
@@ -251,6 +288,114 @@ final class EntidadesHandler
             'vacantes' => 'vacantes', 'encuestas' => 'encuesta',
         ];
         return $mapa[$entidad] ?? $entidad;
+    }
+
+    /* ---------- helpers 3NF (personas) ---------- */
+
+    /** entidades con datos personales en tabla personas */
+    private static function tienePersona(string $entidad): bool
+    {
+        return in_array($entidad, ['estudiantes', 'docentes'], true);
+    }
+
+    /** campos del payload que viven en personas, no en la tabla propia */
+    private static function esCampoPersona(string $entidad, string $campo): bool
+    {
+        if (!self::tienePersona($entidad)) return false;
+        $mapa = [
+            'apellidos', 'nombres', 'dni', 'fechaNac', 'sexo', 'direccion',
+            'distrito', 'telefono', 'correo', 'nombre', 'apellido', 'email',
+        ];
+        return in_array($campo, $mapa, true);
+    }
+
+    /** INSERT en personas con los datos personales; devuelve persona_id (null si no aplica) */
+    private static function insertarPersonaSiAplica(string $entidad, array $datos): ?int
+    {
+        if (!self::tienePersona($entidad)) return null;
+
+        if ($entidad === 'estudiantes') {
+            $doc = Validador::limpiar($datos['dni'] ?? '');
+            $tipoDoc = 'DNI';
+        } else {   /* docentes: sin DNI → email como documento provisional */
+            $doc = Validador::limpiar($datos['email'] ?? '');
+            $tipoDoc = 'Email';
+        }
+        $existe = (int)Database::escalar(
+            "SELECT id FROM personas WHERE tipo_documento = ? AND numero_documento = ?",
+            [$tipoDoc, $doc]
+        );
+        if ($existe > 0) {
+            Responder::error([$entidad === 'estudiantes' ? 'El DNI ya está registrado' : 'El email ya está registrado']);
+        }
+        $pdo = Database::pdo();
+        $st = $pdo->prepare(
+            "INSERT INTO personas (tipo_documento, numero_documento, apellidos, nombres, sexo, fecha_nac, direccion, distrito, telefono, correo)
+             VALUES (?,?,?,?,?,?,?,?,?,?)"
+        );
+        $st->execute([
+            $tipoDoc, $doc,
+            Validador::limpiar($datos['apellidos'] ?? $datos['apellido'] ?? ''),
+            Validador::limpiar($datos['nombres'] ?? $datos['nombre'] ?? ''),
+            Validador::limpiar($datos['sexo'] ?? '') ?: null,
+            !empty($datos['fechaNac']) ? $datos['fechaNac'] : null,
+            Validador::limpiar($datos['direccion'] ?? '') ?: null,
+            Validador::limpiar($datos['distrito'] ?? '') ?: null,
+            Validador::limpiar($datos['telefono'] ?? '') ?: null,
+            Validador::limpiar($datos['correo'] ?? $datos['email'] ?? '') ?: null,
+        ]);
+        return (int)$pdo->lastInsertId();
+    }
+
+    /** UPDATE de los datos personales en personas */
+    private static function actualizarPersonaSiAplica(string $entidad, string $id, array $datos): void
+    {
+        if (!self::tienePersona($entidad)) return;
+        $hayPersona = array_filter(array_keys($datos), fn($k) => self::esCampoPersona($entidad, $k));
+        if (!$hayPersona) return;
+
+        $tabla = Tablas::tabla($entidad);
+        $pid = (int)Database::escalar("SELECT persona_id FROM `$tabla` WHERE codigo = ?", [$id]);
+
+        $sets = []; $params = [];
+        $mapaSql = [
+            'apellidos' => 'apellidos', 'nombres' => 'nombres', 'dni' => 'numero_documento',
+            'fechaNac' => 'fecha_nac', 'sexo' => 'sexo', 'direccion' => 'direccion',
+            'distrito' => 'distrito', 'telefono' => 'telefono', 'correo' => 'correo',
+            'nombre' => 'nombres', 'apellido' => 'apellidos', 'email' => 'correo',
+        ];
+        foreach ($datos as $k => $v) {
+            if (!isset($mapaSql[$k]) || !in_array($k, $hayPersona, true)) continue;
+            $sets[] = "`{$mapaSql[$k]}` = ?";
+            $params[] = self::valorSql($v);
+        }
+        if ($sets) {
+            $params[] = $pid;
+            Database::ejecutar("UPDATE personas SET " . implode(', ', $sets) . " WHERE id = ?", $params);
+        }
+    }
+
+    /** SELECT con JOIN a personas (lee la fila "aplanada" como la UI espera) */
+    private static function sqlLeer(string $entidad): string
+    {
+        if ($entidad === 'conceptosPago') {
+            return "SELECT cp.*, tp.nombre AS tipo FROM conceptos_pago cp JOIN tipos_pago tp ON tp.codigo = cp.tipo_pago";
+        }
+        if (!self::tienePersona($entidad)) return "SELECT * FROM `" . Tablas::tabla($entidad) . "`";
+        if ($entidad === 'estudiantes') {
+            return "SELECT e.*, p.apellidos, p.nombres, p.numero_documento AS dni, p.fecha_nac,
+                           p.sexo, p.direccion, p.distrito, p.telefono, p.correo
+                    FROM estudiantes e JOIN personas p ON p.id = e.persona_id";
+        }
+        return "SELECT d.*, p.nombres AS nombre, p.apellidos AS apellido, p.correo AS email, p.telefono
+                FROM docentes d JOIN personas p ON p.id = d.persona_id";
+    }
+
+    /** fila aplanada → formato JS (compat UI) */
+    private static function leerRegistro(string $entidad, string $id): array
+    {
+        $fila = Database::fila(self::sqlLeer($entidad) . " WHERE `" . Tablas::defId($entidad) . "` = ?", [$id]);
+        return Tablas::filaAJs($fila ?? [], $entidad);
     }
 
     /** traduce errores SQL (duplicados, FK) a los mensajes que el Store producía */

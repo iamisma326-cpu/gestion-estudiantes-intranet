@@ -165,7 +165,7 @@ final class MatriculasHandler
         $sem = Database::fila('SELECT * FROM semestres WHERE codigo = ?', [$datos['semestre']]);
         if (!$sem) Responder::error(['El semestre no existe']);
         $tienePago = Database::escalar(
-            "SELECT COUNT(*) FROM pagos WHERE estudiante=? AND semestre=? AND tipo='Matrícula'",
+            "SELECT COUNT(*) FROM pagos WHERE estudiante=? AND semestre=? AND tipo_pago='TPM'",
             [$datos['estudiante'], $datos['semestre']]
         );
         if ((int)$tienePago === 0) {

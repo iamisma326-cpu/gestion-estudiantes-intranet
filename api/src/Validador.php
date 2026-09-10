@@ -69,15 +69,15 @@ final class Validador
                 ['n' => 'estado', 'req' => true, 'et' => 'Estado', 'opciones' => ['Activo','Inactivo']],
             ]],
             'estudiantes' => ['id' => 'codigo', 'campos' => [
-                ['n' => 'apellidos', 'req' => true, 'et' => 'Apellidos'],
-                ['n' => 'nombres', 'req' => true, 'et' => 'Nombres'],
-                ['n' => 'dni', 'req' => true, 'patron' => $dni, 'et' => 'DNI', 'unico' => true],
-                ['n' => 'fechaNac', 'req' => true, 'tipo' => 'date', 'et' => 'Fecha de nacimiento'],
-                ['n' => 'sexo', 'req' => true, 'et' => 'Sexo', 'opciones' => ['M','F']],
-                ['n' => 'direccion', 'req' => true, 'et' => 'Dirección'],
-                ['n' => 'distrito', 'req' => true, 'et' => 'Distrito'],
-                ['n' => 'telefono', 'et' => 'Teléfono'],
-                ['n' => 'correo', 'tipo' => 'email', 'et' => 'Correo'],
+                ['n' => 'apellidos', 'req' => true, 'et' => 'Apellidos'],   /* → personas */
+                ['n' => 'nombres', 'req' => true, 'et' => 'Nombres'],       /* → personas */
+                ['n' => 'dni', 'req' => true, 'patron' => $dni, 'et' => 'DNI', 'unicoPersona' => true], /* → personas */
+                ['n' => 'fechaNac', 'req' => true, 'tipo' => 'date', 'et' => 'Fecha de nacimiento'],   /* → personas */
+                ['n' => 'sexo', 'req' => true, 'et' => 'Sexo', 'opciones' => ['M','F']],                /* → personas */
+                ['n' => 'direccion', 'req' => true, 'et' => 'Dirección'],   /* → personas */
+                ['n' => 'distrito', 'req' => true, 'et' => 'Distrito'],     /* → personas */
+                ['n' => 'telefono', 'et' => 'Teléfono'],                    /* → personas */
+                ['n' => 'correo', 'tipo' => 'email', 'et' => 'Correo'],      /* → personas */
                 ['n' => 'estadoCivil', 'et' => 'Estado civil', 'opciones' => ['Soltero(a)','Casado(a)','Otro']],
                 ['n' => 'ocupacion', 'et' => 'Ocupación'],
             ]],

@@ -292,10 +292,12 @@ final class RecursosHandler
         $ciclo = Validador::limpiar($_GET['ciclo'] ?? '');
         $turno = Validador::limpiar($_GET['turno'] ?? '');
         $filas = Database::filas(
-            "SELECT m.codigo AS matricula, m.estudiante, e.apellidos, e.nombres, e.dni, m.carrera, m.ciclo, m.turno
-             FROM matriculas m JOIN estudiantes e ON e.codigo = m.estudiante
+            "SELECT m.codigo AS matricula, m.estudiante, p.apellidos, p.nombres, p.numero_documento AS dni, m.carrera, m.ciclo, m.turno
+             FROM matriculas m
+             JOIN estudiantes e ON e.codigo = m.estudiante
+             JOIN personas p ON p.id = e.persona_id
              WHERE m.semestre = ? AND m.carrera = ? AND m.ciclo = ? AND m.turno = ? AND m.estado = 'Matriculado'
-             ORDER BY e.apellidos, e.nombres",
+             ORDER BY p.apellidos, p.nombres",
             [$sem, $carrera, $ciclo, $turno]
         );
         Responder::lista(array_map(fn($f) => [

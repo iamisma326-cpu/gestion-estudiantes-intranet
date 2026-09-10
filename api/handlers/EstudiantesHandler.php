@@ -41,24 +41,30 @@ final class EstudiantesHandler
         Auth::requiere();
         $q = Validador::limpiar($_GET['q'] ?? '');
         $fotoEstado = Validador::limpiar($_GET['fotoEstado'] ?? '');
-        $sql = 'SELECT * FROM estudiantes';
+        $sql = 'SELECT e.*, p.apellidos, p.nombres, p.numero_documento AS dni, p.fecha_nac,
+                       p.sexo, p.direccion, p.distrito, p.telefono, p.correo
+                FROM estudiantes e JOIN personas p ON p.id = e.persona_id';
         $where = [];
         $params = [];
         if ($q !== '') {
-            $where[] = '(codigo LIKE ? OR apellidos LIKE ? OR nombres LIKE ? OR dni LIKE ? OR CONCAT(apellidos, " ", nombres) LIKE ?)';
+            $where[] = '(e.codigo LIKE ? OR p.apellidos LIKE ? OR p.nombres LIKE ? OR p.numero_documento LIKE ? OR CONCAT(p.apellidos, " ", p.nombres) LIKE ?)';
             $like = "%$q%";
             array_push($params, $like, $like, $like, $like, $like);
         }
-        if ($fotoEstado !== '') { $where[] = 'foto_estado = ?'; $params[] = $fotoEstado; }
+        if ($fotoEstado !== '') { $where[] = 'e.foto_estado = ?'; $params[] = $fotoEstado; }
         if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
-        $sql .= ' ORDER BY apellidos, nombres';
+        $sql .= ' ORDER BY p.apellidos, p.nombres';
         Responder::lista(Tablas::filasAJs(Database::filas($sql, $params), 'estudiantes'));
     }
 
     private static function obtener(string $cod): void
     {
         Auth::requiere();
-        $fila = Database::fila('SELECT * FROM estudiantes WHERE codigo = ?', [$cod]);
+        $fila = Database::fila(
+            'SELECT e.*, p.apellidos, p.nombres, p.numero_documento AS dni, p.fecha_nac,
+                    p.sexo, p.direccion, p.distrito, p.telefono, p.correo
+             FROM estudiantes e JOIN personas p ON p.id = e.persona_id
+             WHERE e.codigo = ?', [$cod]);
         if (!$fila) Responder::error(['Estudiante no encontrado'], 404);
         $registro = Tablas::filaAJs($fila, 'estudiantes');
         /* foto como dataURL (compat UI) */
@@ -74,7 +80,9 @@ final class EstudiantesHandler
     {
         Auth::requiereRol(['Administrador', 'Secretaría']);
         Responder::lista(Tablas::filasAJs(
-            Database::filas("SELECT * FROM estudiantes WHERE foto_estado = 'Pendiente' ORDER BY apellidos"),
+            Database::filas("SELECT e.*, p.apellidos, p.nombres, p.numero_documento AS dni
+                             FROM estudiantes e JOIN personas p ON p.id = e.persona_id
+                             WHERE foto_estado = 'Pendiente' ORDER BY p.apellidos"),
             'estudiantes'
         ));
     }

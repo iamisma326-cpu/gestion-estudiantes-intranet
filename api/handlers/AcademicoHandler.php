@@ -191,7 +191,13 @@ final class AcademicoHandler
              WHERE n.estudiante = ? AND n.semestre = ? ORDER BY ud.nombre',
             [$est, $sem]
         );
-        $prom = Database::fila('SELECT promedio FROM vw_promedio_ponderado WHERE estudiante=? AND semestre=?', [$est, $sem]);
+        /* promedio ponderado (antes vw_promedio_ponderado — inline: InfinityFree deniega CREATE VIEW) */
+        $prom = Database::fila(
+            "SELECT ROUND(SUM(n.nota * u.creditos) / NULLIF(SUM(u.creditos), 0), 2) AS promedio
+             FROM notas n JOIN unidades_didacticas u ON u.codigo = n.unidad
+             WHERE n.estado <> 'Pendiente' AND n.estudiante = ? AND n.semestre = ?",
+            [$est, $sem]
+        );
         /* récord histórico */
         $record = Database::filas(
             'SELECT n.semestre, n.unidad, ud.nombre, ud.creditos, n.nota, n.estado, n.veces
@@ -265,10 +271,11 @@ final class AcademicoHandler
         /* cursos explícitos (matricula_cursos) o carrera/ciclo/turno (academico.js:261-267) */
         $cursos = Database::filas('SELECT unidad FROM matricula_cursos WHERE matricula = ?', [$m['codigo']]);
         $codigos = $cursos ? array_column($cursos, 'unidad') : null;
-        $sql = 'SELECT h.*, ud.nombre AS unidad_nombre, ud.creditos, d.nombre AS docente_nombre, d.apellido AS docente_apellido
+        $sql = 'SELECT h.*, ud.nombre AS unidad_nombre, ud.creditos, p.nombres AS docente_nombre, p.apellidos AS docente_apellido
                 FROM horarios h
                 JOIN unidades_didacticas ud ON ud.codigo = h.unidad
                 LEFT JOIN docentes d ON d.codigo = h.docente
+                LEFT JOIN personas p ON p.id = d.persona_id
                 WHERE h.carrera = ? AND h.turno = ? AND h.ciclo = ?';
         $params = [$m['carrera'], $m['turno'], $m['ciclo']];
         if ($codigos) {
@@ -299,11 +306,14 @@ final class AcademicoHandler
              WHERE a.estudiante = ? AND a.semestre = ? ORDER BY a.fecha DESC',
             [$est, $sem]
         );
-        /* % por curso (vw_asistencia_curso) */
+        /* % por curso (antes vw_asistencia_curso — inline: InfinityFree deniega CREATE VIEW) */
         $pct = Database::filas(
-            'SELECT v.unidad, ud.nombre, v.total, v.asistidas, v.porcentaje
-             FROM vw_asistencia_curso v JOIN unidades_didacticas ud ON ud.codigo = v.unidad
-             WHERE v.estudiante = ? AND v.semestre = ?', [$est, $sem]
+            "SELECT a.unidad, ud.nombre, COUNT(*) AS total,
+                    SUM(a.estado IN ('Presente','Tardanza')) AS asistidas,
+                    ROUND(100 * SUM(a.estado IN ('Presente','Tardanza')) / COUNT(*)) AS porcentaje
+             FROM asistencias a JOIN unidades_didacticas ud ON ud.codigo = a.unidad
+             WHERE a.estudiante = ? AND a.semestre = ?
+             GROUP BY a.unidad, ud.nombre", [$est, $sem]
         );
         Responder::ok(['registro' => [
             'filas' => array_map(fn($a) => [
@@ -531,7 +541,19 @@ final class AcademicoHandler
                     'respuestas' => count($valores),
                 ];
             }
-            $part = Database::fila('SELECT respuestas, participacion FROM vw_encuesta_participacion WHERE codigo = ?', [$e['codigo']]);
+            /* participación (antes vw_encuesta_participacion — inline: InfinityFree deniega CREATE VIEW) */
+            $part = Database::fila(
+                "SELECT COUNT(er.codigo) AS respuestas,
+                        ROUND(100 * COUNT(er.codigo) / NULLIF((SELECT COUNT(*)
+                           FROM matricula_cursos mc
+                           JOIN matriculas m ON m.codigo = mc.matricula
+                           WHERE mc.unidad = e.curso AND m.semestre = e.semestre AND m.estado <> 'Anulada'), 0)) AS participacion
+                 FROM encuestas e
+                 LEFT JOIN encuestas_respuestas er ON er.encuesta = e.codigo
+                 WHERE e.codigo = ?
+                 GROUP BY e.codigo, e.curso, e.semestre",
+                [$e['codigo']]
+            );
             $salida[] = [
                 'codigo' => $e['codigo'], 'titulo' => $e['titulo'], 'semestre' => $e['semestre'],
                 'curso' => $e['curso'], 'cursoNombre' => $e['curso_nombre'] ?? '', 'docente' => $e['docente'],

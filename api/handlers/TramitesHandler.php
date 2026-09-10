@@ -1,9 +1,12 @@
 <?php
 /* TramitesHandler.php — trámites + requisitos + carnés (tramites.js + requisitoDocs.js)
+   3NF: tipos en catálogo tipos_tramite; requisitos de instancia referencian
+   el catálogo (requisito_cat + orden_cat); el nombre ya NO se duplica por instancia.
+   Contrato UI intacto: 'tipo' como nombre legible, índices de requisito 0-based.
+   Rutas:
    GET    /tramites[?estudiante=&estado=&tipo=]
    GET    /tramites/{cod}                  → con requisitos
-   POST   /tramites                       → registrar (reglas por tipo)
-   PUT    /tramites/{cod}                  → actualizar (Sec)
+   POST   /tramites                        → registrar (reglas por tipo)
    POST   /tramites/{cod}/estado           → transición FLUJO + efectos (carné/cambio turno)
    DELETE /tramites/{cod}                  → eliminar (no aprobados)
    POST   /tramites/{cod}/requisitos/{i}/subir | /validar
@@ -11,16 +14,49 @@
 
 final class TramitesHandler
 {
-    /** REQUISITOS_TRAMITE (esquema.js:352-357) */
-    public static function requisitosDe(string $tipo): array
+    /* ---------- catálogos (3NF) ---------- */
+
+    /** código TTxx del tipo legible ('Carné de Medio Pasaje' → TT01) */
+    public static function ttCodigo(string $tipoNombre): ?string
     {
-        $mapa = [
-            'Carné de Medio Pasaje' => ['Copia de DNI', 'Foto tamaño carnet', 'Ficha de matrícula vigente'],
-            'Cambio de Turno' => ['Solicitud escrita', 'Ficha de matrícula vigente'],
-            'Constancia de Matrícula' => ['Copia de DNI'],
-            'Duplicado de Carné' => ['Copia de DNI', 'Pago de derecho (recibo)'],
-        ];
-        return $mapa[$tipo] ?? [];
+        return Database::escalar('SELECT codigo FROM tipos_tramite WHERE tipo = ?', [$tipoNombre]);
+    }
+
+    /** nombre legible del código TTxx */
+    public static function ttNombre(?string $ttCodigo): string
+    {
+        if (!$ttCodigo) return '';
+        return (string)Database::escalar('SELECT tipo FROM tipos_tramite WHERE codigo = ?', [$ttCodigo]);
+    }
+
+    /** REQUISITOS_TRAMITE — ahora desde el catálogo (requisitos_tipos_tramite) */
+    public static function requisitosDe(string $tipoNombre): array
+    {
+        $tt = self::ttCodigo($tipoNombre);
+        if (!$tt) return [];
+        return array_map('current', Database::filas(
+            'SELECT requisito FROM requisitos_tipos_tramite WHERE tipo_tramite = ? ORDER BY orden', [$tt]
+        ) ?: []);
+    }
+
+    /** requisitos de una instancia (con nombre desde el catálogo, orden 0-based para la UI) */
+    private static function requisitosDeTramite(string $cod): array
+    {
+        $filas = Database::filas(
+            'SELECT tr.*, rtt.requisito AS nombre
+             FROM tramite_requisitos tr
+             JOIN requisitos_tipos_tramite rtt ON rtt.tipo_tramite = tr.requisito_cat AND rtt.orden = tr.orden_cat
+             WHERE tr.tramite = ? ORDER BY tr.orden_cat', [$cod]
+        );
+        $out = [];
+        foreach ($filas as $i => $r) {
+            $out[] = [
+                'nombre' => $r['nombre'], 'archivo' => '', 'tipoArchivo' => '',
+                'nombreArchivo' => $r['nombre_archivo'], 'entregado' => (bool)$r['entregado'],
+                'validado' => (bool)$r['validado'], 'observacion' => $r['observacion'],
+            ];
+        }
+        return $out;
     }
 
     public static function manejar(string $metodo, array $resto)
@@ -50,30 +86,32 @@ final class TramitesHandler
         $params = [];
         if ($u && $u['rol'] === 'Estudiante') {
             $estCod = Auth::estudianteDeUsuario($u);
-            if ($estCod) { $where[] = 'estudiante = ?'; $params[] = $estCod; }
+            if ($estCod) { $where[] = 't.estudiante = ?'; $params[] = $estCod; }
         } else {
-            foreach (['estudiante', 'estado', 'tipo', 'semestre'] as $f) {
+            foreach (['estudiante', 'estado', 'semestre'] as $f) {
                 if (isset($_GET[$f]) && $_GET[$f] !== '') {
-                    $where[] = Tablas::campo($f) . ' = ?';
+                    $where[] = 't.' . Tablas::campo($f) . ' = ?';
                     $params[] = $_GET[$f];
                 }
             }
+            if (isset($_GET['tipo']) && $_GET['tipo'] !== '') {
+                $tt = self::ttCodigo((string)$_GET['tipo']);
+                if (!$tt) { Responder::lista([]); return; }
+                $where[] = 't.tipo_tramite = ?';
+                $params[] = $tt;
+            }
         }
-        $sql = 'SELECT * FROM tramites' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY fecha_solicitud DESC, codigo';
+        $sql = 'SELECT t.*, tt.tipo AS tipo_nombre FROM tramites t JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY t.fecha_solicitud DESC, t.codigo';
         $filas = Database::filas($sql, $params);
         /* embeber requisitos en cada trámite (evita N+1 desde la UI) */
         $salida = [];
         foreach ($filas as $t) {
             $reg = Tablas::filaAJs($t, 'tramites');
+            $reg['tipo'] = $t['tipo_nombre'];
             $reg['datos'] = json_decode((string)$t['datos'], true) ?? [];
-            $reqs = Database::filas('SELECT nombre, entregado, validado, observacion, nombre_archivo FROM tramite_requisitos WHERE tramite = ? ORDER BY indice', [$t['codigo']]);
-            $reg['requisitos'] = array_map(function ($r) {
-                return [
-                    'nombre' => $r['nombre'], 'archivo' => '', 'tipoArchivo' => '',
-                    'nombreArchivo' => $r['nombre_archivo'], 'entregado' => (bool)$r['entregado'],
-                    'validado' => (bool)$r['validado'], 'observacion' => $r['observacion'],
-                ];
-            }, $reqs);
+            $reg['requisitos'] = self::requisitosDeTramite($t['codigo']);
             $salida[] = $reg;
         }
         Responder::lista($salida);
@@ -82,22 +120,15 @@ final class TramitesHandler
     private static function obtener(string $cod): void
     {
         Auth::requiere();
-        $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$cod]);
+        $t = Database::fila(
+            'SELECT t.*, tt.tipo AS tipo_nombre FROM tramites t JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite WHERE t.codigo = ?',
+            [$cod]
+        );
         if (!$t) Responder::error(['Trámite no encontrado'], 404);
         $reg = Tablas::filaAJs($t, 'tramites');
+        $reg['tipo'] = $t['tipo_nombre'];
         $reg['datos'] = json_decode((string)$t['datos'], true) ?? new stdClass();
-        $reqs = Database::filas('SELECT indice, nombre, entregado, validado, observacion, nombre_archivo FROM tramite_requisitos WHERE tramite = ? ORDER BY indice', [$cod]);
-        $reg['requisitos'] = array_map(function ($r) {
-            $arch = Database::fila(
-                "SELECT id FROM archivos WHERE entidad='tramite_requisitos' AND registro=? AND tipo_documento='requisito' ORDER BY id DESC LIMIT 1",
-                [$r['tramite'] ?? '']
-            );
-            return [
-                'nombre' => $r['nombre'], 'entregado' => (bool)$r['entregado'],
-                'validado' => (bool)$r['validado'], 'observacion' => $r['observacion'],
-                'nombreArchivo' => $r['nombre_archivo'], 'tipoArchivo' => $r['nombre_archivo'] ? 'application/octet-stream' : '',
-            ];
-        }, $reqs);
+        $reg['requisitos'] = self::requisitosDeTramite($cod);
         /* archivos de cada requisito (para mostrar dataURL) */
         foreach ($reg['requisitos'] as $i => &$req) {
             $f = Database::fila(
@@ -105,7 +136,6 @@ final class TramitesHandler
                 [$cod . '#' . $i]
             );
             $req['archivo'] = $f ? 'data:' . $f['mime'] . ';base64,' . base64_encode($f['datos']) : '';
-            unset($req['tipoArchivo']);
         }
         Responder::ok(['registro' => $reg]);
     }
@@ -126,6 +156,8 @@ final class TramitesHandler
         $u = Auth::requiere();
         $cuerpo = Responder::cuerpo();
         $tipo = (string)($cuerpo['tipo'] ?? '');
+        $tt = self::ttCodigo($tipo);
+        if (!$tt) Responder::error(['Tipo de trámite no válido']);
         $codEst = $cuerpo['estudiante'] ?? null;
         if ($codEst === null && $u['rol'] === 'Estudiante') $codEst = Auth::estudianteDeUsuario($u);
         if (!$codEst) Responder::error(['No se pudo determinar el estudiante']);
@@ -167,17 +199,19 @@ final class TramitesHandler
         try {
             $codigo = Codigos::siguiente('tramites');
             $pdo->prepare(
-                'INSERT INTO tramites (codigo, tipo, estudiante, semestre, fecha_solicitud, estado, datos) VALUES (?,?,?,?,?,?,?)'
-            )->execute([$codigo, $tipo, $codEst, $sem, date('Y-m-d'), 'Pendiente', json_encode($datos, JSON_UNESCAPED_UNICODE)]);
-            /* requisitos inicializados (RequisitoDocs.inicializar) */
+                'INSERT INTO tramites (codigo, tipo_tramite, estudiante, semestre, fecha_solicitud, estado, datos) VALUES (?,?,?,?,?,?,?)'
+            )->execute([$codigo, $tt, $codEst, $sem, date('Y-m-d'), 'Pendiente', json_encode($datos, JSON_UNESCAPED_UNICODE)]);
+            /* requisitos inicializados desde el catálogo (RequisitoDocs.inicializar) */
             foreach (self::requisitosDe($tipo) as $i => $nombre) {
-                $pdo->prepare('INSERT INTO tramite_requisitos (tramite, indice, nombre, entregado, validado) VALUES (?,?,?,0,0)')
-                    ->execute([$codigo, $i, $nombre]);
+                $pdo->prepare('INSERT INTO tramite_requisitos (tramite, requisito_cat, orden_cat, entregado, validado) VALUES (?,?,?,0,0)')
+                    ->execute([$codigo, $tt, $i + 1]);
             }
             Bitacora::registrar('Solicitar trámite', $codigo . ' — ' . $tipo . ' (' . $codEst . ')');
             $pdo->commit();
             $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$codigo]);
-            Responder::ok(['registro' => Tablas::filaAJs($t ?? [], 'tramites')]);
+            $reg = Tablas::filaAJs($t ?? [], 'tramites');
+            $reg['tipo'] = $tipo;
+            Responder::ok(['registro' => $reg]);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
@@ -197,6 +231,7 @@ final class TramitesHandler
 
         $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$cod]);
         if (!$t) Responder::error(['Trámite no encontrado'], 404);
+        $tipo = self::ttNombre($t['tipo_tramite']);
 
         /* matriz FLUJO exacta (tramites.js:48) */
         $FLUJO = [
@@ -218,7 +253,7 @@ final class TramitesHandler
         try {
             /* efectos de lado al aprobar (tramites.js:57-78) */
             if ($nuevo === 'Aprobado') {
-                if ($t['tipo'] === 'Cambio de Turno') {
+                if ($tipo === 'Cambio de Turno') {
                     $m = MatriculasHandler::vigente($t['estudiante'], $t['semestre']);
                     if (!$m) {
                         $pdo->rollBack();
@@ -237,7 +272,7 @@ final class TramitesHandler
                         ->execute([$datos['turnoDeseado'] ?? '', $m['turno'], $m['codigo']]);
                     Bitacora::registrar('Cambio de turno aplicado', $m['codigo'] . ': ' . ($datos['turnoActual'] ?? '?') . ' → ' . ($datos['turnoDeseado'] ?? '?'));
                 }
-                if ($t['tipo'] === 'Carné de Medio Pasaje') {
+                if ($tipo === 'Carné de Medio Pasaje') {
                     $existente = Database::escalar('SELECT COUNT(*) FROM carnes WHERE tramite = ?', [$cod]);
                     if ((int)$existente === 0) {
                         $semFila = Database::fila('SELECT * FROM semestres WHERE codigo = ?', [$t['semestre']]);
@@ -270,13 +305,19 @@ final class TramitesHandler
         Responder::ok();
     }
 
-    /** RequisitoDocs.subir / validar (requisitoDocs.js:33-70) */
+    /** RequisitoDocs.subir / validar (requisitoDocs.js:33-70) — índice UI 0-based */
     private static function requisitoAccion(string $cod, int $indice, string $op): void
     {
         $u = Auth::requiere();
         $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$cod]);
         if (!$t) Responder::error(['Trámite no encontrado'], 404);
-        $req = Database::fila('SELECT * FROM tramite_requisitos WHERE tramite = ? AND indice = ?', [$cod, $indice]);
+        $orden = $indice + 1;   /* UI 0-based → catálogo 1-based */
+        $req = Database::fila(
+            'SELECT tr.*, rtt.requisito AS nombre FROM tramite_requisitos tr
+             JOIN requisitos_tipos_tramite rtt ON rtt.tipo_tramite = tr.requisito_cat AND rtt.orden = tr.orden_cat
+             WHERE tr.tramite = ? AND tr.orden_cat = ?',
+            [$cod, $orden]
+        );
         if (!$req) Responder::error(['Requisito no encontrado'], 404);
 
         if ($op === 'subir') {
@@ -305,8 +346,8 @@ final class TramitesHandler
                     ->execute([$cod . '#' . $indice]);
                 $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('tramite_requisitos', ?, 'requisito', ?, ?, ?, ?)")
                     ->execute([$cod . '#' . $indice, $mime ?: $tipoArchivo, strlen($bin), $bin, $u['usuario']]);
-                $pdo->prepare('UPDATE tramite_requisitos SET entregado=1, validado=0, nombre_archivo=? WHERE tramite=? AND indice=?')
-                    ->execute([$nombreArchivo, $cod, $indice]);
+                $pdo->prepare('UPDATE tramite_requisitos SET entregado=1, validado=0, nombre_archivo=? WHERE tramite=? AND orden_cat=?')
+                    ->execute([$nombreArchivo, $cod, $orden]);
                 Notificaciones::crear($t['estudiante'], 'Requisito recibido',
                     'Su «' . $req['nombre'] . '» fue recibido y está pendiente de validación.');
                 $pdo->commit();
@@ -328,8 +369,8 @@ final class TramitesHandler
                 Responder::error(['El requisito aún no fue entregado']);
             }
             Database::ejecutar(
-                'UPDATE tramite_requisitos SET validado=?, observacion=? WHERE tramite=? AND indice=?',
-                [(int)$ok, $ok ? '' : ($observacion ?: 'Documento no conforme'), $cod, $indice]
+                'UPDATE tramite_requisitos SET validado=?, observacion=? WHERE tramite=? AND orden_cat=?',
+                [(int)$ok, $ok ? '' : ($observacion ?: 'Documento no conforme'), $cod, $orden]
             );
             Bitacora::registrar($ok ? 'Validar requisito' : 'Observar requisito', $cod . ' — ' . $req['nombre']);
             Notificaciones::crear($t['estudiante'], $ok ? 'Requisito validado' : 'Requisito observado',
@@ -352,14 +393,15 @@ final class TramitesHandler
         if (in_array($t['estado'], ['Aprobado', 'Listo para recojo'], true)) {
             Responder::error(['No se puede eliminar un trámite aprobado']);
         }
+        $tipo = self::ttNombre($t['tipo_tramite']);
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
-            if ($t['tipo'] === 'Carné de Medio Pasaje') {
+            if ($tipo === 'Carné de Medio Pasaje') {
                 $pdo->prepare('DELETE FROM carnes WHERE tramite = ?')->execute([$cod]);
             }
             $pdo->prepare('DELETE FROM tramites WHERE codigo = ?')->execute([$cod]);
-            Bitacora::registrar('Eliminar trámite', $cod . ' (' . $t['tipo'] . ')');
+            Bitacora::registrar('Eliminar trámite', $cod . ' (' . $tipo . ')');
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();

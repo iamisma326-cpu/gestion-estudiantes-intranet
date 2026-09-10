@@ -111,16 +111,22 @@ final class Auth
     public static function puedeAprobarFoto(array $u): bool       { return self::esRol($u, 'Administrador', 'Secretaría'); }
     public static function puedeValidarCertificado(array $u): bool { return self::esRol($u, 'Administrador', 'Secretaría'); }
 
-    /** Estudiante (código E####) asociado al usuario de sesión — reemplaza el mapeo por DNI/nombre de dashboard.js */
+    /** Estudiante (código E####) asociado al usuario de sesión — 3NF: por persona */
     public static function estudianteDeUsuario(array $u): ?string
     {
-        /* 1) DNI del username (como dashboard.js:123) */
-        $cod = Database::escalar("SELECT codigo FROM estudiantes WHERE dni = ?", [$u['usuario']]);
-        if ($cod) return $cod;
-        /* 2) por nombre exacto (apellidos + nombres) */
+        /* 1) usuario → persona → estudiante (por DNI del username o persona_id) */
         $cod = Database::escalar(
-            "SELECT codigo FROM estudiantes WHERE CONCAT(apellidos, ' ', nombres) = ? LIMIT 1",
-            [$u['nombre']]
+            "SELECT e.codigo FROM usuarios u
+             JOIN estudiantes e ON e.persona_id = u.persona_id
+             WHERE u.codigo = ?", [$u['codigo']]
+        );
+        if ($cod) return $cod;
+        /* 2) fallback: DNI del username contra el documento de la persona */
+        $cod = Database::escalar(
+            "SELECT e.codigo FROM estudiantes e
+             JOIN personas p ON p.id = e.persona_id
+             WHERE p.tipo_documento = 'DNI' AND p.numero_documento = ?",
+            [$u['usuario']]
         );
         return $cod;
     }

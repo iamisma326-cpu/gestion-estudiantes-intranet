@@ -33,32 +33,50 @@ final class PagosHandler
 
     /* ---------- lecturas ---------- */
 
+    /** código tipos_pago del nombre legible ('Matrícula' → TPM) */
+    private static function tpCodigo(string $nombre): ?string
+    {
+        return Database::escalar('SELECT codigo FROM tipos_pago WHERE nombre = ?', [$nombre]);
+    }
+
+    /** SELECT pagos con tipo legible (contrato UI) */
+    private static function sqlPagos(string $where = ''): string
+    {
+        return "SELECT p.*, tp.nombre AS tipo FROM pagos p JOIN tipos_pago tp ON tp.codigo = p.tipo_pago $where";
+    }
+
     private static function listar(): void
     {
         Auth::requiere();
         $where = [];
         $params = [];
-        foreach (['estudiante', 'semestre', 'tipo', 'voucherEstado'] as $f) {
+        foreach (['estudiante', 'semestre', 'voucherEstado'] as $f) {
             if (isset($_GET[$f]) && $_GET[$f] !== '') {
                 $col = Tablas::campo($f);
-                $where[] = "`$col` = ?";
+                $where[] = "p.`$col` = ?";
                 $params[] = $_GET[$f];
             }
+        }
+        if (isset($_GET['tipo']) && $_GET['tipo'] !== '') {
+            $tp = self::tpCodigo((string)$_GET['tipo']);
+            if (!$tp) { Responder::lista([]); return; }
+            $where[] = 'p.tipo_pago = ?';
+            $params[] = $tp;
         }
         /* estudiante: si rol Estudiante, forzar el suyo */
         $u = Auth::usuarioActual();
         if ($u && $u['rol'] === 'Estudiante') {
             $estCod = Auth::estudianteDeUsuario($u);
-            if ($estCod) { $where[] = 'estudiante = ?'; $params[] = $estCod; }
+            if ($estCod) { $where[] = 'p.estudiante = ?'; $params[] = $estCod; }
         }
-        $sql = 'SELECT * FROM pagos' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY codigo DESC';
+        $sql = self::sqlPagos($where ? 'WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY p.codigo DESC';
         Responder::lista(Tablas::filasAJs(Database::filas($sql, $params), 'pagos'));
     }
 
     private static function obtener(string $cod): void
     {
         Auth::requiere();
-        $p = Database::fila('SELECT * FROM pagos WHERE codigo = ?', [$cod]);
+        $p = Database::fila(self::sqlPagos('WHERE p.codigo = ?'), [$cod]);
         if (!$p) Responder::error(['Pago no encontrado'], 404);
         $reg = Tablas::filaAJs($p, 'pagos');
         $v = Database::fila(
@@ -73,7 +91,7 @@ final class PagosHandler
     {
         Auth::requiereRol(['Administrador', 'Tesorería', 'Secretaría']);
         Responder::lista(Tablas::filasAJs(
-            Database::filas("SELECT * FROM pagos WHERE voucher_estado = 'Pendiente' ORDER BY codigo"),
+            Database::filas(self::sqlPagos("WHERE p.voucher_estado = 'Pendiente'") . ' ORDER BY p.codigo'),
             'pagos'
         ));
     }
@@ -83,8 +101,8 @@ final class PagosHandler
         Auth::requiere();
         if ($sem === '') $sem = Semestre::activo() ?? '';
         $p = Database::fila(
-            "SELECT * FROM pagos WHERE estudiante=? AND semestre=? AND tipo='Matrícula' LIMIT 1",
-            [$est, $sem]
+            self::sqlPagos('WHERE p.estudiante=? AND p.semestre=? AND p.tipo_pago=?'),
+            [$est, $sem, self::tpCodigo('Matrícula') ?? 'TPM']
         );
         Responder::ok(['registro' => $p ? Tablas::filaAJs($p, 'pagos') : null]);
     }
@@ -102,6 +120,8 @@ final class PagosHandler
         $sem = $datos['semestre'] ?? (Semestre::activo() ?? '');
         $datos['semestre'] = $sem;
         $datos['tipo'] = $datos['tipo'] ?? 'Otro';
+        $tp = self::tpCodigo((string)$datos['tipo']);
+        if (!$tp) Responder::error(['Tipo de pago no válido']);
 
         $res = Validador::validar('pagos', $datos);
         if (!$res['ok']) Responder::error($res['errores']);
@@ -111,15 +131,15 @@ final class PagosHandler
         try {
             $codigo = Codigos::siguiente('pagos');
             $pdo->prepare(
-                'INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo, voucher_estado, intentos)
+                'INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo_pago, voucher_estado, intentos)
                  VALUES (?,?,?,?,?,?,?,?,0)'
             )->execute([
                 $codigo, $datos['estudiante'], $datos['concepto'], (float)$datos['monto'],
-                $datos['fecha'] ?? date('Y-m-d'), $sem, $datos['tipo'], 'Sin voucher',
+                $datos['fecha'] ?? date('Y-m-d'), $sem, $tp, 'Sin voucher',
             ]);
             Bitacora::registrar('Registrar pago', $codigo . ' — estudiante ' . $datos['estudiante'] . ', S/ ' . $datos['monto']);
             $pdo->commit();
-            $fila = Database::fila('SELECT * FROM pagos WHERE codigo = ?', [$codigo]);
+            $fila = Database::fila(self::sqlPagos('WHERE p.codigo = ?'), [$codigo]);
             Responder::ok(['registro' => Tablas::filaAJs($fila ?? [], 'pagos')]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -170,7 +190,7 @@ final class PagosHandler
         if (!$semCod) Responder::error(['No hay semestre activo']);
 
         $p = Database::fila(
-            "SELECT * FROM pagos WHERE estudiante=? AND semestre=? AND tipo='Matrícula' LIMIT 1",
+            "SELECT * FROM pagos WHERE estudiante=? AND semestre=? AND tipo_pago='TPM' LIMIT 1",
             [$codEst, $semCod]
         );
         if (!$p) {
@@ -181,8 +201,8 @@ final class PagosHandler
             try {
                 $codigo = Codigos::siguiente('pagos');
                 $pdo->prepare(
-                    "INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo, voucher_estado, intentos)
-                     VALUES (?,?,?,?,?,?, 'Matrícula', 'Sin voucher', 0)"
+                    "INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo_pago, voucher_estado, intentos)
+                     VALUES (?,?,?,?,?,?, 'TPM', 'Sin voucher', 0)"
                 )->execute([$codigo, $codEst, 'CP01', (float)($concepto['monto'] ?? 0), date('Y-m-d'), $semCod]);
                 $p = Database::fila('SELECT * FROM pagos WHERE codigo = ?', [$codigo]);
                 $pdo->commit();

@@ -1,7 +1,9 @@
 -- ============================================================================
--- GESTIÓN ESTUDIANTIL — Esquema MySQL/MariaDB (Portal Matrícula 2.0 + Intranet Académica)
+-- GESTIÓN ESTUDIANTIL — Esquema MySQL/MariaDB 3NF (v2.0.0)
+-- Portal Matrícula 2.0 + Intranet Académica
 -- Compatible MySQL 8+ / MariaDB 10.2+ | phpMyAdmin Import
--- Generado desde el ESQUEMA JS de gestionest1 (esquema.js)
+-- Normalización 3NF: personas como raíz de usuarios/estudiantes/docentes,
+-- catálogos tipos_pago/tipos_tramite/requisitos, sin dependencias transitivas
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS gestion_estudiantes
@@ -10,20 +12,48 @@ CREATE DATABASE IF NOT EXISTS gestion_estudiantes
 USE gestion_estudiantes;
 
 -- ---------------------------------------------------------------------------
+-- PERSONAS (raíz 3NF: datos personales una sola vez para cualquier rol)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE personas (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  tipo_documento  VARCHAR(20)  NOT NULL DEFAULT 'DNI',   -- DNI|Carné de Extranjería|Pasaporte|Email|Usuario (provisionales)
+  numero_documento VARCHAR(60) NOT NULL,
+  apellidos       VARCHAR(100) NOT NULL,
+  nombres         VARCHAR(100) NOT NULL,
+  sexo            CHAR(1)      NULL,
+  fecha_nac       DATE         NULL,
+  direccion       VARCHAR(255) NULL,
+  distrito        VARCHAR(100) NULL,
+  telefono        VARCHAR(30)  NULL,
+  correo          VARCHAR(120) NULL,
+  creado          DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado     DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_personas_documento (tipo_documento, numero_documento),
+  KEY idx_personas_apellidos (apellidos),
+  KEY idx_personas_nombres (nombres),
+  CONSTRAINT chk_personas_sexo CHECK (sexo IS NULL OR sexo IN ('M','F'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- SEGURIDAD: usuarios y sesiones
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE usuarios (
   codigo      VARCHAR(20)  NOT NULL,                        -- U001
+  persona_id  BIGINT UNSIGNED NOT NULL,                      -- FK personas
   usuario     VARCHAR(60)  NOT NULL,
   clave_hash  VARCHAR(255) NOT NULL,                         -- password_hash() bcrypt (legacy: h<base36>)
   rol         VARCHAR(20)  NOT NULL,                         -- Administrador|Secretaría|Tesorería|Estudiante|Docente
-  nombre      VARCHAR(120) NOT NULL,
+  nombre      VARCHAR(120) NOT NULL,                         -- display rápido (redundancia aceptada: denormalización de lectura)
   estado      VARCHAR(20)  NOT NULL DEFAULT 'Activo',
   creado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
   UNIQUE KEY uq_usuarios_usuario (usuario),
+  KEY idx_usuarios_persona (persona_id),
+  CONSTRAINT fk_usuarios_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
   CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente')),
   CONSTRAINT chk_usuarios_estado CHECK (estado IN ('Activo','Inactivo'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -80,21 +110,29 @@ CREATE TABLE semestres (
   CONSTRAINT chk_semestres_fechas CHECK (fecha_inicio < fecha_fin)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 3NF: el "tipo" de pago vive UNA sola vez (catálogo) — pagos/conceptos lo referencian
+CREATE TABLE tipos_pago (
+  codigo  VARCHAR(10) NOT NULL,                             -- TPM/MEN/TRA/OTR
+  nombre  VARCHAR(30) NOT NULL,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_tipos_pago_nombre (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE conceptos_pago (
   codigo   VARCHAR(10)   NOT NULL,                          -- CP01
   nombre   VARCHAR(120)  NOT NULL,
   monto    DECIMAL(10,2) NOT NULL,
-  tipo     VARCHAR(20)   NOT NULL,                           -- Matrícula|Mensual|Trámite|Otro
+  tipo_pago VARCHAR(10)  NOT NULL,                           -- FK tipos_pago
   creado   DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  CONSTRAINT chk_conceptos_monto CHECK (monto >= 0),
-  CONSTRAINT chk_conceptos_tipo CHECK (tipo IN ('Matrícula','Mensual','Trámite','Otro'))
+  CONSTRAINT fk_conceptos_tipopago FOREIGN KEY (tipo_pago) REFERENCES tipos_pago (codigo),
+  CONSTRAINT chk_conceptos_monto CHECK (monto >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE tipos_matricula (
   codigo  VARCHAR(10)   NOT NULL,                            -- TM1
-  nombre  VARCHAR(60)   NOT NULL,
+  nombre  VARCHAR(60)  NOT NULL,
   recargo DECIMAL(5,2) NOT NULL DEFAULT 0,
   creado  DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -102,18 +140,37 @@ CREATE TABLE tipos_matricula (
   CONSTRAINT chk_tipos_recargo CHECK (recargo >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 3NF: tipos de trámite y sus requisitos en catálogo (antes duplicados por instancia)
+CREATE TABLE tipos_tramite (
+  codigo  VARCHAR(10) NOT NULL,                             -- TT01
+  tipo    VARCHAR(40) NOT NULL,                            -- 'Carné de Medio Pasaje' (valor legible)
+  orden   INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_tipos_tramite_tipo (tipo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE requisitos_tipos_tramite (
+  tipo_tramite  VARCHAR(10) NOT NULL,                       -- FK tipos_tramite
+  orden         INT NOT NULL,
+  requisito     VARCHAR(100) NOT NULL,
+  PRIMARY KEY (tipo_tramite, orden),
+  CONSTRAINT fk_rtt_tipotramite FOREIGN KEY (tipo_tramite) REFERENCES tipos_tramite (codigo) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- DOCENTES (datos personales en personas)
+-- ---------------------------------------------------------------------------
+
 CREATE TABLE docentes (
   codigo       VARCHAR(20)  NOT NULL,                        -- D001
+  persona_id   BIGINT UNSIGNED NOT NULL,
   usuario_cod  VARCHAR(20)  NULL,                           -- FK usuarios (login Docente)
-  nombre       VARCHAR(80)  NOT NULL,
-  apellido     VARCHAR(80)  NOT NULL,
-  email        VARCHAR(120) NULL,
-  telefono     VARCHAR(30)  NULL,
   especialidad VARCHAR(120) NULL,
   creado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
-  actualizado  DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  UNIQUE KEY uq_docentes_email (email),
+  KEY idx_docentes_persona (persona_id),
+  CONSTRAINT fk_docentes_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
   CONSTRAINT fk_docentes_usuario FOREIGN KEY (usuario_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -142,20 +199,12 @@ CREATE TABLE unidades_prerequisitos (                        -- N:M preRequisito
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- ESTUDIANTES
+-- ESTUDIANTES (datos personales en personas)
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE estudiantes (
   codigo               VARCHAR(20)  NOT NULL,                -- E0001
-  apellidos            VARCHAR(100) NOT NULL,
-  nombres              VARCHAR(100) NOT NULL,
-  dni                  CHAR(8)      NOT NULL,
-  fecha_nac            DATE         NOT NULL,
-  sexo                 CHAR(1)      NOT NULL,
-  direccion            VARCHAR(255) NOT NULL,
-  distrito             VARCHAR(100) NOT NULL,
-  telefono             VARCHAR(30)  NULL,
-  correo               VARCHAR(120) NULL,
+  persona_id           BIGINT UNSIGNED NOT NULL,
   estado_civil         VARCHAR(20)  NULL,
   ocupacion            VARCHAR(100) NULL,
   foto_estado          VARCHAR(20)  NOT NULL DEFAULT 'Sin foto',  -- Sin foto|Pendiente|Aprobada|Rechazada
@@ -165,8 +214,8 @@ CREATE TABLE estudiantes (
   creado               DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado          DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  UNIQUE KEY uq_estudiantes_dni (dni),
-  CONSTRAINT chk_estudiantes_sexo CHECK (sexo IN ('M','F')),
+  KEY idx_estudiantes_persona (persona_id),
+  CONSTRAINT fk_estudiantes_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
   CONSTRAINT chk_estudiantes_fotoestado CHECK (foto_estado IN ('Sin foto','Pendiente','Aprobada','Rechazada')),
   CONSTRAINT chk_estudiantes_reintentos CHECK (reintentos_foto >= 0 AND reintentos_foto <= 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -236,7 +285,7 @@ CREATE TABLE matricula_cursos (                              -- m.cursos[]
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- PAGOS
+-- PAGOS (3NF: tipo_pago → catálogo, no texto duplicado)
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE pagos (
@@ -246,7 +295,7 @@ CREATE TABLE pagos (
   monto             DECIMAL(10,2) NOT NULL,
   fecha             DATE NOT NULL,
   semestre          VARCHAR(10)   NOT NULL,
-  tipo              VARCHAR(20)   NOT NULL,
+  tipo_pago         VARCHAR(10)   NOT NULL,                  -- FK tipos_pago
   voucher_estado    VARCHAR(20)   NOT NULL DEFAULT 'Sin voucher',
   motivo_rechazo    VARCHAR(255)  NULL,
   fecha_validacion  DATE NULL,
@@ -255,23 +304,23 @@ CREATE TABLE pagos (
   creado            DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  KEY idx_pagos_estudiante_sem (estudiante, semestre, tipo),
+  KEY idx_pagos_estudiante_sem (estudiante, semestre, tipo_pago),
   KEY idx_pagos_voucher_pend (voucher_estado),
   CONSTRAINT fk_pagos_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
   CONSTRAINT fk_pagos_concepto   FOREIGN KEY (concepto)   REFERENCES conceptos_pago (codigo),
   CONSTRAINT fk_pagos_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
+  CONSTRAINT fk_pagos_tipopago   FOREIGN KEY (tipo_pago)  REFERENCES tipos_pago (codigo),
   CONSTRAINT chk_pagos_monto   CHECK (monto >= 0.01),
-  CONSTRAINT chk_pagos_tipo    CHECK (tipo IN ('Matrícula','Mensual','Trámite','Otro')),
   CONSTRAINT chk_pagos_voucher CHECK (voucher_estado IN ('Sin voucher','Pendiente','Aprobado','Rechazado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- TRÁMITES
+-- TRÁMITES (3NF: tipo_tramite → catálogo; requisitos referencian catálogo)
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE tramites (
   codigo           VARCHAR(20)  NOT NULL,                    -- T0001
-  tipo             VARCHAR(40)  NOT NULL,
+  tipo_tramite     VARCHAR(10)  NOT NULL,                    -- FK tipos_tramite
   estudiante       VARCHAR(20)  NOT NULL,
   semestre         VARCHAR(10)  NOT NULL,
   fecha_solicitud  DATE NOT NULL,
@@ -284,22 +333,23 @@ CREATE TABLE tramites (
   PRIMARY KEY (codigo),
   KEY idx_tramites_estado (estado),
   KEY idx_tramites_estudiante (estudiante),
-  CONSTRAINT fk_tramites_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
-  CONSTRAINT fk_tramites_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
-  CONSTRAINT chk_tramites_tipo   CHECK (tipo IN ('Carné de Medio Pasaje','Cambio de Turno','Constancia de Matrícula','Duplicado de Carné')),
+  CONSTRAINT fk_tramites_estudiante  FOREIGN KEY (estudiante)   REFERENCES estudiantes (codigo),
+  CONSTRAINT fk_tramites_semestre    FOREIGN KEY (semestre)     REFERENCES semestres (codigo),
+  CONSTRAINT fk_tramites_tipotramite FOREIGN KEY (tipo_tramite) REFERENCES tipos_tramite (codigo),
   CONSTRAINT chk_tramites_estado CHECK (estado IN ('Pendiente','En proceso','Aprobado','Rechazado','Listo para recojo'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tramite_requisitos (                            -- t.requisitos[] (RequisitoDocs)
+CREATE TABLE tramite_requisitos (                            -- instancia de requisitos del catálogo
   tramite        VARCHAR(20) NOT NULL,
-  indice         INT NOT NULL,
-  nombre         VARCHAR(100) NOT NULL,
+  requisito_cat  VARCHAR(10) NOT NULL,                       -- FK tipos_tramite
+  orden_cat      INT NOT NULL,                                -- FK requisitos_tipos_tramite.orden
   entregado      TINYINT(1) NOT NULL DEFAULT 0,
   validado       TINYINT(1) NOT NULL DEFAULT 0,
   observacion    VARCHAR(255) NULL,
   nombre_archivo VARCHAR(255) NULL,
-  PRIMARY KEY (tramite, indice),
-  CONSTRAINT fk_tramites_req FOREIGN KEY (tramite) REFERENCES tramites (codigo) ON DELETE CASCADE
+  PRIMARY KEY (tramite, orden_cat),
+  CONSTRAINT fk_tramites_req     FOREIGN KEY (tramite)       REFERENCES tramites (codigo) ON DELETE CASCADE,
+  CONSTRAINT fk_tr_req_catalogo  FOREIGN KEY (requisito_cat, orden_cat) REFERENCES requisitos_tipos_tramite (tipo_tramite, orden)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE carnes (
@@ -571,6 +621,18 @@ CREATE TABLE meta (
   clave  VARCHAR(50) NOT NULL,
   valor  VARCHAR(255) NOT NULL,
   PRIMARY KEY (clave)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- MIGRACIÓN 3NF: respaldo de remitentes originales (auditoría Fase 2)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE datos_remitente (
+  entidad    VARCHAR(30) NOT NULL,                    -- estudiantes|docentes|usuarios
+  registro   VARCHAR(20) NOT NULL,                    -- código E0001/D001/U001
+  remitente  VARCHAR(60) NOT NULL,                     -- valor original de dni/usuario/email
+  creado     DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (entidad, registro)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

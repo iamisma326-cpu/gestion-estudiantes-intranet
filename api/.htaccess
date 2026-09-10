@@ -1,0 +1,24 @@
+# api/.htaccess — Enrutado de la API para Apache (InfinityFree).
+# El frontend llama a rutas SIN extensión (api/login, api/estudiantes/E0001...).
+# Sin este archivo Apache responde 404 HTML y el frontend muestra
+# "Respuesta inválida del servidor". Local (php -S api/router.php) no lo necesita.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Preservar el header "Authorization: Bearer" (sesión por token).
+  # Algunos hostings lo descartan en el rewrite; con esto queda disponible
+  # como REDIRECT_HTTP_AUTHORIZATION (Auth.php ya lo lee como fallback).
+  RewriteCond %{HTTP:Authorization} ^(.*)
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+  # Todo lo que no sea archivo/directorio real → api/index.php (front controller)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+# Respuesta JSON siempre (evita que un 404 HTML contamine al frontend)
+<IfModule mod_headers.c>
+  AddDefaultCharset UTF-8
+</IfModule>
