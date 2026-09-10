@@ -129,8 +129,8 @@ final class EstudiantesHandler
         try {
             /* reemplaza blob previo */
             $pdo->prepare("DELETE FROM archivos WHERE entidad='estudiantes' AND registro=? AND tipo_documento='foto'")->execute([$cod]);
-            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('estudiantes', ?, 'foto', ?, ?, ?, ?)")
-                ->execute([$cod, $mime, strlen($bin), $bin, $u['usuario']]);
+            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES ('estudiantes', ?, 'foto', ?, ?, ?, ?)")
+                ->execute([$cod, $mime, strlen($bin), $bin, $u['codigo']]);
             $pdo->prepare("UPDATE estudiantes SET foto_estado='Pendiente', motivo_rechazo_foto='', reintentos_foto = reintentos_foto + 1, fecha_aprobacion_foto=NULL WHERE codigo=?")
                 ->execute([$cod]);
             Bitacora::registrar('Subir foto', $cod);

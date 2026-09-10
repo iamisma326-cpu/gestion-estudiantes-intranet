@@ -86,6 +86,12 @@ final class EntidadesHandler
         } elseif ($entidad === 'conceptosPago') {
             $select = "cp.*, tp.nombre AS tipo";
             $from = "conceptos_pago cp JOIN tipos_pago tp ON tp.codigo = cp.tipo_pago";
+        } elseif ($entidad === 'evaluaciones') {
+            $select = "ev.*, u.usuario AS creado_por";
+            $from = "evaluaciones ev LEFT JOIN usuarios u ON u.codigo = ev.creado_por_cod";
+        } elseif ($entidad === 'autoAsistenciaVentanas') {
+            $select = "v.*, u.usuario AS creado_por";
+            $from = "auto_asistencia_ventanas v LEFT JOIN usuarios u ON u.codigo = v.creado_por_cod";
         }
         $sql = "SELECT $select FROM $from" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
         $sql .= " ORDER BY `$idCampo` ASC";

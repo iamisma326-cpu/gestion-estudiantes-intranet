@@ -415,8 +415,8 @@ final class AcademicoHandler
         $pdo->beginTransaction();
         try {
             $codigo = Codigos::siguiente('autoAsistenciaVentanas');
-            $pdo->prepare("INSERT INTO auto_asistencia_ventanas (codigo, unidad, turno, fecha, hora_inicio, hora_fin, activa, creado_por) VALUES (?,?,?,?,?,?,1,?)")
-                ->execute([$codigo, $unidad, $turno, date('Y-m-d'), $hi . ':00', $hf . ':00', $u['usuario']]);
+            $pdo->prepare("INSERT INTO auto_asistencia_ventanas (codigo, unidad, turno, fecha, hora_inicio, hora_fin, activa, creado_por_cod) VALUES (?,?,?,?,?,?,1,?)")
+                ->execute([$codigo, $unidad, $turno, date('Y-m-d'), $hi . ':00', $hf . ':00', $u['codigo']]);
             Bitacora::registrar('Abrir ventana auto-asistencia', $unidad . ' ' . $hi . '-' . $hf);
             $pdo->commit();
         } catch (Throwable $e) {
@@ -577,7 +577,9 @@ final class AcademicoHandler
         $params = [$sem];
         if ($unidad !== '') { $where[] = 'e.unidad = ?'; $params[] = $unidad; }
         $filas = Database::filas(
-            'SELECT e.*, ud.nombre AS unidad_nombre FROM evaluaciones e JOIN unidades_didacticas ud ON ud.codigo = e.unidad
+            'SELECT e.*, ud.nombre AS unidad_nombre, u.usuario AS creado_por FROM evaluaciones e
+             JOIN unidades_didacticas ud ON ud.codigo = e.unidad
+             LEFT JOIN usuarios u ON u.codigo = e.creado_por_cod
              WHERE ' . implode(' AND ', $where) . ' ORDER BY e.fecha',
             $params
         );
@@ -625,7 +627,7 @@ final class AcademicoHandler
                 Bitacora::registrar('Actualizar evaluación', $codigo . ' ' . $tipo . ' ' . $fecha);
             } else {
                 $codigo = Codigos::siguiente('evaluaciones');
-                $pdo->prepare('INSERT INTO evaluaciones (codigo, unidad, semestre, tipo, fecha, hora_inicio, hora_fin, peso, observaciones, creado_por) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                $pdo->prepare('INSERT INTO evaluaciones (codigo, unidad, semestre, tipo, fecha, hora_inicio, hora_fin, peso, observaciones, creado_por_cod) VALUES (?,?,?,?,?,?,?,?,?,?)')
                     ->execute([
                         $codigo, $unidad, $semestre, $tipo, $fecha,
                         $c['horaInicio'] ? $c['horaInicio'] . ':00' : null,

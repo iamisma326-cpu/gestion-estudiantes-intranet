@@ -254,7 +254,7 @@ CREATE TABLE matriculas (
   voucher_ok          TINYINT(1)   NOT NULL DEFAULT 0,
   foto_ok             TINYINT(1)   NOT NULL DEFAULT 0,
   fecha_conformidad   DATE NULL,
-  conformidad_por     VARCHAR(60)  NULL,
+  conformidad_cod     VARCHAR(20)  NULL,       -- FK usuarios (Fase A)
   fecha               DATE NULL,
   observaciones_cursos VARCHAR(500) NULL,
   turno_origen        VARCHAR(10)  NULL,
@@ -270,6 +270,7 @@ CREATE TABLE matriculas (
   CONSTRAINT fk_mat_carrera   FOREIGN KEY (carrera)   REFERENCES carreras (codigo),
   CONSTRAINT fk_mat_ciclo     FOREIGN KEY (ciclo)      REFERENCES ciclos (codigo),
   CONSTRAINT fk_mat_turno     FOREIGN KEY (turno)      REFERENCES turnos (codigo),
+  CONSTRAINT fk_mat_conformidad FOREIGN KEY (conformidad_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT chk_mat_estado    CHECK (estado IN ('En trámite','Matriculado','Reservada','Anulada')),
   CONSTRAINT chk_mat_condicion CHECK (condicion IN ('Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado')),
   CONSTRAINT chk_mat_tipo      CHECK (tipo IN ('Ordinaria','Extemporánea','Extraordinaria','Traslado Interno','Traslado Externo'))
@@ -299,7 +300,7 @@ CREATE TABLE pagos (
   voucher_estado    VARCHAR(20)   NOT NULL DEFAULT 'Sin voucher',
   motivo_rechazo    VARCHAR(255)  NULL,
   fecha_validacion  DATE NULL,
-  validado_por      VARCHAR(60)   NULL,
+  validado_cod      VARCHAR(20)   NULL,            -- FK usuarios (Fase A)
   intentos          INT NOT NULL DEFAULT 0,
   creado            DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -310,6 +311,7 @@ CREATE TABLE pagos (
   CONSTRAINT fk_pagos_concepto   FOREIGN KEY (concepto)   REFERENCES conceptos_pago (codigo),
   CONSTRAINT fk_pagos_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
   CONSTRAINT fk_pagos_tipopago   FOREIGN KEY (tipo_pago)  REFERENCES tipos_pago (codigo),
+  CONSTRAINT fk_pagos_validador FOREIGN KEY (validado_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT chk_pagos_monto   CHECK (monto >= 0.01),
   CONSTRAINT chk_pagos_voucher CHECK (voucher_estado IN ('Sin voucher','Pendiente','Aprobado','Rechazado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -452,14 +454,15 @@ CREATE TABLE auto_asistencia_ventanas (
   hora_inicio TIME NOT NULL,
   hora_fin    TIME NOT NULL,
   activa      TINYINT(1) NOT NULL DEFAULT 1,
-  creado_por  VARCHAR(60) NULL,
+  creado_por_cod VARCHAR(20) NULL,           -- FK usuarios (Fase A)
   creado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
   KEY idx_ventanas_activas (activa, fecha, unidad),
   CONSTRAINT fk_ventanas_unidad FOREIGN KEY (unidad) REFERENCES unidades_didacticas (codigo),
   CONSTRAINT fk_ventanas_turno   FOREIGN KEY (turno)   REFERENCES turnos (codigo),
-  CONSTRAINT chk_ventanas_horas CHECK (hora_inicio < hora_fin)
+  CONSTRAINT chk_ventanas_horas CHECK (hora_inicio < hora_fin),
+  CONSTRAINT fk_ventanas_creador FOREIGN KEY (creado_por_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE encuestas (
@@ -503,7 +506,7 @@ CREATE TABLE evaluaciones (
   hora_fin     TIME NULL,
   peso         DECIMAL(5,2) NULL,
   observaciones VARCHAR(255) NULL,
-  creado_por   VARCHAR(60)  NULL,
+  creado_por_cod VARCHAR(20) NULL,            -- FK usuarios (Fase A)
   creado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado  DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
@@ -511,7 +514,8 @@ CREATE TABLE evaluaciones (
   CONSTRAINT fk_evaluaciones_unidad   FOREIGN KEY (unidad)   REFERENCES unidades_didacticas (codigo),
   CONSTRAINT fk_evaluaciones_semestre FOREIGN KEY (semestre) REFERENCES semestres (codigo),
   CONSTRAINT chk_evaluaciones_tipo CHECK (tipo IN ('Parcial 1','Parcial 2','Examen Final','Proyecto Final')),
-  CONSTRAINT chk_evaluaciones_peso CHECK (peso IS NULL OR (peso >= 0 AND peso <= 100))
+  CONSTRAINT chk_evaluaciones_peso CHECK (peso IS NULL OR (peso >= 0 AND peso <= 100)),
+  CONSTRAINT fk_eval_creador FOREIGN KEY (creado_por_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -523,11 +527,12 @@ CREATE TABLE silabos (
   curso          VARCHAR(10) NOT NULL,
   semestre       VARCHAR(10) NOT NULL,
   nombre_archivo VARCHAR(255) NULL,
-  subido_por     VARCHAR(60)  NULL,
+  subido_cod     VARCHAR(20)  NULL,              -- FK usuarios (Fase A)
   creado         DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado    DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
   UNIQUE KEY uq_silabos_curso_sem (curso, semestre),
+  CONSTRAINT fk_silabos_subidor FOREIGN KEY (subido_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT fk_silabos_curso    FOREIGN KEY (curso)    REFERENCES unidades_didacticas (codigo),
   CONSTRAINT fk_silabos_semestre FOREIGN KEY (semestre) REFERENCES semestres (codigo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -574,11 +579,12 @@ CREATE TABLE archivos (                                       -- TODOS los blobs
   mime            VARCHAR(100) NOT NULL,
   tamano          INT UNSIGNED NOT NULL,
   datos           MEDIUMBLOB NOT NULL,
-  subido_por      VARCHAR(60) NULL,
+  subido_cod      VARCHAR(20) NULL,           -- FK usuarios (Fase A)
   creado          DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado     DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  KEY idx_archivos_dueno (entidad, registro, tipo_documento)
+  KEY idx_archivos_dueno (entidad, registro, tipo_documento),
+  CONSTRAINT fk_arch_subidor FOREIGN KEY (subido_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE notificaciones (
@@ -596,13 +602,15 @@ CREATE TABLE notificaciones (
 CREATE TABLE bitacora (
   id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   fecha   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  usuario VARCHAR(60) NOT NULL,
+  usuario VARCHAR(60) NOT NULL,                          -- username texto (forense: sobrevive a DELETE)
+  usuario_cod VARCHAR(20) NULL,                           -- FK cruzada opcional (Fase A)
   rol     VARCHAR(20) NULL,
   accion  VARCHAR(120) NOT NULL,
   detalle VARCHAR(500) NULL,
   PRIMARY KEY (id),
   KEY idx_bitacora_fecha (fecha),
-  KEY idx_bitacora_usuario (usuario)
+  KEY idx_bitacora_usuario (usuario),
+  KEY idx_bitacora_ucod (usuario_cod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

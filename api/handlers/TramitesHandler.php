@@ -344,8 +344,8 @@ final class TramitesHandler
             try {
                 $pdo->prepare("DELETE FROM archivos WHERE entidad='tramite_requisitos' AND registro=? AND tipo_documento='requisito'")
                     ->execute([$cod . '#' . $indice]);
-                $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('tramite_requisitos', ?, 'requisito', ?, ?, ?, ?)")
-                    ->execute([$cod . '#' . $indice, $mime ?: $tipoArchivo, strlen($bin), $bin, $u['usuario']]);
+                $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES ('tramite_requisitos', ?, 'requisito', ?, ?, ?, ?)")
+                    ->execute([$cod . '#' . $indice, $mime ?: $tipoArchivo, strlen($bin), $bin, $u['codigo']]);
                 $pdo->prepare('UPDATE tramite_requisitos SET entregado=1, validado=0, nombre_archivo=? WHERE tramite=? AND orden_cat=?')
                     ->execute([$nombreArchivo, $cod, $orden]);
                 Notificaciones::crear($t['estudiante'], 'Requisito recibido',

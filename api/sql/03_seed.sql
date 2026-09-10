@@ -154,19 +154,19 @@ INSERT INTO estudiantes (codigo, persona_id, estado_civil, ocupacion, foto_estad
 ('E0012',12,'Soltero(a)','Estudiante','Sin foto');
 
 -- ---------- matrículas demo (3, flujo V2 completo) ----------
-INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha_conformidad, conformidad_por, fecha, observaciones_cursos) VALUES
-('MAT-2026I-001','2026-I','E0001','CEI','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','secretaria','2026-03-11',''),
-('MAT-2026I-002','2026-I','E0002','CON','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','secretaria','2026-03-12',''),
-('MAT-2026I-003','2026-I','E0003','CEI','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','secretaria','2026-03-13','');
+INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha_conformidad, conformidad_cod, fecha, observaciones_cursos) VALUES
+('MAT-2026I-001','2026-I','E0001','CEI','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','U002','2026-03-11',''),
+('MAT-2026I-002','2026-I','E0002','CON','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','U002','2026-03-12',''),
+('MAT-2026I-003','2026-I','E0003','CEI','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','U002','2026-03-13','');
 
 -- ---------- pagos demo (6) ----------
-INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo_pago, voucher_estado, motivo_rechazo, fecha_validacion, validado_por, intentos) VALUES
-('R0001','E0001','CP01',80.00,'2026-03-11','2026-I','TPM','Aprobado',NULL,'2026-03-11','tesoreria',0),
-('R0002','E0002','CP01',80.00,'2026-03-12','2026-I','TPM','Aprobado',NULL,'2026-03-12','tesoreria',0),
-('R0003','E0003','CP01',80.00,'2026-03-13','2026-I','TPM','Aprobado',NULL,'2026-03-13','tesoreria',0),
-('R0004','E0002','CP02',50.00,'2026-04-10','2026-I','MEN','Aprobado',NULL,'2026-04-10','tesoreria',0),
-('R0005','E0003','CP03',15.00,'2026-04-12','2026-I','TRA','Aprobado',NULL,'2026-04-12','tesoreria',0),
-('R0006','E0004','CP02',50.00,'2026-04-14','2026-I','MEN','Aprobado',NULL,'2026-04-14','tesoreria',0);
+INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo_pago, voucher_estado, motivo_rechazo, fecha_validacion, validado_cod, intentos) VALUES
+('R0001','E0001','CP01',80.00,'2026-03-11','2026-I','TPM','Aprobado',NULL,'2026-03-11','U003',0),
+('R0002','E0002','CP01',80.00,'2026-03-12','2026-I','TPM','Aprobado',NULL,'2026-03-12','U003',0),
+('R0003','E0003','CP01',80.00,'2026-03-13','2026-I','TPM','Aprobado',NULL,'2026-03-13','U003',0),
+('R0004','E0002','CP02',50.00,'2026-04-10','2026-I','MEN','Aprobado',NULL,'2026-04-10','U003',0),
+('R0005','E0003','CP03',15.00,'2026-04-12','2026-I','TRA','Aprobado',NULL,'2026-04-12','U003',0),
+('R0006','E0004','CP02',50.00,'2026-04-14','2026-I','MEN','Aprobado',NULL,'2026-04-14','U003',0);
 
 -- ---------- trámites demo (5) ----------
 INSERT INTO tramites (codigo, tipo_tramite, estudiante, semestre, fecha_solicitud, estado, datos, resolucion, fecha_resolucion) VALUES
@@ -209,8 +209,8 @@ INSERT INTO asistencias (codigo, estudiante, unidad, semestre, fecha, estado) VA
 ('A0008','E0002','ADS01','2026-I','2026-03-16','Presente');
 
 -- ---------- ventana de auto-asistencia (activa hoy para demo) ----------
-INSERT INTO auto_asistencia_ventanas (codigo, unidad, turno, fecha, hora_inicio, hora_fin, activa, creado_por) VALUES
-('V0001','ADS01','M',CURDATE(),'00:00:00','23:59:59',1,'docente');
+INSERT INTO auto_asistencia_ventanas (codigo, unidad, turno, fecha, hora_inicio, hora_fin, activa, creado_por_cod) VALUES
+('V0001','ADS01','M',CURDATE(),'00:00:00','23:59:59',1,'U005');
 
 -- ---------- encuestas ----------
 INSERT INTO encuestas (codigo, titulo, semestre, curso, docente, preguntas, activa) VALUES
@@ -218,25 +218,25 @@ INSERT INTO encuestas (codigo, titulo, semestre, curso, docente, preguntas, acti
 '["Domina el tema que enseña","Explica con claridad","Cumple el horario de clases","Evalúa conforme a lo enseñado","Fomenta la participación"]',1);
 
 -- ---------- evaluaciones (calendario) ----------
-INSERT INTO evaluaciones (codigo, unidad, semestre, tipo, fecha, hora_inicio, hora_fin, peso, observaciones, creado_por) VALUES
-('EV0001','ADS01','2026-I','Parcial 1','2026-05-15','08:00:00','10:00:00',20.00,'Tema 1-4','D001'),
-('EV0002','ADS01','2026-I','Parcial 2','2026-06-20','08:00:00','10:00:00',20.00,'Tema 5-8','D001'),
-('EV0003','ADS01','2026-I','Examen Final','2026-07-15','08:00:00','11:00:00',30.00,'','D001'),
-('EV0004','ADS01','2026-I','Proyecto Final','2026-07-10',NULL,NULL,30.00,'Entrega en grupo de 3','D001'),
-('EV0005','COM01','2026-I','Parcial 1','2026-05-16','10:00:00','12:00:00',20.00,'','D001'),
-('EV0006','COM01','2026-I','Parcial 2','2026-06-21','10:00:00','12:00:00',20.00,'','D001'),
-('EV0007','COM01','2026-I','Examen Final','2026-07-16','10:00:00','13:00:00',30.00,'','D001'),
-('EV0008','COM01','2026-I','Proyecto Final','2026-07-11',NULL,NULL,30.00,'Ensayo argumentativo','D001');
+INSERT INTO evaluaciones (codigo, unidad, semestre, tipo, fecha, hora_inicio, hora_fin, peso, observaciones, creado_por_cod) VALUES
+('EV0001','ADS01','2026-I','Parcial 1','2026-05-15','08:00:00','10:00:00',20.00,'Tema 1-4','U005'),
+('EV0002','ADS01','2026-I','Parcial 2','2026-06-20','08:00:00','10:00:00',20.00,'Tema 5-8','U005'),
+('EV0003','ADS01','2026-I','Examen Final','2026-07-15','08:00:00','11:00:00',30.00,'','U005'),
+('EV0004','ADS01','2026-I','Proyecto Final','2026-07-10',NULL,NULL,30.00,'Entrega en grupo de 3','U005'),
+('EV0005','COM01','2026-I','Parcial 1','2026-05-16','10:00:00','12:00:00',20.00,'','U005'),
+('EV0006','COM01','2026-I','Parcial 2','2026-06-21','10:00:00','12:00:00',20.00,'','U005'),
+('EV0007','COM01','2026-I','Examen Final','2026-07-16','10:00:00','13:00:00',30.00,'','U005'),
+('EV0008','COM01','2026-I','Proyecto Final','2026-07-11',NULL,NULL,30.00,'Ensayo argumentativo','U005');
 
 -- ---------- sílabos (PDFs demo, mismo contenido que semillas.js) ----------
-INSERT INTO silabos (codigo, curso, semestre, nombre_archivo, subido_por) VALUES
-('SIL001','MAT01','2026-I','silabo_matematica_basica.pdf','secretaria'),
-('SIL002','COM01','2026-I','silabo_comunicacion.pdf','secretaria');
+INSERT INTO silabos (codigo, curso, semestre, nombre_archivo, subido_cod) VALUES
+('SIL001','MAT01','2026-I','silabo_matematica_basica.pdf','U002'),
+('SIL002','COM01','2026-I','silabo_comunicacion.pdf','U002');
 
 -- blobs de los sílabos (PDF mínimo válido, idéntico al de semillas.js)
-INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES
-('silabos','SIL001','silabo','application/pdf', 478, FROM_BASE64('JVBERi0xLjQgMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqIDQgMCBvYmo8PC9MZW5ndGggOTA+PnN0cmVhbSBCVCAvRjEgMTQgVGYgNzIgNzIwIFRkIChTSUxBQk8gLSBNYXRlbWF0aWNhIEJhc2ljYSAtIElFU1RQIEFyZ2VudGluYSAtIDIwMjYtSSkgVGogRVQgZW5kc3RyZWFtIGVuZG9iaiA1IDAgb2JqPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj5lbmRvYmogdHJhaWxlcjw8L1Jvb3QgMSAwIFI+Pg=='),'secretaria'),
-('silabos','SIL002','silabo','application/pdf', 476, FROM_BASE64('JVBERi0xLjQgMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqIDQgMCBvYmo8PC9MZW5ndGggOTA+PnN0cmVhbSBCVCAvRjEgMTQgVGYgNzIgNzIwIFRkIChTSUxBQk8gLSBDb211bmljYWNpb24gLSBJRVNUUCBBcmdlbnRpbmEgLSAyMDI2LUkpIFRqIEVUIGVuZHN0cmVhbSBlbmRvYmogNSAwIG9iPC9UeXBlL0ZvbnQvU3VidHlwZS9UeXBlMS9CYXNlRm9udC9IZWx2ZXRpY2E+PmVuZG9iaiB0cmFpbGVyPDwvUm9vdCAxIDAgUj4+'),'secretaria');
+INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES
+('silabos','SIL001','silabo','application/pdf', 478, FROM_BASE64('JVBERi0xLjQgMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqIDQgMCBvYmo8PC9MZW5ndGggOTA+PnN0cmVhbSBCVCAvRjEgMTQgVGYgNzIgNzIwIFRkIChTSUxBQk8gLSBNYXRlbWF0aWNhIEJhc2ljYSAtIElFU1RQIEFyZ2VudGluYSAtIDIwMjYtSSkgVGogRVQgZW5kc3RyZWFtIGVuZG9iaiA1IDAgb2JqPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj5lbmRvYmogdHJhaWxlcjw8L1Jvb3QgMSAwIFI+Pg=='),'U002'),
+('silabos','SIL002','silabo','application/pdf', 476, FROM_BASE64('JVBERi0xLjQgMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqIDQgMCBvYmo8PC9MZW5ndGggOTA+PnN0cmVhbSBCVCAvRjEgMTQgVGYgNzIgNzIwIFRkIChTSUxBQk8gLSBDb211bmljYWNpb24gLSBJRVNUUCBBcmdlbnRpbmEgLSAyMDI2LUkpIFRqIEVUIGVuZHN0cmVhbSBlbmRvYmogNSAwIG9iPC9UeXBlL0ZvbnQvU3VidHlwZS9UeXBlMS9CYXNlRm9udC9IZWx2ZXRpY2E+PmVuZG9iaiB0cmFpbGVyPDwvUm9vdCAxIDAgUj4+'),'U002');
 
 -- ---------- cursos externos (8) ----------
 INSERT INTO cursos_externos (codigo, nombre, entidad, url, categoria, duracion, certificado, activo) VALUES

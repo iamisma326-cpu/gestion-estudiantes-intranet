@@ -54,7 +54,9 @@ final class RecursosHandler
         $params = [$sem];
         if ($curso !== '') { $where[] = 's.curso = ?'; $params[] = $curso; }
         $filas = Database::filas(
-            'SELECT s.*, ud.nombre AS curso_nombre FROM silabos s JOIN unidades_didacticas ud ON ud.codigo = s.curso
+            'SELECT s.*, ud.nombre AS curso_nombre, u.usuario AS subido_por FROM silabos s
+             JOIN unidades_didacticas ud ON ud.codigo = s.curso
+             LEFT JOIN usuarios u ON u.codigo = s.subido_cod
              WHERE ' . implode(' AND ', $where),
             $params
         );
@@ -97,17 +99,17 @@ final class RecursosHandler
             if ($previo) {
                 $codigo = $previo['codigo'];
                 $pdo->prepare("DELETE FROM archivos WHERE entidad='silabos' AND registro=? AND tipo_documento='silabo'")->execute([$codigo]);
-                $pdo->prepare('UPDATE silabos SET nombre_archivo=?, subido_por=? WHERE codigo=?')
-                    ->execute([$nombreArchivo, $u['usuario'], $codigo]);
+                $pdo->prepare('UPDATE silabos SET nombre_archivo=?, subido_cod=? WHERE codigo=?')
+                    ->execute([$nombreArchivo, $u['codigo'], $codigo]);
                 Bitacora::registrar('Actualizar silabo', $curso);
             } else {
                 $codigo = Codigos::siguiente('silabos');
-                $pdo->prepare('INSERT INTO silabos (codigo, curso, semestre, nombre_archivo, subido_por) VALUES (?,?,?,?,?)')
-                    ->execute([$codigo, $curso, $sem, $nombreArchivo, $u['usuario']]);
+                $pdo->prepare('INSERT INTO silabos (codigo, curso, semestre, nombre_archivo, subido_cod) VALUES (?,?,?,?,?)')
+                    ->execute([$codigo, $curso, $sem, $nombreArchivo, $u['codigo']]);
                 Bitacora::registrar('Subir silabo', $curso);
             }
-            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('silabos', ?, 'silabo', ?, ?, ?, ?)")
-                ->execute([$codigo, $mime, strlen($bin), $bin, $u['usuario']]);
+            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES ('silabos', ?, 'silabo', ?, ?, ?, ?)")
+                ->execute([$codigo, $mime, strlen($bin), $bin, $u['codigo']]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -250,8 +252,8 @@ final class RecursosHandler
             $codigo = Codigos::siguiente('certificadosExternos');
             $pdo->prepare('INSERT INTO certificados_externos (codigo, estudiante, curso, nombre_archivo, fecha_registro, validado) VALUES (?,?,?,?,?,0)')
                 ->execute([$codigo, $codEst, $curso, $nombreArchivo, date('Y-m-d')]);
-            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('certificados_externos', ?, 'certificado', ?, ?, ?, ?)")
-                ->execute([$codigo, $mime, strlen($bin), $bin, $u['usuario']]);
+            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES ('certificados_externos', ?, 'certificado', ?, ?, ?, ?)")
+                ->execute([$codigo, $mime, strlen($bin), $bin, $u['codigo']]);
             Bitacora::registrar('Registrar certificado externo', $cursoObj['nombre']);
             Notificaciones::crear($codEst, 'Certificado registrado',
                 'Tu certificado de «' . $cursoObj['nombre'] . '» quedó registrado y será validado por Secretaría.');

@@ -230,8 +230,8 @@ final class PagosHandler
         $pdo->beginTransaction();
         try {
             $pdo->prepare("DELETE FROM archivos WHERE entidad='pagos' AND registro=? AND tipo_documento='voucher'")->execute([$p['codigo']]);
-            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_por) VALUES ('pagos', ?, 'voucher', ?, ?, ?, ?)")
-                ->execute([$p['codigo'], $mime, strlen($bin), $bin, $u['usuario']]);
+            $pdo->prepare("INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES ('pagos', ?, 'voucher', ?, ?, ?, ?)")
+                ->execute([$p['codigo'], $mime, strlen($bin), $bin, $u['codigo']]);
             $pdo->prepare("UPDATE pagos SET voucher_estado='Pendiente', motivo_rechazo='', intentos = intentos + 1 WHERE codigo=?")
                 ->execute([$p['codigo']]);
             Bitacora::registrar('Subir voucher', $p['codigo'] . ' — ' . $p['estudiante']);
@@ -271,8 +271,8 @@ final class PagosHandler
 
         $nuevoEstado = $aprobar ? 'Aprobado' : 'Rechazado';
         Database::ejecutar(
-            'UPDATE pagos SET voucher_estado=?, motivo_rechazo=?, fecha_validacion=?, validado_por=? WHERE codigo=?',
-            [$nuevoEstado, $aprobar ? null : $motivo, date('Y-m-d'), $u['usuario'], $cod]
+            'UPDATE pagos SET voucher_estado=?, motivo_rechazo=?, fecha_validacion=?, validado_cod=? WHERE codigo=?',
+            [$nuevoEstado, $aprobar ? null : $motivo, date('Y-m-d'), $u['codigo'], $cod]
         );
         Bitacora::registrar($aprobar ? 'Aprobar voucher' : 'Rechazar voucher',
             $cod . ' — ' . $p['estudiante'] . ($aprobar ? '' : ' (' . $motivo . ')'));
@@ -302,8 +302,8 @@ final class PagosHandler
         $p = Database::fila('SELECT * FROM pagos WHERE codigo = ?', [$cod]);
         if (!$p) Responder::error(['Pago no encontrado'], 404);
         Database::ejecutar(
-            'UPDATE pagos SET voucher_estado=?, fecha_validacion=?, validado_por=? WHERE codigo=?',
-            [$estado, date('Y-m-d'), $u['usuario'], $cod]
+            'UPDATE pagos SET voucher_estado=?, fecha_validacion=?, validado_cod=? WHERE codigo=?',
+            [$estado, date('Y-m-d'), $u['codigo'], $cod]
         );
         Bitacora::registrar('Actualizar voucher', $cod . ' → ' . $estado);
         $m = MatriculasHandler::enTramiteDe($p['estudiante'], $p['semestre']);

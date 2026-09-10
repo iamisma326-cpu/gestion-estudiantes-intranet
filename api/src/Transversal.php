@@ -3,16 +3,17 @@
 
 final class Bitacora
 {
-    /** $who: ['usuario'=>string, 'rol'=>string] — si es null usa la sesión actual */
+    /** $who: ['usuario'=>string, 'rol'=>string] — si es null usa la sesión actual
+        Fase A 3NF: escribe usuario_cod (FK usuarios) + usuario texto (forense) */
     public static function registrar(string $accion, string $detalle = '', ?array $who = null): void
     {
+        $u = Auth::usuarioActual();
         if ($who === null) {
-            $u = Auth::usuarioActual();
             $who = ['usuario' => $u['usuario'] ?? 'anónimo', 'rol' => $u['rol'] ?? '—'];
         }
         Database::ejecutar(
-            "INSERT INTO bitacora (usuario, rol, accion, detalle) VALUES (?, ?, ?, ?)",
-            [$who['usuario'], $who['rol'], $accion, $detalle]
+            "INSERT INTO bitacora (usuario, rol, accion, detalle, usuario_cod) VALUES (?, ?, ?, ?, ?)",
+            [$who['usuario'], $who['rol'], $accion, $detalle, $u['codigo'] ?? null]
         );
     }
 }

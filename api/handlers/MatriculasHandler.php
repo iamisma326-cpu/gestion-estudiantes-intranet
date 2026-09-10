@@ -294,8 +294,8 @@ final class MatriculasHandler
                 Responder::error(['No hay vacantes para activar esta matrícula (' . $ocupadas . '/' . $total . ' ocupadas)']);
             }
             $pdo->prepare(
-                "UPDATE matriculas SET estado='Matriculado', etapa='Matriculado', fecha_conformidad=?, conformidad_por=? WHERE codigo=?"
-            )->execute([date('Y-m-d'), $u['usuario'], $cod]);
+                "UPDATE matriculas SET estado='Matriculado', etapa='Matriculado', fecha_conformidad=?, conformidad_cod=? WHERE codigo=?"
+            )->execute([date('Y-m-d'), $u['codigo'], $cod]);
             Bitacora::registrar('Conformidad final de matrícula', $cod);
             $pdo->commit();
         } catch (Throwable $e) {
