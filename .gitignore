@@ -10,3 +10,5 @@ Thumbs.db
 # Entornos
 node_modules/
 .venv/
+Archivador.zip
+api/docs/backups/
