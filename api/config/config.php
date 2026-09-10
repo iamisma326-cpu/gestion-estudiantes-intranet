@@ -1,5 +1,7 @@
 <?php
-/* config.php — credenciales y constantes del backend (NO subir a git) */
+/* config.php — credenciales del backend (NO subir a git)
+   Dev local por defecto. Producción (InfinityFree): renombrar config.produccion.php
+   → config.php al subir por FTP. */
 
 date_default_timezone_set('America/Lima');
 
