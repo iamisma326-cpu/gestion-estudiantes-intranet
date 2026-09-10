@@ -34,7 +34,7 @@ CREATE TABLE personas (
   KEY idx_personas_apellidos (apellidos),
   KEY idx_personas_nombres (nombres),
   CONSTRAINT chk_personas_sexo CHECK (sexo IS NULL OR sexo IN ('M','F'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='Raíz 3NF: datos personales UNA vez para todos los roles (estudiante/docente/usuario)' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
 -- SEGURIDAD: usuarios y sesiones
@@ -56,7 +56,7 @@ CREATE TABLE usuarios (
   CONSTRAINT fk_usuarios_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
   CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente')),
   CONSTRAINT chk_usuarios_estado CHECK (estado IN ('Activo','Inactivo'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='nombre = denormalización de lectura documentada (personas.nombres + apellidos); evita JOIN en cada request de auth' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE sesiones (
   token       CHAR(64)    NOT NULL,                          -- bin2hex(random_bytes(32))
@@ -373,7 +373,7 @@ CREATE TABLE carnes (
   CONSTRAINT fk_carnes_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
   CONSTRAINT chk_carnes_emision CHECK (tipo_emision IN ('Nueva','Renovación')),
   CONSTRAINT chk_carnes_estado  CHECK (estado IN ('Emitido','Entregado'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='Denormalización aceptada (3NF-): estudiante/semestre derivables de tramites; duplicación estable (1 emisión por trámite), evita JOIN en hot path de consulta de carné' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
 -- ACADÉMICO
@@ -406,7 +406,7 @@ CREATE TABLE horarios (
   CONSTRAINT chk_horarios_dia   CHECK (dia IN ('LU','MA','MI','JU','VI','SA')),
   CONSTRAINT chk_horarios_horas CHECK (hora_inicio < hora_fin),
   CONSTRAINT chk_horarios_cupo  CHECK (cupo_total >= 1)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='Denormalización aceptada (3NF-): carrera/ciclo derivables de unidades_didacticas; dimensión de corte estable, evita JOIN en toda consulta de horarios' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE notas (
   codigo     VARCHAR(20)   NOT NULL,                          -- N0001
@@ -445,7 +445,7 @@ CREATE TABLE asistencias (
   CONSTRAINT fk_asistencias_unidad     FOREIGN KEY (unidad)     REFERENCES unidades_didacticas (codigo),
   CONSTRAINT fk_asistencias_semestre   FOREIGN KEY (semestre)   REFERENCES semestres (codigo),
   CONSTRAINT chk_asistencias_estado CHECK (estado IN ('Presente','Ausente','Tardanza'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='semestre denormalizado: dimensión de corte académico estable; derivable pero mantenida por performance de reportes' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE auto_asistencia_ventanas (
   codigo      VARCHAR(20) NOT NULL,                           -- V0001
@@ -612,7 +612,7 @@ CREATE TABLE bitacora (
   KEY idx_bitacora_fecha (fecha),
   KEY idx_bitacora_usuario (usuario),
   KEY idx_bitacora_ucod (usuario_cod)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='usuario texto = forense (sobrevive a DELETE de usuarios); usuario_cod = referencia cruzada opcional' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
 -- SECUENCIAS DE CÓDIGOS (reemplaza Store.siguienteId)

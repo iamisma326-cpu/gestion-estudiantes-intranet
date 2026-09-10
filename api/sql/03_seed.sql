@@ -280,4 +280,5 @@ INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
 
 INSERT INTO meta (clave, valor) VALUES
 ('seed_version','2.1.0'),
-('schema_version','2.0.0');
+('schema_version','2.0.0'),
+('denormalizaciones_aceptadas','carnes.estudiante+semestre<-tramites | horarios.carrera+ciclo<-unidades_didacticas | asistencias.semestre<-dimension_corte | usuarios.nombre<-personas (lectura auth) | bitacora.usuario forense');
