@@ -40,6 +40,8 @@ final class Auth
             "INSERT INTO sesiones (token, usuario_cod, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))",
             [$token, $u['codigo'], $horas]
         );
+        /* Fase B: purga de sesiones expiradas en cada login (índice idx_sesiones_expira) */
+        Database::ejecutar("DELETE FROM sesiones WHERE expira < NOW()");
         Bitacora::registrar('Iniciar sesión', 'Rol: ' . $u['rol'], [
             'usuario' => $u['usuario'], 'rol' => $u['rol'],
         ]);

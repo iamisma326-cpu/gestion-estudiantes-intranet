@@ -65,6 +65,7 @@ CREATE TABLE sesiones (
   expira      DATETIME    NOT NULL,
   PRIMARY KEY (token),
   KEY idx_sesiones_usuario (usuario_cod),
+  KEY idx_sesiones_expira (expira),
   CONSTRAINT fk_sesiones_usuario FOREIGN KEY (usuario_cod) REFERENCES usuarios (codigo) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
