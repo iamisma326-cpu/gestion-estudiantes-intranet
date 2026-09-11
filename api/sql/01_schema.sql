@@ -54,7 +54,7 @@ CREATE TABLE usuarios (
   UNIQUE KEY uq_usuarios_usuario (usuario),
   KEY idx_usuarios_persona (persona_id),
   CONSTRAINT fk_usuarios_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
-  CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante')),
+  CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado')),
   CONSTRAINT chk_usuarios_estado CHECK (estado IN ('Activo','Inactivo'))
 ) COMMENT='nombre = denormalización de lectura documentada (personas.nombres + apellidos); evita JOIN en cada request de auth' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -653,13 +653,10 @@ CREATE TABLE datos_remitente (
 
 
 -- ---------------------------------------------------------------------------
--- 0. ROL ampliado: Soporte y Practicante
+-- 0. ROL ampliado: Soporte y Practicante (Egresado se añadió en 2026-09-11
+--    directamente en el CREATE TABLE usuarios de arriba — este ALTER quedó
+--    histórico; ver migraciones/2026-09-11_seguimiento_egresados.sql)
 -- ---------------------------------------------------------------------------
-
-ALTER TABLE usuarios
-  DROP CONSTRAINT chk_usuarios_rol;
-ALTER TABLE usuarios
-  ADD CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante'));
 
 -- ---------------------------------------------------------------------------
 -- 1. CATÁLOGOS DE SOPORTE
@@ -934,6 +931,62 @@ CREATE TABLE prestamos_equipos (
   CONSTRAINT fk_pre_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
   CONSTRAINT fk_pre_registrador FOREIGN KEY (registrado_por) REFERENCES usuarios (codigo),
   CONSTRAINT chk_pre_estado CHECK (estado IN ('Prestado','Devuelto','Vencido'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 8. SEGUIMIENTO DE EGRESADOS (2026-09-11, Secretaría Académica)
+--    Flujo: sistema detecta candidatos → Secretaría confirma (flip rol) →
+--    egresado auto-reporta seguimiento → Secretaría mide inserción.
+--    Mismo login: solo cambia usuarios.rol = 'Egresado'.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE egresos (
+  codigo           VARCHAR(20) NOT NULL,                      -- EGR-0001
+  estudiante       VARCHAR(20) NOT NULL,                       -- FK estudiantes
+  carrera          VARCHAR(10) NOT NULL,                       -- snapshot al egreso
+  semestre_fin     VARCHAR(10) NOT NULL,                      -- snapshot: último semestre
+  promedio         DECIMAL(4,2) NOT NULL,                      -- snapshot: promedio al egreso
+  fecha_egreso     DATE NOT NULL,
+  confirmado_por   VARCHAR(20) NOT NULL,                        -- FK usuarios (Secretaría)
+  obs              VARCHAR(300) NULL,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_egreso_estudiante_carrera (estudiante, carrera),
+  KEY idx_egresos_carrera (carrera),
+  KEY idx_egresos_fecha (fecha_egreso),
+  CONSTRAINT fk_egreso_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
+  CONSTRAINT fk_egreso_carrera FOREIGN KEY (carrera) REFERENCES carreras (codigo),
+  CONSTRAINT fk_egreso_secretaria FOREIGN KEY (confirmado_por) REFERENCES usuarios (codigo),
+  CONSTRAINT chk_egreso_promedio CHECK (promedio >= 0 AND promedio <= 20)
+  -- (fecha no futura la valida el handler: MariaDB no admite CURDATE() en CHECK)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE seguimiento_egresados (
+  codigo           VARCHAR(20) NOT NULL,                      -- SEG-0001
+  egreso           VARCHAR(20) NOT NULL,                       -- FK egresos
+  fecha            DATE NOT NULL,
+  situacion        VARCHAR(30) NOT NULL,                       -- Trabajando|Buscando|Estudiando|Sin definir
+  empresa          VARCHAR(120) NULL,                            -- solo si Trabajando (CHECK condicional)
+  cargo            VARCHAR(120) NULL,
+  fecha_ingreso    DATE NULL,                                   -- primer empleo
+  rango_salarial   VARCHAR(20) NULL,                            -- rangos por privacidad, no montos
+  relacion_carrera VARCHAR(20) NULL,                             -- Sí|Parcialmente|No
+  nivel_estudios   VARCHAR(30) NULL,                             -- Ninguno|Técnico|Universitario|Maestría|Doctorado
+  estudios_desc    VARCHAR(200) NULL,
+  comentario       VARCHAR(500) NULL,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_seg_egreso_fecha (egreso, fecha),
+  KEY idx_seg_situacion (situacion),
+  CONSTRAINT fk_seg_egreso FOREIGN KEY (egreso) REFERENCES egresos (codigo) ON DELETE CASCADE,
+  CONSTRAINT chk_seg_situacion CHECK (situacion IN ('Trabajando','Buscando','Estudiando','Sin definir')),
+  CONSTRAINT chk_seg_cond_trabajando CHECK (
+    (situacion = 'Trabajando' AND empresa IS NOT NULL AND cargo IS NOT NULL)
+    OR (situacion <> 'Trabajando' AND empresa IS NULL AND cargo IS NULL)
+  ),
+  CONSTRAINT chk_seg_relacion CHECK (relacion_carrera IS NULL OR relacion_carrera IN ('Sí','Parcialmente','No')),
+  CONSTRAINT chk_seg_rango CHECK (rango_salarial IS NULL OR rango_salarial IN ('<S/1000','S/1000-2500','S/2500-4000','>S/4000')),
+  CONSTRAINT chk_seg_nivel CHECK (nivel_estudios IS NULL OR nivel_estudios IN ('Ninguno','Técnico','Universitario','Maestría','Doctorado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

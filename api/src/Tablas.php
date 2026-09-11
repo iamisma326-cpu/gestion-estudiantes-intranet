@@ -45,6 +45,8 @@ final class Tablas
         'justificaciones'      => 'justificaciones',
         'asistenciaEmergencia' => 'asistencia_emergencia',
         'prestamosEquipos'     => 'prestamos_equipos',
+        'egresos'              => 'egresos',
+        'seguimientoEgresados' => 'seguimiento_egresados',
     ];
 
     public static function tabla(string $entidad): string
