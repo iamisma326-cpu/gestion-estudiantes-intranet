@@ -268,5 +268,14 @@ const NegocioRemoto = {
   registrarEmergencia: datos => Api.post("practicas/emergencias", datos),
   validarEmergencia: (cod, estado) => Api.post("practicas/emergencias/" + cod + "/validar", { estado }),
   registrarPrestamo: datos => Api.post("practicas/prestamos", datos),
-  devolverPrestamo: cod => Api.post("practicas/prestamos/" + cod + "/devolver", {})
+  devolverPrestamo: cod => Api.post("practicas/prestamos/" + cod + "/devolver", {}),
+
+  /* ===== módulo egresados (seguimiento, 2026-09-11) ===== */
+  egresadosCandidatos: () => Api.get("egresados/candidatos"),
+  egresadosLista: () => Api.get("egresados"),
+  confirmarEgreso: (est, datos) => Api.post("egresados/" + est + "/confirmar", datos),
+  egresadoMiSituacion: () => Api.get("egresados/mi-situacion"),
+  egresadosSeguimiento: () => Api.get("egresados/seguimiento"),
+  reportarSeguimiento: datos => Api.post("egresados/seguimiento", datos),
+  egresadosPanel: () => Api.get("egresados/panel")
 };

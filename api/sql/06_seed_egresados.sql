@@ -39,7 +39,7 @@ INSERT INTO seguimiento_egresados (codigo, egreso, fecha, situacion, empresa, ca
 -- ---------- usuario de la egresada E0002 (persona 2, DNI 71893456) ----------
 -- mismo login de siempre (usuario = DNI); clave inicial = DNI (bcrypt)
 INSERT INTO usuarios (codigo, persona_id, usuario, clave_hash, rol, nombre, estado) VALUES
-('U008', 2, '71893456', '$2y$12$8RqrG7a1FNPRKD0j66/V3.8d99fa3jqLqdGoEKxhPp6BfHbZLmJy2', 'Egresado', 'María Flores Soto', 'Activo')
+('U008', 2, '71893456', '$2y$12$VZLcla2e/NXKtVW0gapTM.xSB9C8Q4blULR7DXHAiXxs/cwkYBcja', 'Egresado', 'María Flores Soto', 'Activo')
 ON DUPLICATE KEY UPDATE rol = 'Egresado', clave_hash = VALUES(clave_hash);
 
 -- ---------- guardián: E0001 es la cuenta demo de ESTUDIANTE (74296138) ----------
@@ -47,6 +47,22 @@ UPDATE usuarios u
   JOIN estudiantes e ON e.persona_id = u.persona_id
   SET u.rol = 'Estudiante'
   WHERE e.codigo = 'E0001' AND u.rol = 'Egresado';
+
+-- ---------- candidato pleno para el semáforo: E0006 culmina CEI ----------
+-- (así la pestaña "Candidatos a egreso" siempre tiene un listo para confirmar en la
+--  demo. E0006 no interfiere con el E2E (que usa E0001/E0005 para otras pruebas).)
+INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha)
+VALUES ('MAT-DEMO-EGR', '2026-I', 'E0006', 'CEI', 'C3', 'N', 'Ordinaria', 'Promovido', 'Matriculado', 'Matriculado', 1, 1, CURDATE())
+ON DUPLICATE KEY UPDATE estado = 'Matriculado', etapa = 'Matriculado';
+
+INSERT INTO notas (codigo, estudiante, unidad, semestre, nota, estado, veces) VALUES
+('NT-DEMO-ING', 'E0006', 'ING01', '2026-I', 15.00, 'Aprobado', 1),
+('NT-DEMO-COM', 'E0006', 'COM01', '2026-I', 16.00, 'Aprobado', 1),
+('NT-DEMO-CFD', 'E0006', 'CFD01', '2026-I', 14.00, 'Aprobado', 1),
+('NT-DEMO-ADS', 'E0006', 'ADS01', '2026-I', 17.00, 'Aprobado', 1),
+('NT-DEMO-MAT', 'E0006', 'MAT01', '2026-I', 15.00, 'Aprobado', 1),
+('NT-DEMO-PR2', 'E0006', 'PR02', '2026-I', 14.00, 'Aprobado', 1)
+ON DUPLICATE KEY UPDATE nota = VALUES(nota), estado = 'Aprobado';
 
 -- Verificación de coherencia del seed
 SELECT 'usuarios_egresados' paso, COUNT(*) total

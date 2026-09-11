@@ -16,7 +16,7 @@ final class Validador
             'usuarios' => ['id' => 'codigo', 'campos' => [
                 ['n' => 'usuario',  'req' => true, 'et' => 'Usuario', 'unico' => true],
                 ['n' => 'clave',   'req' => true, 'et' => 'Clave', 'soloInsert' => true],
-                ['n' => 'rol',     'req' => true, 'et' => 'Rol', 'opciones' => ['Administrador','Secretaría','Tesorería','Estudiante','Docente']],
+                ['n' => 'rol',     'req' => true, 'et' => 'Rol', 'opciones' => ['Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado']],
                 ['n' => 'nombre',  'req' => true, 'et' => 'Nombre'],
                 ['n' => 'estado',  'req' => true, 'et' => 'Estado', 'opciones' => ['Activo','Inactivo']],
             ]],

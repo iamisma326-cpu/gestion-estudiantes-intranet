@@ -281,3 +281,46 @@ r = req("GET","/practicas/asistencias",JEF)
 check("jefe ve todas las asistencias", r.get("ok") and len(r["registros"]) >= 1)
 r = req("GET","/practicas/prestamos",JEF)
 check("jefe ve préstamos con alumno legible", r.get("ok") and all("estudianteNombre" in x for x in r["registros"]))
+
+print("== EGRESADOS: detección, confirmación con flip de rol, seguimiento, inserción ==")
+# preparar candidato pleno E0012 directo por BD (la prueba es de DETECCIÓN, no de matrícula):
+# matrícula vigente en CON (carrera de 1 unidad COM01) + nota aprobada
+import subprocess as _sp
+_sp.run(["mariadb","-u","root","gestion_estudiantes","-e",
+    "INSERT INTO matriculas (codigo,semestre,estudiante,carrera,ciclo,turno,tipo,condicion,estado,etapa,voucher_ok,foto_ok,fecha) VALUES ('MAT-E2E','2026-I','E0012','CON','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,CURDATE()) ON DUPLICATE KEY UPDATE estado='Matriculado', etapa='Matriculado'; "
+    "INSERT INTO notas (codigo,estudiante,unidad,semestre,nota,estado,veces) VALUES ('NT-E2E1','E0012','CON01','2026-I',16,'Aprobado',1) ON DUPLICATE KEY UPDATE nota=16, estado='Aprobado';"],
+    capture_output=True, text=True)
+r = req("GET","/egresados/candidatos",SEC)
+cand = next((c for c in r.get("registros",[]) if c["estudiante"]=="E0012" and c["listo"]), None)
+check("detección automática del candidato pleno", cand is not None, r)
+r = req("GET","/egresados/candidatos",EST)
+check("estudiante NO ve candidatos", not r.get("ok"))
+r = req("POST","/egresados/E0012/confirmar",DOC,{})
+check("docente NO confirma egreso", not r.get("ok"))
+r = req("POST","/egresados/E0012/confirmar",SEC,{"obs":"E2E: culminó CON"})
+check("secretaría confirma egreso", r.get("ok"), r)
+r = req("POST","/egresados/E0012/confirmar",SEC,{})
+check("doble confirmación bloqueada", not r.get("ok"))
+# flip de rol: E0012 no tiene usuario en el seed → el handler no lo notifica pero el egreso SÍ
+r = req("GET","/egresados",SEC)
+check("egreso registrado en lista", any(x["estudiante"]=="E0012" for x in r.get("registros",[])))
+# seguimiento: la egresada del seed (U008, 71893456)
+EGR = req("POST","/login",cuerpo={"usuario":"71893456","clave":"71893456"})["token"]
+r = req("GET","/egresados/mi-situacion",EGR)
+check("egresada ve su situación", r.get("ok") and r["registro"]["codigo"]=="EGR-0001")
+r = req("GET","/egresados/mi-situacion",SEC)
+check("secretaría no usa mi-situacion (403 por sin egreso)", not r.get("ok"))
+r = req("POST","/egresados/seguimiento",EGR,{"situacion":"Trabajando"})
+check("Trabajando sin empresa rechazado", not r.get("ok"))
+r = req("POST","/egresados/seguimiento",EGR,{"situacion":"Trabajando","empresa":"E2E SAC","cargo":"Analista","fechaIngreso":"2026-09-10","rangoSalarial":"S/1000-2500","relacionCarrera":"Sí","comentario":"e2e reporte","fecha":"2026-09-08"})
+check("egresada auto-reporta Trabajando", r.get("ok"), r)
+r = req("POST","/egresados/seguimiento",EGR,{"situacion":"Buscando","fecha":"2030-01-01"})
+check("fecha futura rechazada", not r.get("ok"))
+r = req("GET","/egresados/seguimiento",EGR)
+check("egresada solo ve SUS reportes", r.get("ok") and all(x["estudiante"]=="E0002" for x in r["registros"]))
+r = req("GET","/egresados/seguimiento",SEC)
+check("secretaría ve todos los reportes", r.get("ok") and any(x["estudiante"]=="E0002" for x in r["registros"]) and any(x["estudiante"]=="E0005" for x in r["registros"]))
+r = req("GET","/egresados/panel",SEC)
+p = r.get("registro",{})
+check("panel de inserción", r.get("ok") and p.get("egresados_total",0)>=2 and "tasa_insercion" in p and "dias_promedio_primer_empleo" in p)
+check("tasa de inserción calculada", p.get("tasa_insercion",0) > 0)

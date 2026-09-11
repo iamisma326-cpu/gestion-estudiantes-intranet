@@ -450,6 +450,23 @@ const ESQUEMA = {
       { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
       { n: "observaciones", tipo: "textarea", et: "Observaciones" }
     ]
+  },
+
+  /* ===== módulo egresados ===== */
+  seguimientoEgresado: {
+    id: "codigo",
+    campos: [
+      { n: "fecha", req: true, tipo: "date", et: "Fecha del reporte" },
+      { n: "situacion", req: true, opciones: ["Trabajando", "Buscando", "Estudiando", "Sin definir"], et: "Situación actual" },
+      { n: "empresa", et: "Empresa (si trabaja)" },
+      { n: "cargo", et: "Cargo (si trabaja)" },
+      { n: "fechaIngreso", tipo: "date", et: "Fecha de ingreso al trabajo" },
+      { n: "rangoSalarial", opciones: ["<S/1000", "S/1000-2500", "S/2500-4000", ">S/4000"], et: "Rango salarial" },
+      { n: "relacionCarrera", opciones: ["Sí", "Parcialmente", "No"], et: "¿Relación con la carrera?" },
+      { n: "nivelEstudios", opciones: ["Ninguno", "Técnico", "Universitario", "Maestría", "Doctorado"], et: "Nivel de estudios" },
+      { n: "estudiosDesc", et: "¿Qué estudia?" },
+      { n: "comentario", tipo: "textarea", et: "Comentario" }
+    ]
   }
 };
 
