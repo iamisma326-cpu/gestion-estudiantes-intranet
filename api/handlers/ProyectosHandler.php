@@ -85,9 +85,11 @@ final class ProyectosHandler
         if ($p['estado'] !== 'Publicado' && $p['autor_cod'] !== $u['codigo'] && !Auth::puedeAprobarProyecto($u)) {
             Responder::error(['Este proyecto aún no es público'], 403);
         }
-        /* +1 vista solo en Publicados */
+        /* +1 vista solo en Publicados (antes de armar la respuesta, para que el
+           contador ya refleje esta visita) */
         if ($p['estado'] === 'Publicado') {
             Database::ejecutar("UPDATE proyectos SET vistas = vistas + 1 WHERE codigo = ?", [$cod]);
+            $p['vistas'] = (int)$p['vistas'] + 1;
         }
         $reg = Tablas::filaAJs($p, 'proyectos');
         $reg['autorNombre'] = $p['autor_nombre'];
