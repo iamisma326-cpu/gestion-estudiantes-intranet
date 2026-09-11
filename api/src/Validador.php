@@ -163,6 +163,69 @@ final class Validador
                 ['n' => 'certificado', 'req' => true, 'tipo' => 'bool', 'et' => 'Emite certificado'],
                 ['n' => 'activo', 'req' => true, 'tipo' => 'bool', 'et' => 'Activo'],
             ]],
+            /* ===== módulo soporte (2026-09-10) ===== */
+            'tiposEquipo' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'codigo', 'req' => true, 'pk' => true, 'et' => 'Código', 'mayus' => true],
+                ['n' => 'nombre', 'req' => true, 'et' => 'Tipo de equipo'],
+            ]],
+            'laboratorios' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'codigo', 'req' => true, 'pk' => true, 'et' => 'Código', 'mayus' => true],
+                ['n' => 'nombre', 'req' => true, 'et' => 'Laboratorio'],
+                ['n' => 'ubicacion', 'et' => 'Ubicación'],
+                ['n' => 'responsable', 'et' => 'Responsable', 'ref' => 'usuarios'],
+                ['n' => 'activo', 'req' => true, 'tipo' => 'bool', 'et' => 'Activo'],
+            ]],
+            'practicantes' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'apellidos', 'req' => true, 'et' => 'Apellidos'],        /* → personas */
+                ['n' => 'nombres', 'req' => true, 'et' => 'Nombres'],            /* → personas */
+                ['n' => 'dni', 'req' => true, 'patron' => '/^\\d{8}$/', 'et' => 'DNI'],  /* → personas */
+                ['n' => 'correo', 'tipo' => 'email', 'et' => 'Correo'],           /* → personas */
+                ['n' => 'telefono', 'et' => 'Teléfono'],                          /* → personas */
+                ['n' => 'area', 'req' => true, 'et' => 'Área'],
+                ['n' => 'horarioEntrada', 'req' => true, 'et' => 'Hora entrada'],
+                ['n' => 'horarioSalida', 'req' => true, 'et' => 'Hora salida'],
+                ['n' => 'estado', 'req' => true, 'et' => 'Estado', 'opciones' => ['Activo','Finalizado','Retirado']],
+                ['n' => 'supervisor', 'et' => 'Supervisor', 'ref' => 'usuarios'],
+            ]],
+            'equipos' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'codigo', 'req' => true, 'pk' => true, 'et' => 'Código'],
+                ['n' => 'tipoEquipo', 'req' => true, 'ref' => 'tiposEquipo', 'et' => 'Tipo'],
+                ['n' => 'laboratorio', 'et' => 'Laboratorio', 'ref' => 'laboratorios'],
+                ['n' => 'nombre', 'req' => true, 'et' => 'Nombre del equipo'],
+                ['n' => 'marca', 'et' => 'Marca'],
+                ['n' => 'modelo', 'et' => 'Modelo'],
+                ['n' => 'serie', 'et' => 'Serie'],
+                ['n' => 'esPrestable', 'req' => true, 'tipo' => 'bool', 'et' => 'Prestable'],
+                ['n' => 'estado', 'req' => true, 'et' => 'Estado', 'opciones' => ['Operativo','Mantenimiento','Dañado','Baja']],
+            ]],
+            'mantenimientos' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'equipo', 'req' => true, 'ref' => 'equipos', 'et' => 'Equipo'],
+                ['n' => 'fecha', 'req' => true, 'tipo' => 'date', 'et' => 'Fecha'],
+                ['n' => 'tipo', 'req' => true, 'et' => 'Tipo', 'opciones' => ['Preventivo','Correctivo']],
+                ['n' => 'descripcion', 'req' => true, 'et' => 'Descripción'],
+                ['n' => 'costo', 'tipo' => 'number', 'min' => 0, 'et' => 'Costo (S/)'],
+            ]],
+            'reservasEquipos' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'equipo', 'req' => true, 'ref' => 'equipos', 'et' => 'Equipo'],
+                ['n' => 'fecha', 'req' => true, 'tipo' => 'date', 'et' => 'Fecha'],
+                ['n' => 'horaInicio', 'req' => true, 'et' => 'Hora inicio'],
+                ['n' => 'horaFin', 'req' => true, 'et' => 'Hora fin'],
+                ['n' => 'motivo', 'et' => 'Motivo'],
+            ]],
+            'incidencias' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'equipo', 'et' => 'Equipo', 'ref' => 'equipos'],
+                ['n' => 'laboratorio', 'et' => 'Laboratorio', 'ref' => 'laboratorios'],
+                ['n' => 'tipo', 'req' => true, 'et' => 'Tipo', 'opciones' => ['Hardware','Software','Red','Otro']],
+                ['n' => 'gravedad', 'req' => true, 'et' => 'Gravedad', 'opciones' => ['Baja','Media','Alta']],
+                ['n' => 'descripcion', 'req' => true, 'et' => 'Descripción'],
+            ]],
+            'proyectos' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'titulo', 'req' => true, 'et' => 'Título'],
+                ['n' => 'descripcion', 'req' => true, 'et' => 'Descripción'],
+                ['n' => 'carrera', 'et' => 'Carrera', 'ref' => 'carreras'],
+                ['n' => 'semestre', 'et' => 'Semestre', 'ref' => 'semestres'],
+                ['n' => 'autoresExt', 'et' => 'Colaboradores'],
+            ]],
         ];
     }
 

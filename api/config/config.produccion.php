@@ -22,7 +22,7 @@ return [
         'foto_reintentos'   => 3,        // (estudiantes.js:16)
     ],
     'roles' => [
-        'Administrador', 'Secretaría', 'Tesorería', 'Estudiante', 'Docente',
+        'Administrador', 'Secretaría', 'Tesorería', 'Estudiante', 'Docente', 'Soporte', 'Practicante',
     ],
     /* matriz de permisos — ESPEJO EXACTO de js/negocio/autenticacion.js:38-44 */
     'permisos' => [
@@ -32,5 +32,9 @@ return [
         'puedeValidarVoucher'    => ['Administrador', 'Tesorería'],
         'puedeAprobarFoto'       => ['Administrador', 'Secretaría'],
         'puedeValidarCertificado'=> ['Administrador', 'Secretaría'],
+        'puedeGestionarSoporte'    => ['Administrador', 'Soporte'],
+        'puedeResolverReserva'     => ['Administrador', 'Soporte', 'Practicante'],
+        'puedeGestionarIncidencias'=> ['Administrador', 'Soporte', 'Practicante'],
+        'puedeAprobarProyecto'     => ['Administrador', 'Secretaría'],
     ],
 ];

@@ -112,6 +112,10 @@ final class Auth
     public static function puedeValidarVoucher(array $u): bool    { return self::esRol($u, 'Administrador', 'Tesorería'); }
     public static function puedeAprobarFoto(array $u): bool       { return self::esRol($u, 'Administrador', 'Secretaría'); }
     public static function puedeValidarCertificado(array $u): bool { return self::esRol($u, 'Administrador', 'Secretaría'); }
+    public static function puedeGestionarSoporte(array $u): bool     { return self::esRol($u, 'Administrador', 'Soporte'); }
+    public static function puedeResolverReserva(array $u): bool      { return self::esRol($u, 'Administrador', 'Soporte', 'Practicante'); }
+    public static function puedeGestionarIncidencias(array $u): bool { return self::esRol($u, 'Administrador', 'Soporte', 'Practicante'); }
+    public static function puedeAprobarProyecto(array $u): bool     { return self::esRol($u, 'Administrador', 'Secretaría'); }
 
     /** Estudiante (código E####) asociado al usuario de sesión — 3NF: por persona */
     public static function estudianteDeUsuario(array $u): ?string

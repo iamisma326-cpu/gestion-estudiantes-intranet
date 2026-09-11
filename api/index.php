@@ -23,6 +23,10 @@ require __DIR__ . '/handlers/TramitesHandler.php';
 require __DIR__ . '/handlers/AcademicoHandler.php';
 require __DIR__ . '/handlers/RecursosHandler.php';
 require __DIR__ . '/handlers/TransversalHandler.php';
+require __DIR__ . '/handlers/SoporteHandler.php';
+require __DIR__ . '/handlers/ReservasHandler.php';
+require __DIR__ . '/handlers/IncidenciasHandler.php';
+require __DIR__ . '/handlers/ProyectosHandler.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -59,6 +63,11 @@ try {
     if ($recurso === 'academico')   { AcademicoHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'recursos')    { RecursosHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'reportes')    { RecursosHandler::reportes($metodo, array_slice($partes, 1)); }
+    /* ---------- módulo soporte + reservas + incidencias + proyectos (2026-09-10) ---------- */
+    if ($recurso === 'soporte')     { SoporteHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'reservas')    { ReservasHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'incidencias') { IncidenciasHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'proyectos')   { ProyectosHandler::manejar($metodo, array_slice($partes, 1)); }
 
     /* ---------- CRUD genérico: catálogos y entidades simples ---------- */
     $genericas = ['usuarios','carreras','turnos','ciclos','semestres','conceptosPago','tiposMatricula',

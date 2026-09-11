@@ -45,7 +45,9 @@ INSERT INTO personas (id, tipo_documento, numero_documento, apellidos, nombres, 
 (14,'Email','evargas@istpargentina.edu.pe','Vargas Ccama','Elena',NULL,NULL,NULL,NULL,'987654322','evargas@istpargentina.edu.pe'),
 (15,'Usuario','admin','Ramírez Soto','Carlos',NULL,NULL,NULL,NULL,NULL,NULL),
 (16,'Usuario','secretaria','Fernández Rojas','Lucía',NULL,NULL,NULL,NULL,NULL,NULL),
-(17,'Usuario','tesoreria','Quispe Alanoca','Marta',NULL,NULL,NULL,NULL,NULL,NULL);
+(17,'Usuario','tesoreria','Quispe Alanoca','Marta',NULL,NULL,NULL,NULL,NULL,NULL),
+(18,'DNI','74561111','Ríos Torres','Javier','M',NULL,NULL,NULL,'94561111','jrios@istpargentina.edu.pe'),
+(19,'DNI','71112233','García Torres','Ana María','F','2004-05-12','Av. Argentina 123','Cercado de Lima','91112233','agarcia@istpargentina.edu.pe');
 
 -- ---------- usuarios (bcrypt) ----------
 INSERT INTO usuarios (codigo, persona_id, usuario, clave_hash, rol, nombre, estado) VALUES
@@ -53,7 +55,9 @@ INSERT INTO usuarios (codigo, persona_id, usuario, clave_hash, rol, nombre, esta
 ('U002',16,'secretaria', '$2y$12$7C5v5qUWFjaijLZGWIlIUuqMwZyXPpoF3S5M4yaqsFQ3Y5txb5Bxu','Secretaría',   'Lucía Fernández Rojas','Activo'),
 ('U003',17,'tesoreria',  '$2y$12$HUI2cMjNmcwJc3sqYPvnI.q15n8nONtBM8o1gUDmxTXR5/Wvf7K/2','Tesorería',    'Marta Quispe Alanoca','Activo'),
 ('U004',1,'74296138',   '$2y$12$ymET3IOXZ6so4JHx4HBYS.PPSg6zoSGCkBliev3IEDxc9nnEQmRpu','Estudiante',   'Carlos Ismael Espinoza','Activo'),
-('U005',13,'docente',    '$2y$12$Dbww0dgEUBB0xPQBYv99ZOTaR048z82jUVDfKT1ayZ4/jLShvCqcq','Docente',      'Roberto Quispe Mamani','Activo');
+('U005',13,'docente',    '$2y$12$Dbww0dgEUBB0xPQBYv99ZOTaR048z82jUVDfKT1ayZ4/jLShvCqcq','Docente',      'Roberto Quispe Mamani','Activo'),
+('U006',18,'soporte',    '$2y$12$8TD9ybMv2vNc1tDxm622yuIjaMNhP7Hlp.iqKYPaW26t0NkYCtB/W','Soporte',     'Javier Ríos Torres','Activo'),
+('U007',19,'71112233',   '$2y$12$mJx3esWB9CdSESm4qRGaE.Tex7q8uN2M0JLnXMRnZbYqvHQ5yOqWa','Practicante', 'Ana María García Torres','Activo');
 
 -- ---------- catálogos 3NF ----------
 INSERT INTO tipos_tramite (codigo, tipo, orden) VALUES
@@ -276,7 +280,14 @@ INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
 ('certificadosExternos','CX',3,1),
 ('cursosExternos','CE',3,9),
 ('autoAsistenciaVentanas','V',4,2),
-('personas','P',1,18);
+('personas','P',1,18),
+('laboratorios','LB',1,4),
+('equipos','EQ-',4,13),
+('mantenimientos','MT-',4,3),
+('practicantes','P',3,2),
+('reservasEquipos','RES-',4,4),
+('incidencias','INC-',4,4),
+('proyectos','PRJ-',4,4);
 
 INSERT INTO meta (clave, valor) VALUES
 ('seed_version','2.1.0'),

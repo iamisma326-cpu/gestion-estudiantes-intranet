@@ -32,6 +32,15 @@ final class Tablas
         'certificadosExternos'=> 'certificados_externos',
         'notificaciones'      => 'notificaciones',
         'bitacora'            => 'bitacora',
+        'tiposEquipo'         => 'tipos_equipo',
+        'laboratorios'        => 'laboratorios',
+        'practicantes'        => 'practicantes',
+        'equipos'             => 'equipos',
+        'mantenimientos'      => 'mantenimientos',
+        'reservasEquipos'     => 'reservas_equipos',
+        'incidencias'         => 'incidencias',
+        'proyectos'           => 'proyectos',
+        'proyectosCategorias' => 'proyectos_categorias',
     ];
 
     public static function tabla(string $entidad): string
