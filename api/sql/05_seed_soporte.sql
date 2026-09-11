@@ -11,7 +11,17 @@ TRUNCATE TABLE proyectos_categorias; TRUNCATE TABLE proyectos;
 TRUNCATE TABLE incidencias; TRUNCATE TABLE reservas_equipos;
 TRUNCATE TABLE mantenimientos; TRUNCATE TABLE equipos;
 TRUNCATE TABLE practicantes; TRUNCATE TABLE laboratorios; TRUNCATE TABLE tipos_equipo;
+TRUNCATE TABLE prestamos_equipos; TRUNCATE TABLE asistencia_emergencia;
+TRUNCATE TABLE justificaciones; TRUNCATE TABLE asistencias_practicantes;
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------- secuencias del módulo prácticas (reset coherente con los seeds) ----------
+INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
+('asistenciasPracticantes','ASP-',4,5),
+('justificaciones','JUS-',4,4),
+('asistenciaEmergencia','AEM-',4,4),
+('prestamosEquipos','PRE-',4,4)
+ON DUPLICATE KEY UPDATE prefijo = VALUES(prefijo), ancho = VALUES(ancho), siguiente = VALUES(siguiente);
 
 -- ---------- personas nuevas: jefe de soporte + practicante ----------
 INSERT INTO personas (id, tipo_documento, numero_documento, apellidos, nombres, sexo, fecha_nac, direccion, distrito, telefono, correo) VALUES
@@ -89,3 +99,34 @@ INSERT INTO proyectos_categorias (proyecto, categoria) VALUES
 -- ---------- archivo demo de proyecto (PDF mínimo vía tabla archivos) ----------
 INSERT INTO archivos (entidad, registro, tipo_documento, mime, tamano, datos, subido_cod) VALUES
 ('proyectos','PRJ-0001','proyecto','application/pdf', 478, FROM_BASE64('JVBERi0xLjQgMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqIDQgMCBvYmo8PC9MZW5ndGggOTA+PnN0cmVhbSBCVCAvRjEgMTQgVGYgNzIgNzIwIFRkIChQUk9ZRUNUTyBERSBURU1QTyAtIFNJU1RFTUEgQVJHRU5USU5BKSAgVCBFVCBlbmRzdHJlYW0gZW5kb2JqIDUgMCBvYmo8PC9UeXBlL0ZvbnQvU3VidHlwZS9UeXBlMS9CYXNlRm9udC9IZWx2ZXRpY2E+PmVuZG9iaiB0cmFpbGVyPDwvUm9vdCAxIDAgUj4+'),'U004');
+
+-- ============================================================================
+-- MÓDULO DE PRÁCTICAS (labcontrol-style, 2026-09-11): asistencias del
+-- practicante P001, justificaciones, emergencias y préstamos a alumnos.
+-- ============================================================================
+
+-- ---------- asistencias del practicante P001 (entrada/salida diaria) ----------
+INSERT INTO asistencias_practicantes (codigo, practicante, fecha, hora_entrada, hora_salida, estado, observaciones) VALUES
+('ASP-0001','P001','2026-09-08','08:02:00','15:05:00','Completa',NULL),
+('ASP-0002','P001','2026-09-09','08:00:00','15:00:00','Completa',NULL),
+('ASP-0003','P001','2026-09-10','08:25:00','15:10:00','Tardanza','Llegó tarde por transporte'),
+('ASP-0004','P001',CURDATE(),'08:05:00',NULL,'Presente',NULL);
+
+-- ---------- justificaciones del practicante ----------
+INSERT INTO justificaciones (codigo, practicante, fecha_falta, tipo, motivo, estado, revisado_por, revisado_en) VALUES
+('JUS-0001','P001','2026-09-05','Tardanza','Llegué 20 minutos tarde por tráfico en la Av. Argentina.','Aprobada','U006','2026-09-06 10:00:00'),
+('JUS-0002','P001','2026-08-28','Inasistencia','Inasistencia por cita médica; adjunté certificado.','Aprobada','U006','2026-08-29 09:30:00'),
+('JUS-0003','P001','2026-09-11','Salida temprana','Salida anticipada por emergencia familiar.','Pendiente',NULL,NULL);
+
+-- ---------- asistencias de emergencia (cuando el jefe no está) ----------
+INSERT INTO asistencia_emergencia (codigo, practicante, fecha, hora, motivo, estado, validado_por, validado_en) VALUES
+('AEM-0001','P001','2026-09-03','08:10:00','El jefe de soporte no llegó a tiempo; marqué mi entrada manualmente.','Validada','U006','2026-09-03 15:00:00'),
+('AEM-0002','P001','2026-09-07','08:12:00','El sistema de marcación facial no funcionaba.','Validada','U006','2026-09-07 15:00:00'),
+('AEM-0003','P001',CURDATE(),'08:20:00','Jefe en reunión; registro mi entrada en espera de validación.','Pendiente',NULL,NULL);
+
+-- ---------- préstamos de equipos a alumnos ----------
+-- Nota: LAP-0001 prestado (vigente), LAP-0002 ya devuelto, LAP-0003 prestado hoy.
+INSERT INTO prestamos_equipos (codigo, equipo, estudiante, fecha_prestamo, hora_prestamo, fecha_devolucion, hora_devolucion, estado, observaciones, registrado_por) VALUES
+('PRE-0001','LAP-0002','E0001','2026-09-09','10:00:00','2026-09-09','13:30:00','Devuelto','Devuelto en buen estado','U007'),
+('PRE-0002','LAP-0001','E0002','2026-09-10','09:00:00',NULL,NULL,'Prestado','Práctica de laboratorio','U006'),
+('PRE-0003','LAP-0003','E0003',CURDATE(),'08:30:00',NULL,NULL,'Prestado','Trabajo de investigación','U007');

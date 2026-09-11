@@ -92,6 +92,15 @@ final class EntidadesHandler
         } elseif ($entidad === 'autoAsistenciaVentanas') {
             $select = "v.*, u.usuario AS creado_por";
             $from = "auto_asistencia_ventanas v LEFT JOIN usuarios u ON u.codigo = v.creado_por_cod";
+        } elseif ($entidad === 'equipos') {
+            $select = "eq.*, te.nombre AS tipoNombre, lb.nombre AS labNombre";
+            $from = "equipos eq LEFT JOIN tipos_equipo te ON te.codigo = eq.tipo_equipo LEFT JOIN laboratorios lb ON lb.codigo = eq.laboratorio";
+        } elseif ($entidad === 'practicantes') {
+            $select = "pr.*, pe.apellidos, pe.nombres, pe.numero_documento AS dni, pe.correo, pe.telefono";
+            $from = "practicantes pr JOIN personas pe ON pe.id = pr.persona_id";
+        } elseif ($entidad === 'mantenimientos') {
+            $select = "m.*, u.nombre AS realizadoPor";
+            $from = "mantenimientos m LEFT JOIN usuarios u ON u.codigo = m.realizado_cod";
         }
         $sql = "SELECT $select FROM $from" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
         $sql .= " ORDER BY `$idCampo` ASC";

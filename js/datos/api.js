@@ -253,5 +253,20 @@ const NegocioRemoto = {
   publicarProyecto: datos => Api.post("proyectos", datos),
   estadoProyecto: (cod, estado, motivo) => Api.post("proyectos/" + cod + "/estado", { estado, motivo }),
   descargarProyecto: cod => Api.get("proyectos/" + cod + "/descargar"),
-  eliminarProyecto: cod => Api.del("proyectos/" + cod)
+  eliminarProyecto: cod => Api.del("proyectos/" + cod),
+
+  /* ===== módulo de prácticas (labcontrol-style, 2026-09-11) ===== */
+  practicasPanel: () => Api.get("practicas/panel"),
+  practicasMiPerfil: () => Api.get("practicas/mi-perfil"),
+  practicasMarcar: accion => Api.post("practicas/asistencia/x/marcar", { accion }),
+  practicasAsistencias: () => Api.get("practicas/asistencias"),
+  practicasJustificaciones: () => Api.get("practicas/justificaciones"),
+  practicasEmergencias: () => Api.get("practicas/emergencias"),
+  practicasPrestamos: () => Api.get("practicas/prestamos"),
+  crearJustificacion: datos => Api.post("practicas/justificaciones", datos),
+  revisarJustificacion: (cod, estado) => Api.post("practicas/justificaciones/" + cod + "/revisar", { estado }),
+  registrarEmergencia: datos => Api.post("practicas/emergencias", datos),
+  validarEmergencia: (cod, estado) => Api.post("practicas/emergencias/" + cod + "/validar", { estado }),
+  registrarPrestamo: datos => Api.post("practicas/prestamos", datos),
+  devolverPrestamo: cod => Api.post("practicas/prestamos/" + cod + "/devolver", {})
 };

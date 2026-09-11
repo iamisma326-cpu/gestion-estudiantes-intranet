@@ -851,8 +851,95 @@ CREATE TABLE proyectos_categorias (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- 7. MÓDULO DE PRÁCTICAS (labcontrol-style, 2026-09-11): asistencias de
+--    practicantes, justificaciones, asistencia de emergencia y préstamos
+--    de equipos a alumnos. 3NF: sin duplicar DNI/nombres — todo por FK.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE asistencias_practicantes (
+  codigo           VARCHAR(20) NOT NULL,                      -- ASP-0001
+  practicante      VARCHAR(20) NOT NULL,                       -- FK practicantes
+  fecha            DATE NOT NULL,
+  hora_entrada     TIME NOT NULL,
+  hora_salida      TIME NULL,
+  estado           VARCHAR(20) NOT NULL DEFAULT 'Presente',    -- Presente|Completa|Tardanza|Salida
+  observaciones    VARCHAR(300) NULL,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_asp_practicante_dia (practicante, fecha),
+  KEY idx_asp_fecha (fecha),
+  CONSTRAINT fk_asp_practicante FOREIGN KEY (practicante) REFERENCES practicantes (codigo),
+  CONSTRAINT chk_asp_estado CHECK (estado IN ('Presente','Completa','Tardanza','Salida'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE justificaciones (
+  codigo           VARCHAR(20) NOT NULL,                      -- JUS-0001
+  practicante      VARCHAR(20) NOT NULL,                       -- FK practicantes
+  fecha_falta      DATE NOT NULL,
+  tipo             VARCHAR(20) NOT NULL DEFAULT 'Inasistencia', -- Tardanza|Inasistencia|Salida temprana
+  motivo           VARCHAR(500) NOT NULL,
+  estado           VARCHAR(20) NOT NULL DEFAULT 'Pendiente',  -- Pendiente|Aprobada|Rechazada
+  revisado_por     VARCHAR(20) NULL,                            -- FK usuarios (jefe)
+  revisado_en      DATETIME NULL,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_jus_practicante_fecha (practicante, fecha_falta),
+  KEY idx_jus_estado (estado),
+  CONSTRAINT fk_jus_practicante FOREIGN KEY (practicante) REFERENCES practicantes (codigo),
+  CONSTRAINT fk_jus_revisor FOREIGN KEY (revisado_por) REFERENCES usuarios (codigo) ON DELETE SET NULL,
+  CONSTRAINT chk_jus_tipo CHECK (tipo IN ('Tardanza','Inasistencia','Salida temprana')),
+  CONSTRAINT chk_jus_estado CHECK (estado IN ('Pendiente','Aprobada','Rechazada'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE asistencia_emergencia (
+  codigo           VARCHAR(20) NOT NULL,                      -- AEM-0001
+  practicante      VARCHAR(20) NOT NULL,                       -- FK practicantes
+  fecha            DATE NOT NULL,
+  hora             TIME NOT NULL,
+  motivo           VARCHAR(500) NOT NULL,
+  estado           VARCHAR(20) NOT NULL DEFAULT 'Pendiente',  -- Pendiente|Validada|Rechazada
+  validado_por     VARCHAR(20) NULL,                            -- FK usuarios (jefe)
+  validado_en      DATETIME NULL,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_aem_practicante_fecha (practicante, fecha),
+  KEY idx_aem_estado (estado),
+  CONSTRAINT fk_aem_practicante FOREIGN KEY (practicante) REFERENCES practicantes (codigo),
+  CONSTRAINT fk_aem_validador FOREIGN KEY (validado_por) REFERENCES usuarios (codigo) ON DELETE SET NULL,
+  CONSTRAINT chk_aem_estado CHECK (estado IN ('Pendiente','Validada','Rechazada'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE prestamos_equipos (
+  codigo           VARCHAR(20) NOT NULL,                      -- PRE-0001
+  equipo          VARCHAR(20) NOT NULL,                       -- FK equipos
+  estudiante      VARCHAR(20) NOT NULL,                       -- FK estudiantes
+  fecha_prestamo  DATE NOT NULL,
+  hora_prestamo   TIME NOT NULL,
+  fecha_devolucion DATE NULL,
+  hora_devolucion  TIME NULL,
+  estado          VARCHAR(20) NOT NULL DEFAULT 'Prestado',    -- Prestado|Devuelto|Vencido
+  observaciones   VARCHAR(300) NULL,
+  registrado_por  VARCHAR(20) NOT NULL,                        -- FK usuarios (practicante/jefe/soporte)
+  vigente_prestado TINYINT GENERATED ALWAYS AS (IF(estado = 'Prestado', 1, NULL)) STORED,
+  creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado     DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  UNIQUE KEY uq_pre_equipo_vigente (equipo, vigente_prestado),
+  KEY idx_pre_estudiante (estudiante),
+  KEY idx_pre_estado (estado),
+  CONSTRAINT fk_pre_equipo FOREIGN KEY (equipo) REFERENCES equipos (codigo),
+  CONSTRAINT fk_pre_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
+  CONSTRAINT fk_pre_registrador FOREIGN KEY (registrado_por) REFERENCES usuarios (codigo),
+  CONSTRAINT chk_pre_estado CHECK (estado IN ('Prestado','Devuelto','Vencido'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- 7. SECUENCIAS de códigos nuevos
 -- ---------------------------------------------------------------------------
+
 
 
 -- ---------------------------------------------------------------------------

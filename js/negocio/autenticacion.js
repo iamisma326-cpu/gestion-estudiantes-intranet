@@ -65,7 +65,8 @@ const Sesion = {
       { id: "reservas",      et: "Reservas de equipos",   roles: "TODOS" },
       { id: "incidencias",   et: "Incidencias",           roles: "TODOS" },
       { id: "proyectos",     et: "Repositorio de proyectos", roles: "TODOS" },
-      { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte", "Practicante"] }
+      { id: "practicante",   et: "Mis Prácticas",         roles: ["Practicante"] },
+      { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte"] }
     ];
     return M.filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)));
   }

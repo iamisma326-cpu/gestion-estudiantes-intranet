@@ -17,6 +17,7 @@ const Router = {
     incidencias: () => VistaIncidencias,
     proyectos: () => VistaProyectos,
     soporte: () => VistaSoporte,
+    practicante: () => VistaPracticante,
     "academica": () => VistaAcademica,
     "recursos": () => VistaRecursos
   },

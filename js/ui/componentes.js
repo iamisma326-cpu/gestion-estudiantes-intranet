@@ -105,6 +105,8 @@ const UI = {
         html += '<select name="' + c.n + '"' + req + ">" + this.opcionesLista(c.opciones, v, true) + "</select>";
       } else if (c.ref) {
         html += '<select name="' + c.n + '"' + req + ">" + this.opciones(c.ref, v, true) + "</select>";
+      } else if (c.tipo === "textarea") {
+        html += '<textarea name="' + c.n + '" rows="3"' + req + ">" + UI.esc(v) + "</textarea>";
       } else {
         const tipo = c.tipo === "number" ? "number" : c.tipo === "date" ? "date" : c.tipo === "time" ? "time" : c.tipo === "email" ? "email" : "text";
         html += '<input type="' + tipo + '" name="' + c.n + '" value="' + UI.esc(v) + '"' + req + (c.min != null ? " min=\"" + c.min + "\"" : "") + (c.max != null ? " max=\"" + c.max + "\"" : "") + ">";

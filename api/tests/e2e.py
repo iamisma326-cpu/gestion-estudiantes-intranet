@@ -214,3 +214,70 @@ r = req("GET","/soporte/equipos",EST)
 check("estudiante lee inventario", r.get("ok") and len(r.get("registros",[]))>=12)
 r = req("POST","/soporte/equipos",EST,{"codigo":"X","tipoEquipo":"LAP","nombre":"no"})
 check("estudiante NO escribe inventario", not r.get("ok"))
+
+print("== MODULO PRACTICAS (labcontrol-style): asistencias, justificaciones, emergencias, préstamos ==")
+PRAC = req("POST","/login",cuerpo={"usuario":"71112233","clave":"71112233"})["token"]
+JEF  = req("POST","/login",cuerpo={"usuario":"soporte","clave":"soporte123"})["token"]
+
+# panel del practicante con sus métricas
+r = req("GET","/practicas/panel",PRAC)
+check("panel practicante", r.get("ok") and r["registro"]["mis_asistencias"] >= 1 and "mi_asistencia_hoy" in r["registro"])
+r = req("GET","/practicas/mi-perfil",PRAC)
+check("mi perfil", r.get("ok") and r["registro"]["codigo"] == "P001")
+
+# marcar entrada duplicada HOY (seed ASP-0004 ya tiene entrada) → bloqueado
+r = req("POST","/practicas/asistencia/x/marcar",PRAC,{"accion":"entrada"})
+check("entrada duplicada bloqueada", not r.get("ok") and "Ya registró" in r["errores"][0])
+# marcar salida → ok, y estado Salida (antes de horario de salida del seed 15:00 en hora real podría variar)
+r = req("POST","/practicas/asistencia/x/marcar",PRAC,{"accion":"salida"})
+check("salida registrada", r.get("ok") and r["registro"]["estado"] in ("Salida","Completa"))
+# salida duplicada → bloqueada
+r = req("POST","/practicas/asistencia/x/marcar",PRAC,{"accion":"salida"})
+check("salida duplicada bloqueada", not r.get("ok"))
+r = req("POST","/practicas/asistencia/x/marcar",JEF,{"accion":"entrada"})
+check("jefe NO marca con la API del practicante", not r.get("ok"))
+
+# justificaciones: crear + jefe aprueba + duplicada por fecha
+r = req("POST","/practicas/justificaciones",PRAC,{"tipo":"Tardanza","fechaFalta":"2026-09-02","motivo":"Tráfico en la Av. Argentina, llegué 15 min tarde"})
+check("justificación creada", r.get("ok"))
+JUS2 = r.get("registro",{}).get("codigo","")
+r = req("POST","/practicas/justificaciones",PRAC,{"tipo":"Tardanza","fechaFalta":"2026-09-02","motivo":"otra vez mismo día"})
+check("justificación duplicada por fecha bloqueada", not r.get("ok"))
+r = req("POST",f"/practicas/justificaciones/{JUS2}/revisar",JEF,{"estado":"Aprobada"})
+check("jefe aprueba justificación", r.get("ok"))
+r = req("POST",f"/practicas/justificaciones/{JUS2}/revisar",JEF,{"estado":"Rechazada"})
+check("revisión doble bloqueada", not r.get("ok"))
+r = req("POST","/practicas/justificaciones",PRAC,{"tipo":"Tardanza","fechaFalta":"2026-09-01","motivo":"corto"})
+check("motivo corto rechazado", not r.get("ok"))
+
+# emergencias: crear en fecha distinta simulando (usar la de seed AEM-0003 hoy), jefe valida
+r = req("GET","/practicas/emergencias",JEF)
+EMG = next((x["codigo"] for x in r.get("registros",[]) if x["estado"]=="Pendiente"), None)
+check("jefe ve emergencias pendientes", EMG is not None)
+r = req("POST",f"/practicas/emergencias/{EMG}/validar",PRAC,{"estado":"Validada"})
+check("practicante NO valida emergencia", not r.get("ok"))
+r = req("POST",f"/practicas/emergencias/{EMG}/validar",JEF,{"estado":"Validada"})
+check("jefe valida emergencia", r.get("ok"))
+
+# préstamos: LAP-0001 activo (seed PRE-0002) → doble préstamo bloqueado; LAP-0002 libre → ok; devolución
+r = req("POST","/practicas/prestamos",JEF,{"equipo":"LAP-0001","estudiante":"E0001","observaciones":"doble"})
+check("doble préstamo bloqueado", not r.get("ok") and "préstamo activo" in r["errores"][0])
+r = req("POST","/practicas/prestamos",PRAC,{"equipo":"LAP-0002","estudiante":"E0001","observaciones":"e2e"})
+check("préstamo registrado", r.get("ok"))
+PRE2 = r.get("registro",{}).get("codigo","")
+r = req("POST",f"/practicas/prestamos/{PRE2}/devolver",JEF,{})
+check("devolución registrada", r.get("ok"))
+r = req("POST",f"/practicas/prestamos/{PRE2}/devolver",JEF,{})
+check("devolución doble bloqueada", not r.get("ok"))
+r = req("POST","/practicas/prestamos",PRAC,{"equipo":"PRO-0001","estudiante":"E0001","observaciones":"no prestar proyector"})
+# PRO-0001 es prestable en el seed → este préstamo SÍ se permite; lo devolvemos para no dejar ruido
+if r.get("ok"):
+    req("POST",f"/practicas/prestamos/{r['registro']['codigo']}/devolver",JEF,{})
+
+# practicante ve solo lo suyo; jefe ve todo
+r = req("GET","/practicas/justificaciones",PRAC)
+check("practicante solo ve sus justificaciones", r.get("ok") and all(x["practicante"]=="P001" for x in r["registros"]))
+r = req("GET","/practicas/asistencias",JEF)
+check("jefe ve todas las asistencias", r.get("ok") and len(r["registros"]) >= 1)
+r = req("GET","/practicas/prestamos",JEF)
+check("jefe ve préstamos con alumno legible", r.get("ok") and all("estudianteNombre" in x for x in r["registros"]))

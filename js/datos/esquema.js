@@ -432,6 +432,24 @@ const ESQUEMA = {
       { n: "semestre", ref: "semestres", et: "Semestre" },
       { n: "autoresExt", et: "Colaboradores" }
     ]
+  },
+
+  /* ===== módulo de prácticas (labcontrol-style) ===== */
+  justificaciones: {
+    id: "codigo",
+    campos: [
+      { n: "tipo", req: true, opciones: ["Tardanza", "Inasistencia", "Salida temprana"], et: "Tipo" },
+      { n: "fechaFalta", req: true, tipo: "date", et: "Fecha de la falta" },
+      { n: "motivo", req: true, tipo: "textarea", et: "Motivo" }
+    ]
+  },
+  prestamosEquipos: {
+    id: "codigo",
+    campos: [
+      { n: "equipo", req: true, ref: "equipos", et: "Equipo" },
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "observaciones", tipo: "textarea", et: "Observaciones" }
+    ]
   }
 };
 

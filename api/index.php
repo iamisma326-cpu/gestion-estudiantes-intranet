@@ -27,6 +27,7 @@ require __DIR__ . '/handlers/SoporteHandler.php';
 require __DIR__ . '/handlers/ReservasHandler.php';
 require __DIR__ . '/handlers/IncidenciasHandler.php';
 require __DIR__ . '/handlers/ProyectosHandler.php';
+require __DIR__ . '/handlers/PracticasHandler.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -68,11 +69,13 @@ try {
     if ($recurso === 'reservas')    { ReservasHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'incidencias') { IncidenciasHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'proyectos')   { ProyectosHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'practicas')   { PracticasHandler::manejar($metodo, array_slice($partes, 1)); }
 
     /* ---------- CRUD genérico: catálogos y entidades simples ---------- */
     $genericas = ['usuarios','carreras','turnos','ciclos','semestres','conceptosPago','tiposMatricula',
                   'docentes','unidadesDidacticas','horarios','vacantes','encuestas','carnes',
-                  'autoAsistenciaVentanas','notas','asistencias','encuestasRespuestas'];
+                  'autoAsistenciaVentanas','notas','asistencias','encuestasRespuestas',
+                  'tiposEquipo','laboratorios','equipos','practicantes','mantenimientos'];
     if (in_array($recurso, $genericas, true)) {
         EntidadesHandler::manejar($recurso, $metodo, array_slice($partes, 1));
     }

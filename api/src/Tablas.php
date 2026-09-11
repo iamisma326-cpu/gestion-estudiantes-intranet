@@ -41,6 +41,10 @@ final class Tablas
         'incidencias'         => 'incidencias',
         'proyectos'           => 'proyectos',
         'proyectosCategorias' => 'proyectos_categorias',
+        'asistenciasPracticantes' => 'asistencias_practicantes',
+        'justificaciones'      => 'justificaciones',
+        'asistenciaEmergencia' => 'asistencia_emergencia',
+        'prestamosEquipos'     => 'prestamos_equipos',
     ];
 
     public static function tabla(string $entidad): string
