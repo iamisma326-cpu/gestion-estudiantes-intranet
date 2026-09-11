@@ -40,6 +40,10 @@ const Sesion = {
   puedeEditarMatriculas() { return this.esRol("Administrador", "Secretaría"); },
   puedeGestionarTramites() { return this.esRol("Administrador", "Secretaría"); },
   puedeRegistrarPagos() { return this.esRol("Administrador", "Secretaría", "Tesorería"); },
+  puedeGestionarSoporte() { return this.esRol("Administrador", "Soporte"); },
+  puedeResolverReserva() { return this.esRol("Administrador", "Soporte", "Practicante"); },
+  puedeGestionarIncidencias() { return this.esRol("Administrador", "Soporte", "Practicante"); },
+  puedeAprobarProyecto() { return this.esRol("Administrador", "Secretaría"); },
 
   /* el código de estudiante del usuario (resuelto por FK en el servidor) */
   estudianteCodigo() { return this.estudiante || null; },
@@ -57,7 +61,11 @@ const Sesion = {
       { id: "tramites",      et: "Trámites",              roles: ["Administrador", "Secretaría", "Estudiante"] },
       { id: "pagos",         et: "Pagos",                 roles: ["Administrador", "Secretaría", "Tesorería", "Estudiante"] },
       { id: "reportes",      et: "Reportes y Nóminas",    roles: ["Administrador", "Secretaría"] },
-      { id: "bitacora",      et: "Bitácora",              roles: ["Administrador", "Secretaría"] }
+      { id: "bitacora",      et: "Bitácora",              roles: ["Administrador", "Secretaría"] },
+      { id: "reservas",      et: "Reservas de equipos",   roles: "TODOS" },
+      { id: "incidencias",   et: "Incidencias",           roles: "TODOS" },
+      { id: "proyectos",     et: "Repositorio de proyectos", roles: "TODOS" },
+      { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte", "Practicante"] }
     ];
     return M.filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)));
   }

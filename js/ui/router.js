@@ -13,6 +13,10 @@ const Router = {
     reportes: () => VistaReportes,
     bitacora: () => VistaBitacora,
     "mis-cursos": () => VistaDocente,
+    reservas: () => VistaReservas,
+    incidencias: () => VistaIncidencias,
+    proyectos: () => VistaProyectos,
+    soporte: () => VistaSoporte,
     "academica": () => VistaAcademica,
     "recursos": () => VistaRecursos
   },

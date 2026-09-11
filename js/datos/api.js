@@ -91,6 +91,8 @@ const Store = {
   /* entidades que se cargan completas al hidratar (todas: el sistema es pequeño) */
   _entidades: ["usuarios","carreras","turnos","ciclos","semestres","conceptosPago","tiposMatricula",
                "docentes","unidadesDidacticas","estudiantes","vacantes","matriculas","pagos",
+               "laboratorios","tiposEquipo","equipos","practicantes","mantenimientos",
+               "reservasEquipos","incidencias","proyectos",
                "tramites","carnes","horarios","notas","asistencias","autoAsistenciaVentanas",
                "encuestas","encuestasRespuestas","evaluaciones","silabos","cursosExternos",
                "certificadosExternos","notificaciones","bitacora"],
@@ -230,5 +232,26 @@ const NegocioRemoto = {
 
   /* reportes */
   nomina: (sem, carrera, ciclo, turno) => Api.get("reportes/nomina?semestre=" + encodeURIComponent(sem) + "&carrera=" + encodeURIComponent(carrera) + "&ciclo=" + encodeURIComponent(ciclo) + "&turno=" + encodeURIComponent(turno)),
-  dashboard: () => Api.get("reportes/dashboard")
+  dashboard: () => Api.get("reportes/dashboard"),
+
+  /* ===== módulo soporte + reservas + incidencias + proyectos (2026-09-10) ===== */
+  soportePanel: () => Api.get("soporte/panel"),
+  soporteLista: ent => Api.get("soporte/" + ent),
+  soporteCrear: (ent, datos) => Api.post("soporte/" + ent, datos),
+  soporteActualizar: (ent, cod, datos) => Api.put("soporte/" + ent + "/" + cod, datos),
+  soporteEliminar: (ent, cod) => Api.del("soporte/" + ent + "/" + cod),
+
+  equiposDisponibles: (fecha, hi, hf) => Api.get("reservas/equipos-disponibles?fecha=" + encodeURIComponent(fecha) + "&horaInicio=" + encodeURIComponent(hi) + "&horaFin=" + encodeURIComponent(hf)),
+  crearReserva: datos => Api.post("reservas", datos),
+  cambiarEstadoReserva: (cod, estado, obs) => Api.post("reservas/" + cod + "/estado", { estado, observaciones: obs || "" }),
+
+  reportarIncidencia: datos => Api.post("incidencias", datos),
+  asignarIncidencia: cod => Api.post("incidencias/" + cod + "/asignar", {}),
+  resolverIncidencia: (cod, solucion) => Api.post("incidencias/" + cod + "/resolver", { solucion }),
+  rechazarIncidencia: (cod, motivo) => Api.post("incidencias/" + cod + "/rechazar", { motivo }),
+
+  publicarProyecto: datos => Api.post("proyectos", datos),
+  estadoProyecto: (cod, estado, motivo) => Api.post("proyectos/" + cod + "/estado", { estado, motivo }),
+  descargarProyecto: cod => Api.get("proyectos/" + cod + "/descargar"),
+  eliminarProyecto: cod => Api.del("proyectos/" + cod)
 };

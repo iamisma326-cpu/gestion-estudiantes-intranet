@@ -344,6 +344,94 @@ const ESQUEMA = {
       { n: "accion", req: true, et: "Acción" },
       { n: "detalle", et: "Detalle" }
     ]
+  },
+  /* ===== módulo soporte (2026-09-10) ===== */
+  laboratorios: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "nombre", req: true, et: "Laboratorio" },
+      { n: "ubicacion", et: "Ubicación" },
+      { n: "responsable", ref: "usuarios", et: "Responsable" },
+      { n: "activo", req: true, tipo: "bool", et: "Activo" }
+    ]
+  },
+  tiposEquipo: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "nombre", req: true, et: "Tipo de equipo" }
+    ]
+  },
+  equipos: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, et: "Código" },
+      { n: "tipoEquipo", req: true, ref: "tiposEquipo", et: "Tipo" },
+      { n: "laboratorio", ref: "laboratorios", et: "Laboratorio" },
+      { n: "nombre", req: true, et: "Nombre del equipo" },
+      { n: "marca", et: "Marca" },
+      { n: "modelo", et: "Modelo" },
+      { n: "serie", et: "Serie" },
+      { n: "esPrestable", req: true, tipo: "bool", et: "Prestable" },
+      { n: "estado", req: true, opciones: ["Operativo","Mantenimiento","Dañado","Baja"], et: "Estado" }
+    ]
+  },
+  practicantes: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, soloLectura: true, et: "Código" },
+      { n: "apellidos", req: true, et: "Apellidos" },
+      { n: "nombres", req: true, et: "Nombres" },
+      { n: "dni", req: true, et: "DNI" },
+      { n: "correo", et: "Correo" },
+      { n: "telefono", et: "Teléfono" },
+      { n: "area", req: true, et: "Área" },
+      { n: "horarioEntrada", req: true, et: "Hora entrada" },
+      { n: "horarioSalida", req: true, et: "Hora salida" },
+      { n: "estado", req: true, opciones: ["Activo","Finalizado","Retirado"], et: "Estado" },
+      { n: "supervisor", ref: "usuarios", et: "Supervisor" }
+    ]
+  },
+  mantenimientos: {
+    id: "codigo",
+    campos: [
+      { n: "equipo", req: true, ref: "equipos", et: "Equipo" },
+      { n: "fecha", req: true, tipo: "date", et: "Fecha" },
+      { n: "tipo", req: true, opciones: ["Preventivo","Correctivo"], et: "Tipo" },
+      { n: "descripcion", req: true, et: "Descripción" },
+      { n: "costo", tipo: "number", min: 0, et: "Costo (S/)" }
+    ]
+  },
+  reservasEquipos: {
+    id: "codigo",
+    campos: [
+      { n: "equipo", req: true, ref: "equipos", et: "Equipo" },
+      { n: "fecha", req: true, tipo: "date", et: "Fecha" },
+      { n: "horaInicio", req: true, et: "Hora inicio" },
+      { n: "horaFin", req: true, et: "Hora fin" },
+      { n: "motivo", et: "Motivo" }
+    ]
+  },
+  incidencias: {
+    id: "codigo",
+    campos: [
+      { n: "equipo", ref: "equipos", et: "Equipo" },
+      { n: "laboratorio", ref: "laboratorios", et: "Laboratorio" },
+      { n: "tipo", req: true, opciones: ["Hardware","Software","Red","Otro"], et: "Tipo" },
+      { n: "gravedad", req: true, opciones: ["Baja","Media","Alta"], et: "Gravedad" },
+      { n: "descripcion", req: true, et: "Descripción" }
+    ]
+  },
+  proyectos: {
+    id: "codigo",
+    campos: [
+      { n: "titulo", req: true, et: "Título" },
+      { n: "descripcion", req: true, et: "Descripción" },
+      { n: "carrera", ref: "carreras", et: "Carrera" },
+      { n: "semestre", ref: "semestres", et: "Semestre" },
+      { n: "autoresExt", et: "Colaboradores" }
+    ]
   }
 };
 
