@@ -287,7 +287,7 @@ print("== EGRESADOS: detección, confirmación con flip de rol, seguimiento, ins
 # matrícula vigente en CON (carrera de 1 unidad COM01) + nota aprobada
 import subprocess as _sp
 _sp.run(["mariadb","-u","root","gestion_estudiantes","-e",
-    "INSERT INTO matriculas (codigo,semestre,estudiante,carrera,ciclo,turno,tipo,condicion,estado,etapa,voucher_ok,foto_ok,fecha) VALUES ('MAT-E2E','2026-I','E0012','CON','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,CURDATE()) ON DUPLICATE KEY UPDATE estado='Matriculado', etapa='Matriculado'; "
+    "INSERT INTO matriculas (codigo,semestre,estudiante,carrera,ciclo,turno,tipo,condicion,estado,etapa,voucher_ok,foto_ok,fecha) VALUES ('MAT-E2E','2026-I','E0012','CON','C1','M','TM1','Ingresante','Matriculado','Matriculado',1,1,CURDATE()) ON DUPLICATE KEY UPDATE estado='Matriculado', etapa='Matriculado'; "
     "INSERT INTO notas (codigo,estudiante,unidad,semestre,nota,estado,veces) VALUES ('NT-E2E1','E0012','CON01','2026-I',16,'Aprobado',1) ON DUPLICATE KEY UPDATE nota=16, estado='Aprobado';"],
     capture_output=True, text=True)
 r = req("GET","/egresados/candidatos",SEC)

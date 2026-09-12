@@ -100,7 +100,7 @@ const ESQUEMA = {
       { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
       { n: "ciclo", req: true, ref: "ciclos", et: "Ciclo" },
       { n: "turno", req: true, ref: "turnos", et: "Turno" },
-      { n: "tipo", req: true, opciones: ["Ordinaria", "Extemporánea", "Extraordinaria", "Traslado Interno", "Traslado Externo"], et: "Tipo" },
+      { n: "tipo", req: true, ref: "tiposMatricula", et: "Tipo" },
       { n: "condicion", req: true, opciones: ["Ingresante", "Promovido", "Promovido con curso a cargo", "Repitente", "Reingresante", "Traslado"], et: "Condición" },
       { n: "estado", req: true, opciones: ["En trámite", "Matriculado", "Reservada", "Anulada"], et: "Estado" },
       { n: "etapa", opciones: ETAPAS_MATRICULA, et: "Etapa documental" },

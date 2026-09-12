@@ -248,7 +248,7 @@ CREATE TABLE matriculas (
   carrera             VARCHAR(10) NOT NULL,
   ciclo               VARCHAR(10) NOT NULL,
   turno               VARCHAR(10) NOT NULL,
-  tipo                VARCHAR(30) NOT NULL,
+  tipo                VARCHAR(10) NOT NULL,                  -- FK tipos_matricula (auditoría 3NF 2026-09-11)
   condicion           VARCHAR(40) NOT NULL,
   estado              VARCHAR(20) NOT NULL,
   etapa               VARCHAR(30) NULL,
@@ -263,18 +263,17 @@ CREATE TABLE matriculas (
   creado              DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado         DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  UNIQUE KEY uq_mat_vigente (estudiante, semestre, estado_vigente),   -- máx 1 matrícula no-anulada por est+sem
+  UNIQUE KEY uq_mat_vigente (estudiante, semestre, estado_vigente),   -- máx 1 matrícula no-anulada por est+sem (cubre FK estudiante)
   KEY idx_matriculas_filtro (semestre, carrera, turno, estado),
-  KEY idx_matriculas_estudiante (estudiante),
   CONSTRAINT fk_mat_semestre  FOREIGN KEY (semestre)  REFERENCES semestres (codigo),
   CONSTRAINT fk_mat_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
   CONSTRAINT fk_mat_carrera   FOREIGN KEY (carrera)   REFERENCES carreras (codigo),
   CONSTRAINT fk_mat_ciclo     FOREIGN KEY (ciclo)      REFERENCES ciclos (codigo),
   CONSTRAINT fk_mat_turno     FOREIGN KEY (turno)      REFERENCES turnos (codigo),
+  CONSTRAINT fk_mat_tipo      FOREIGN KEY (tipo)       REFERENCES tipos_matricula (codigo),
   CONSTRAINT fk_mat_conformidad FOREIGN KEY (conformidad_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT chk_mat_estado    CHECK (estado IN ('En trámite','Matriculado','Reservada','Anulada')),
-  CONSTRAINT chk_mat_condicion CHECK (condicion IN ('Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado')),
-  CONSTRAINT chk_mat_tipo      CHECK (tipo IN ('Ordinaria','Extemporánea','Extraordinaria','Traslado Interno','Traslado Externo'))
+  CONSTRAINT chk_mat_condicion CHECK (condicion IN ('Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE matricula_cursos (                              -- m.cursos[]
@@ -315,7 +314,7 @@ CREATE TABLE pagos (
   CONSTRAINT fk_pagos_validador FOREIGN KEY (validado_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT chk_pagos_monto   CHECK (monto >= 0.01),
   CONSTRAINT chk_pagos_voucher CHECK (voucher_estado IN ('Sin voucher','Pendiente','Aprobado','Rechazado'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) COMMENT='tipo_pago denormalizado: derivable de conceptos_pago.tipo_pago; duplicación estable (el tipo no cambia tras crear el pago), evita JOIN en hot path de tesorería' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
 -- TRÁMITES (3NF: tipo_tramite → catálogo; requisitos referencian catálogo)
@@ -766,7 +765,6 @@ CREATE TABLE reservas_equipos (
   creado           DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado      DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  KEY idx_res_equipo_fecha (equipo, fecha),
   KEY idx_res_solicitante (solicitante_cod),
   KEY idx_res_estado (estado),
   CONSTRAINT fk_res_equipo     FOREIGN KEY (equipo) REFERENCES equipos (codigo),
@@ -774,7 +772,7 @@ CREATE TABLE reservas_equipos (
   CONSTRAINT fk_res_resuelve   FOREIGN KEY (resuelto_cod) REFERENCES usuarios (codigo) ON DELETE SET NULL,
   CONSTRAINT chk_res_estado CHECK (estado IN ('Pendiente','Aprobada','Rechazada','Devuelta','Anulada')),
   CONSTRAINT chk_res_horas CHECK (hora_inicio < hora_fin),
-  UNIQUE KEY uq_res_equipo_fecha_hora (equipo, fecha, hora_inicio)
+  UNIQUE KEY uq_res_equipo_fecha_hora (equipo, fecha, hora_inicio)   -- cubre FK equipo (idx_res_equipo_fecha eliminado por redundante)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

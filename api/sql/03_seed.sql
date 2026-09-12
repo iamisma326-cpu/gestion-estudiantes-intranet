@@ -159,9 +159,9 @@ INSERT INTO estudiantes (codigo, persona_id, estado_civil, ocupacion, foto_estad
 
 -- ---------- matrículas demo (3, flujo V2 completo) ----------
 INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha_conformidad, conformidad_cod, fecha, observaciones_cursos) VALUES
-('MAT-2026I-001','2026-I','E0001','CEI','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','U002','2026-03-11',''),
-('MAT-2026I-002','2026-I','E0002','CON','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','U002','2026-03-12',''),
-('MAT-2026I-003','2026-I','E0003','CEI','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','U002','2026-03-13','');
+('MAT-2026I-001','2026-I','E0001','CEI','C1','M','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','U002','2026-03-11',''),
+('MAT-2026I-002','2026-I','E0002','CON','C1','N','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','U002','2026-03-12',''),
+('MAT-2026I-003','2026-I','E0003','CEI','C1','N','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','U002','2026-03-13','');
 
 -- ---------- pagos demo (6) ----------
 INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo_pago, voucher_estado, motivo_rechazo, fecha_validacion, validado_cod, intentos) VALUES

@@ -141,7 +141,7 @@ const VistaMatriculas = {
       '<div class="campo"><label>Carrera</label><select name="carrera" id="m-carrera">' + UI.opciones("carreras", prop.carrera) + "</select></div>" +
       '<div class="campo"><label>Ciclo</label><select name="ciclo" id="m-ciclo">' + UI.opciones("ciclos", prop.ciclo) + "</select></div>" +
       '<div class="campo"><label>Turno</label><select name="turno" id="m-turno">' + UI.opciones("turnos", prop.turno) + "</select></div>" +
-      '<div class="campo"><label>Tipo de matrícula</label><select name="tipo">' + UI.opcionesLista(["Ordinaria", "Extemporánea", "Extraordinaria", "Traslado Interno", "Traslado Externo"], prop.tipo) + "</select></div>" +
+      '<div class="campo"><label>Tipo de matrícula</label><select name="tipo">' + UI.opciones("tiposMatricula", prop.tipo) + "</select></div>" +
       '<div class="campo"><label>Condición</label><select name="condicion">' + UI.opcionesLista(["Ingresante", "Promovido", "Promovido con curso a cargo", "Repitente", "Reingresante", "Traslado"], prop.condicion) + "</select></div>" +
       '<div class="campo"><label>Estado inicial</label><select name="estado">' + UI.opcionesLista(["Matriculado", "Reservada"], "Matriculado") + "</select></div>" +
       "</div>" +
@@ -242,7 +242,7 @@ const VistaMatriculas = {
         '<div class="fila esp-mb">' +
         '<span class="chip chip-ambar">' + UI.esc(m.estado) + "</span>" +
         "<strong>" + UI.esc(UI.ref("carreras", m.carrera)) + "</strong> · " + UI.esc(UI.ref("ciclos", m.ciclo)) +
-        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
+        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(UI.ref("tiposMatricula", m.tipo)) +
         "</div>" +
         '<p class="mudo">Suba sus documentos y espere la validación: <strong>Tesorería</strong> valida el voucher y <strong>Secretaría</strong> la foto. Con ambos aprobados se generará su Ficha de Matrícula.</p>' +
         panelDocs +
@@ -254,7 +254,7 @@ const VistaMatriculas = {
         '<div class="fila esp-mb">' +
         '<span class="chip chip-verde">' + UI.esc(m.estado) + "</span>" +
         "<strong>" + UI.esc(UI.ref("carreras", m.carrera)) + "</strong> · " + UI.esc(UI.ref("ciclos", m.ciclo)) +
-        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(m.tipo) +
+        " · Turno " + UI.esc(UI.ref("turnos", m.turno)) + " · " + UI.esc(UI.ref("tiposMatricula", m.tipo)) +
         "</div>" +
         (m.observacionesCursos ? '<p class="peq mudo">Observaciones: ' + UI.esc(m.observacionesCursos) + "</p>" : "") +
         '<div class="fila"><button class="btn btn-primario" id="btn-mi-ficha">Ver Ficha de Matrícula</button>' +
@@ -385,7 +385,7 @@ const VistaMatriculas = {
       '<div class="campo"><label>Carrera</label><select name="carrera" id="it-carrera">' + UI.opciones("carreras", prop.carrera) + "</select></div>" +
       '<div class="campo"><label>Ciclo</label><select name="ciclo" id="it-ciclo">' + UI.opciones("ciclos", prop.ciclo) + "</select></div>" +
       '<div class="campo"><label>Turno</label><select name="turno" id="it-turno">' + UI.opciones("turnos", prop.turno) + "</select></div>" +
-      '<div class="campo"><label>Tipo de matrícula</label><select name="tipo">' + UI.opcionesLista(["Ordinaria", "Extemporánea", "Extraordinaria", "Traslado Interno", "Traslado Externo"], prop.tipo) + "</select></div>" +
+      '<div class="campo"><label>Tipo de matrícula</label><select name="tipo">' + UI.opciones("tiposMatricula", prop.tipo) + "</select></div>" +
       '<div id="it-vacantes" class="alerta alerta-info"></div>',
       {
         titulo: "Iniciar trámite de matrícula — " + semCod,

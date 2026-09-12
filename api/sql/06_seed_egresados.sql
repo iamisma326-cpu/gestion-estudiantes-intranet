@@ -52,7 +52,7 @@ UPDATE usuarios u
 -- (así la pestaña "Candidatos a egreso" siempre tiene un listo para confirmar en la
 --  demo. E0006 no interfiere con el E2E (que usa E0001/E0005 para otras pruebas).)
 INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha)
-VALUES ('MAT-DEMO-EGR', '2026-I', 'E0006', 'CEI', 'C3', 'N', 'Ordinaria', 'Promovido', 'Matriculado', 'Matriculado', 1, 1, CURDATE())
+VALUES ('MAT-DEMO-EGR', '2026-I', 'E0006', 'CEI', 'C3', 'N', 'TM1', 'Promovido', 'Matriculado', 'Matriculado', 1, 1, CURDATE())
 ON DUPLICATE KEY UPDATE estado = 'Matriculado', etapa = 'Matriculado';
 
 INSERT INTO notas (codigo, estudiante, unidad, semestre, nota, estado, veces) VALUES

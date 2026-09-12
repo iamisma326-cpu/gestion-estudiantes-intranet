@@ -113,13 +113,13 @@ final class MatriculasHandler
             'SELECT * FROM matriculas WHERE estudiante = ? ORDER BY semestre DESC LIMIT 1', [$cod]
         );
         if (!$anterior) {
-            Responder::ok(['registro' => ['ciclo' => 'C1', 'condicion' => 'Ingresante', 'tipo' => 'Ordinaria', 'turno' => 'M', 'carrera' => 'CEI']]);
+            Responder::ok(['registro' => ['ciclo' => 'C1', 'condicion' => 'Ingresante', 'tipo' => 'TM1', 'turno' => 'M', 'carrera' => 'CEI']]);
         }
         $sigCiclo = $anterior['ciclo'] !== 'C6' ? 'C' . ((int)substr($anterior['ciclo'], 1) + 1) : 'C6';
         Responder::ok(['registro' => [
             'ciclo' => $sigCiclo,
             'condicion' => 'Promovido',
-            'tipo' => 'Ordinaria',
+            'tipo' => 'TM1',
             'turno' => $anterior['turno'],
             'carrera' => $anterior['carrera'],
         ]]);
@@ -196,7 +196,7 @@ final class MatriculasHandler
             );
             $st->execute([
                 $codigo, $datos['semestre'], $datos['estudiante'], $datos['carrera'], $datos['ciclo'],
-                $datos['turno'], $datos['tipo'] ?? 'Ordinaria', $datos['condicion'] ?? 'Ingresante',
+                $datos['turno'], $datos['tipo'] ?? 'TM1', $datos['condicion'] ?? 'Ingresante',
                 $estado, $estado === 'Matriculado' ? 'Matriculado' : null, 0, 0, date('Y-m-d'),
                 $datos['observacionesCursos'] ?? '',
             ]);
@@ -250,7 +250,7 @@ final class MatriculasHandler
                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
             )->execute([
                 $codigo, $semCod, $codEst, $cuerpo['carrera'] ?? '', $cuerpo['ciclo'] ?? '',
-                $cuerpo['turno'] ?? '', $cuerpo['tipo'] ?? 'Ordinaria', $cuerpo['condicion'] ?? 'Ingresante',
+                $cuerpo['turno'] ?? '', $cuerpo['tipo'] ?? 'TM1', $cuerpo['condicion'] ?? 'Ingresante',
                 'En trámite', 'Documentos pendientes', 0, 0, date('Y-m-d'), $cuerpo['observacionesCursos'] ?? '',
             ]);
             Bitacora::registrar('Iniciar trámite de matrícula', $codigo . ' — ' . $codEst);

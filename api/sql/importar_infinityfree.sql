@@ -234,7 +234,7 @@ CREATE TABLE matriculas (
   carrera             VARCHAR(10) NOT NULL,
   ciclo               VARCHAR(10) NOT NULL,
   turno               VARCHAR(10) NOT NULL,
-  tipo                VARCHAR(30) NOT NULL,
+  tipo                VARCHAR(10) NOT NULL,
   condicion           VARCHAR(40) NOT NULL,
   estado              VARCHAR(20) NOT NULL,
   etapa               VARCHAR(30) NULL,
@@ -249,17 +249,16 @@ CREATE TABLE matriculas (
   creado              DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado         DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (codigo),
-  UNIQUE KEY uq_mat_vigente (estudiante, semestre, estado_vigente),   -- máx 1 matrícula no-anulada por est+sem
+  UNIQUE KEY uq_mat_vigente (estudiante, semestre, estado_vigente),   -- máx 1 matrícula no-anulada por est+sem (cubre FK estudiante)
   KEY idx_matriculas_filtro (semestre, carrera, turno, estado),
-  KEY idx_matriculas_estudiante (estudiante),
   CONSTRAINT fk_mat_semestre  FOREIGN KEY (semestre)  REFERENCES semestres (codigo),
   CONSTRAINT fk_mat_estudiante FOREIGN KEY (estudiante) REFERENCES estudiantes (codigo),
   CONSTRAINT fk_mat_carrera   FOREIGN KEY (carrera)   REFERENCES carreras (codigo),
   CONSTRAINT fk_mat_ciclo     FOREIGN KEY (ciclo)      REFERENCES ciclos (codigo),
   CONSTRAINT fk_mat_turno     FOREIGN KEY (turno)      REFERENCES turnos (codigo),
+  CONSTRAINT fk_mat_tipo      FOREIGN KEY (tipo)       REFERENCES tipos_matricula (codigo),
   CONSTRAINT chk_mat_estado    CHECK (estado IN ('En trámite','Matriculado','Reservada','Anulada')),
-  CONSTRAINT chk_mat_condicion CHECK (condicion IN ('Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado')),
-  CONSTRAINT chk_mat_tipo      CHECK (tipo IN ('Ordinaria','Extemporánea','Extraordinaria','Traslado Interno','Traslado Externo'))
+  CONSTRAINT chk_mat_condicion CHECK (condicion IN ('Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS matricula_cursos;
@@ -747,9 +746,9 @@ INSERT INTO estudiantes (codigo, apellidos, nombres, dni, fecha_nac, sexo, direc
 
 -- ---------- matrículas demo (3, flujo V2 completo) ----------
 INSERT INTO matriculas (codigo, semestre, estudiante, carrera, ciclo, turno, tipo, condicion, estado, etapa, voucher_ok, foto_ok, fecha_conformidad, conformidad_por, fecha, observaciones_cursos) VALUES
-('MAT-2026I-001','2026-I','E0001','CEI','C1','M','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','secretaria','2026-03-11',''),
-('MAT-2026I-002','2026-I','E0002','CON','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','secretaria','2026-03-12',''),
-('MAT-2026I-003','2026-I','E0003','CEI','C1','N','Ordinaria','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','secretaria','2026-03-13','');
+('MAT-2026I-001','2026-I','E0001','CEI','C1','M','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-11','secretaria','2026-03-11',''),
+('MAT-2026I-002','2026-I','E0002','CON','C1','N','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-12','secretaria','2026-03-12',''),
+('MAT-2026I-003','2026-I','E0003','CEI','C1','N','TM1','Ingresante','Matriculado','Matriculado',1,1,'2026-03-13','secretaria','2026-03-13','');
 
 -- ---------- pagos demo (6) ----------
 INSERT INTO pagos (codigo, estudiante, concepto, monto, fecha, semestre, tipo, voucher_estado, motivo_rechazo, fecha_validacion, validado_por, intentos) VALUES

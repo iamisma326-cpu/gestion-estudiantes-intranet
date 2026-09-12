@@ -29,7 +29,7 @@ const Matriculas = {
     return {
       ciclo: mAnterior ? (mAnterior.ciclo !== "C6" ? "C" + (parseInt(mAnterior.ciclo.slice(1), 10) + 1) : "C6") : "C1",
       condicion: mAnterior ? "Promovido" : "Ingresante",
-      tipo: "Ordinaria",
+      tipo: "TM1",
       turno: mAnterior ? mAnterior.turno : "M",
       carrera: mAnterior ? mAnterior.carrera : "CEI"
     };

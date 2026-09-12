@@ -87,7 +87,7 @@ final class Validador
                 ['n' => 'carrera', 'req' => true, 'ref' => 'carreras', 'et' => 'Carrera'],
                 ['n' => 'ciclo', 'req' => true, 'ref' => 'ciclos', 'et' => 'Ciclo'],
                 ['n' => 'turno', 'req' => true, 'ref' => 'turnos', 'et' => 'Turno'],
-                ['n' => 'tipo', 'req' => true, 'et' => 'Tipo', 'opciones' => ['Ordinaria','Extemporánea','Extraordinaria','Traslado Interno','Traslado Externo']],
+                ['n' => 'tipo', 'req' => true, 'et' => 'Tipo', 'ref' => 'tiposMatricula'],
                 ['n' => 'condicion', 'req' => true, 'et' => 'Condición', 'opciones' => ['Ingresante','Promovido','Promovido con curso a cargo','Repitente','Reingresante','Traslado']],
                 ['n' => 'estado', 'req' => true, 'et' => 'Estado', 'opciones' => ['En trámite','Matriculado','Reservada','Anulada']],
                 ['n' => 'etapa', 'et' => 'Etapa documental', 'opciones' => ['Documentos pendientes','En validación','Matriculado']],
