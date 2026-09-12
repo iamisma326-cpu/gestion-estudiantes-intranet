@@ -9,7 +9,7 @@ USE gestion_estudiantes;
 
 -- Re-ejecutable: limpia datos de un seed previo (FK-safe durante el truncate)
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE bitacora; TRUNCATE TABLE notificaciones; TRUNCATE TABLE archivos;
+TRUNCATE TABLE bitacora; TRUNCATE TABLE notificaciones; TRUNCATE TABLE avisos_destinatarios; TRUNCATE TABLE avisos; TRUNCATE TABLE archivos;
 TRUNCATE TABLE certificados_externos; TRUNCATE TABLE cursos_externos; TRUNCATE TABLE silabos;
 TRUNCATE TABLE evaluaciones; TRUNCATE TABLE encuestas_respuestas; TRUNCATE TABLE encuestas;
 TRUNCATE TABLE auto_asistencia_ventanas; TRUNCATE TABLE asistencias; TRUNCATE TABLE notas;
@@ -258,6 +258,21 @@ INSERT INTO notificaciones (destinatario, tipo, mensaje, leida, email_simulado) 
 ('E0001','Bienvenida','Bienvenido(a) al Portal de Matrícula Integrada. Su matrícula 2026-I está confirmada.',0,1),
 ('E0001','Carné listo','Su Carné de Medio Pasaje está listo para recojo en Secretaría.',0,1);
 
+-- ---------- avisos de Secretaría demo (buzón) ----------
+-- 1 a TODOS los roles (aviso general), 1 urgente a Docentes, 1 a Practicantes
+INSERT INTO avisos (codigo, titulo, mensaje, categoria, rol_destino, vigencia_hasta, remitente_cod) VALUES
+('AVI-0001','Inicio del semestre 2026-II','Las clases del semestre 2026-II inician el lunes 14 de septiembre. Los horarios ya están publicados en su portal.','Informativo',NULL,'2026-09-30','U002'),
+('AVI-0002','Entrega de sílabos','Docentes: subir el sílabo de sus unidades didácticas en Recursos Académicos antes del viernes 18.','Urgente','Docente','2026-09-18','U002'),
+('AVI-0003','Ventana de auto-asistencia','Practicantes: la marcación de asistencia está habilitada de 07:30 a 09:00. Las justificaciones se revisan los viernes.','Prácticas','Practicante',NULL,'U002');
+
+INSERT INTO avisos_destinatarios (aviso, destinatario_cod, leida) VALUES
+('AVI-0001','U001',0),('AVI-0001','U002',0),('AVI-0001','U003',0),('AVI-0001','U004',1),
+('AVI-0001','U005',0),('AVI-0001','U006',0),('AVI-0001','U007',0),
+('AVI-0002','U005',0),
+('AVI-0003','U007',0);
+UPDATE avisos_destinatarios SET leida_en = NOW() WHERE leida = 1;
+
+
 -- ---------- bitácora inicial ----------
 INSERT INTO bitacora (usuario, rol, accion, detalle) VALUES
 ('sistema','—','Instalación','Datos iniciales cargados (seed v2.1.0 — 3NF personas)');
@@ -287,7 +302,8 @@ INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
 ('practicantes','P',3,2),
 ('reservasEquipos','RES-',4,4),
 ('incidencias','INC-',4,4),
-('proyectos','PRJ-',4,4);
+('proyectos','PRJ-',4,4),
+('avisos','AVI-',4,4);
 
 INSERT INTO meta (clave, valor) VALUES
 ('seed_version','2.1.0'),

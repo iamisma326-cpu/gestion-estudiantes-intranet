@@ -595,6 +595,38 @@ CREATE TABLE notificaciones (
   KEY idx_notif_destinatario (destinatario, leida)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS avisos_destinatarios;
+DROP TABLE IF EXISTS avisos;
+
+CREATE TABLE avisos (
+  codigo            VARCHAR(20) NOT NULL,
+  titulo            VARCHAR(150) NOT NULL,
+  mensaje           VARCHAR(1000) NOT NULL,
+  categoria         VARCHAR(20) NOT NULL DEFAULT 'Informativo',
+  rol_destino       VARCHAR(20) NULL,
+  vigencia_hasta    DATE NULL,
+  remitente_cod     VARCHAR(20) NOT NULL,
+  creado            DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  KEY idx_avisos_remitente (remitente_cod),
+  CONSTRAINT fk_avisos_remitente FOREIGN KEY (remitente_cod) REFERENCES usuarios (codigo),
+  CONSTRAINT chk_avisos_categoria CHECK (categoria IN ('Informativo','Urgente','Fechas','Académico','Pagos','Prácticas')),
+  CONSTRAINT chk_avisos_roldestino CHECK (rol_destino IS NULL OR rol_destino IN
+    ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado'))
+) COMMENT='Buzón de Secretaría Académica: 1 aviso + fan-out a avisos_destinatarios (leída individual)' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE avisos_destinatarios (
+  aviso             VARCHAR(20) NOT NULL,
+  destinatario_cod  VARCHAR(20) NOT NULL,
+  leida             TINYINT(1) NOT NULL DEFAULT 0,
+  leida_en          DATETIME NULL,
+  PRIMARY KEY (aviso, destinatario_cod),
+  KEY idx_buzon (destinatario_cod, leida),
+  CONSTRAINT fk_ad_aviso FOREIGN KEY (aviso) REFERENCES avisos (codigo) ON DELETE CASCADE,
+  CONSTRAINT fk_ad_destinatario FOREIGN KEY (destinatario_cod) REFERENCES usuarios (codigo) ON DELETE CASCADE
+) COMMENT='Fan-out del buzón: entrega individual por usuario con leída individual' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS bitacora;
 CREATE TABLE bitacora (
   id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -845,6 +877,19 @@ INSERT INTO notificaciones (destinatario, tipo, mensaje, leida, email_simulado) 
 ('E0001','Bienvenida','Bienvenido(a) al Portal de Matrícula Integrada. Su matrícula 2026-I está confirmada.',0,1),
 ('E0001','Carné listo','Su Carné de Medio Pasaje está listo para recojo en Secretaría.',0,1);
 
+-- ---------- avisos de Secretaría demo (buzón) ----------
+INSERT INTO avisos (codigo, titulo, mensaje, categoria, rol_destino, vigencia_hasta, remitente_cod) VALUES
+('AVI-0001','Inicio del semestre 2026-II','Las clases del semestre 2026-II inician el lunes 14 de septiembre. Los horarios ya están publicados en su portal.','Informativo',NULL,'2026-09-30','secretaria'),
+('AVI-0002','Entrega de sílabos','Docentes: subir el sílabo de sus unidades didácticas en Recursos Académicos antes del viernes 18.','Urgente','Docente','2026-09-18','secretaria'),
+('AVI-0003','Ventana de auto-asistencia','Practicantes: la marcación de asistencia está habilitada de 07:30 a 09:00. Las justificaciones se revisan los viernes.','Prácticas','Practicante',NULL,'secretaria');
+
+INSERT INTO avisos_destinatarios (aviso, destinatario_cod, leida) VALUES
+('AVI-0001','U001',0),('AVI-0001','U002',0),('AVI-0001','U003',0),('AVI-0001','U004',1),
+('AVI-0001','U005',0),('AVI-0001','U006',0),('AVI-0001','U007',0),
+('AVI-0002','U005',0),
+('AVI-0003','U007',0);
+UPDATE avisos_destinatarios SET leida_en = NOW() WHERE leida = 1;
+
 -- ---------- bitácora inicial ----------
 INSERT INTO bitacora (usuario, rol, accion, detalle) VALUES
 ('sistema','—','Instalación','Datos iniciales cargados (seed v1.0.0 — backend MySQL)');
@@ -866,7 +911,8 @@ INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
 ('silabos','SIL',3,3),
 ('certificadosExternos','CX',3,1),
 ('cursosExternos','CE',3,9),
-('autoAsistenciaVentanas','V',4,2);
+('autoAsistenciaVentanas','V',4,2),
+('avisos','AVI-',4,4);
 
 INSERT INTO meta (clave, valor) VALUES
 ('seed_version','1.0.0'),

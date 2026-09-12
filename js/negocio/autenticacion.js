@@ -51,6 +51,7 @@ const Sesion = {
   menuPorRol() {
     const M = [
       { id: "dashboard",     et: "Inicio",                roles: "TODOS" },
+      { id: "buzon",        et: "Mi Buzón",              roles: "TODOS" },
       { id: "catalogos",     et: "Catálogos",             roles: ["Administrador", "Secretaría"] },
       { id: "estudiantes",   et: "Estudiantes",           roles: ["Administrador", "Secretaría"] },
       { id: "matriculas",    et: "Matrículas",            roles: ["Administrador", "Secretaría", "Estudiante"] },
@@ -68,6 +69,7 @@ const Sesion = {
       { id: "practicante",   et: "Mis Prácticas",         roles: ["Practicante"] },
       { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte"] },
       { id: "egresados",     et: "Egresados",             roles: ["Administrador", "Secretaría"] },
+      { id: "avisos",        et: "Avisos",                roles: ["Administrador", "Secretaría"] },
       { id: "mi-egreso",     et: "Mi Egreso",             roles: ["Egresado"] }
     ];
     return M.filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)));

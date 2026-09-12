@@ -18,6 +18,18 @@ const App = {
     document.getElementById("app").classList.remove("oculto");
     await Store.hidratar();            /* caché completa desde MySQL */
     Router.iniciar();
+    this.campana();                     /* badge de avisos no leídos */
+  },
+
+  /* campana del buzón: conteo de avisos no leídos del usuario en sesión */
+  async campana() {
+    const badge = document.getElementById("campana-badge");
+    if (!badge || !Api.token) return;
+    const r = await Api.get("avisos/buzon/no-leidas");
+    if (!r.ok) return;
+    const n = r.registro ? r.registro.noLeidas : 0;
+    badge.textContent = n;
+    badge.style.display = n > 0 ? "" : "none";
   },
 
   salir() {

@@ -600,6 +600,41 @@ CREATE TABLE notificaciones (
   KEY idx_notif_destinatario (destinatario, leida)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------------------------------------------------------------------------
+-- BUZÓN DE AVISOS DE SECRETARÍA ACADÉMICA (2026-09-11)
+-- 1 aviso + fan-out a avisos_destinatarios (leída INDIVIDUAL por usuario).
+-- Notificaciones (arriba) queda para mensajes automáticos de workflows.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE avisos (
+  codigo            VARCHAR(20) NOT NULL,          -- AVI-0001 (secuencias_codigo)
+  titulo            VARCHAR(150) NOT NULL,
+  mensaje           VARCHAR(1000) NOT NULL,
+  categoria         VARCHAR(20) NOT NULL DEFAULT 'Informativo',
+  rol_destino       VARCHAR(20) NULL,              -- auditoría: rol objetivo del envío (NULL = individual)
+  vigencia_hasta    DATE NULL,                    -- expira solo de la vista del buzón
+  remitente_cod     VARCHAR(20) NOT NULL,          -- FK usuarios (quién de Secretaría envió)
+  creado            DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado       DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (codigo),
+  KEY idx_avisos_remitente (remitente_cod),
+  CONSTRAINT fk_avisos_remitente FOREIGN KEY (remitente_cod) REFERENCES usuarios (codigo),
+  CONSTRAINT chk_avisos_categoria CHECK (categoria IN ('Informativo','Urgente','Fechas','Académico','Pagos','Prácticas')),
+  CONSTRAINT chk_avisos_roldestino CHECK (rol_destino IS NULL OR rol_destino IN
+    ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado'))
+) COMMENT='Buzón de Secretaría Académica: 1 aviso + fan-out a avisos_destinatarios (leída individual)' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE avisos_destinatarios (
+  aviso             VARCHAR(20) NOT NULL,          -- FK avisos
+  destinatario_cod  VARCHAR(20) NOT NULL,           -- FK usuarios
+  leida             TINYINT(1) NOT NULL DEFAULT 0,
+  leida_en          DATETIME NULL,
+  PRIMARY KEY (aviso, destinatario_cod),
+  KEY idx_buzon (destinatario_cod, leida),          -- hot path: "mi buzón, no leídas primero"
+  CONSTRAINT fk_ad_aviso FOREIGN KEY (aviso) REFERENCES avisos (codigo) ON DELETE CASCADE,
+  CONSTRAINT fk_ad_destinatario FOREIGN KEY (destinatario_cod) REFERENCES usuarios (codigo) ON DELETE CASCADE
+) COMMENT='Fan-out del buzón: entrega individual por usuario con leída individual' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE bitacora (
   id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   fecha   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

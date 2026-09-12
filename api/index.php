@@ -29,6 +29,7 @@ require __DIR__ . '/handlers/IncidenciasHandler.php';
 require __DIR__ . '/handlers/ProyectosHandler.php';
 require __DIR__ . '/handlers/PracticasHandler.php';
 require __DIR__ . '/handlers/EgresadosHandler.php';
+require __DIR__ . '/handlers/AvisosHandler.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -72,6 +73,7 @@ try {
     if ($recurso === 'proyectos')   { ProyectosHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'practicas')   { PracticasHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'egresados')   { EgresadosHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'avisos')       { AvisosHandler::manejar($metodo, array_slice($partes, 1)); }
 
     /* ---------- CRUD genérico: catálogos y entidades simples ---------- */
     $genericas = ['usuarios','carreras','turnos','ciclos','semestres','conceptosPago','tiposMatricula',

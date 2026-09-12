@@ -68,6 +68,8 @@ td.acciones .btn{margin:2px 2px 0 0}
   box-shadow:var(--sombra-tarjeta);padding:1.15rem 1.25rem;margin-bottom:1.1rem;
 }
 .tarjeta h3{margin-top:0;margin-bottom:.8rem}
+/* buzón: aviso sin leer destacado (borde a la izquierda) */
+.tarjeta.aviso-nuevo{border-left:4px solid var(--aviso)}
 .tarjetas-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin-bottom:1.1rem}
 .resumen-num{font-size:1.55rem;font-weight:600;letter-spacing:-.02em;color:var(--tinta)}
 .resumen-et{font-size:.76rem;color:var(--gris-suave);margin-top:.15rem}

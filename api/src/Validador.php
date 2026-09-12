@@ -226,6 +226,15 @@ final class Validador
                 ['n' => 'semestre', 'et' => 'Semestre', 'ref' => 'semestres'],
                 ['n' => 'autoresExt', 'et' => 'Colaboradores'],
             ]],
+            /* ===== buzón de avisos de Secretaría (2026-09-11) ===== */
+            'avisos' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'titulo', 'req' => true, 'et' => 'Título'],
+                ['n' => 'mensaje', 'req' => true, 'et' => 'Mensaje'],
+                ['n' => 'categoria', 'req' => true, 'et' => 'Categoría', 'opciones' => ['Informativo','Urgente','Fechas','Académico','Pagos','Prácticas']],
+                ['n' => 'rolDestino', 'et' => 'Rol destino', 'opciones' => ['Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado']],
+                ['n' => 'vigenciaHasta', 'tipo' => 'date', 'et' => 'Vigencia hasta'],
+                ['n' => 'destinatarios', 'tipo' => 'array', 'et' => 'Destinatarios'],
+            ]],
         ];
     }
 

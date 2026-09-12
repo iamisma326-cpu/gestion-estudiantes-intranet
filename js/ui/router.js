@@ -21,7 +21,9 @@ const Router = {
     egresados: () => VistaEgresados,
     "mi-egreso": () => VistaMiEgreso,
     "academica": () => VistaAcademica,
-    "recursos": () => VistaRecursos
+    "recursos": () => VistaRecursos,
+    "buzon": () => VistaBuzon,
+    "avisos": () => VistaAvisos
   },
 
   iniciado: false,

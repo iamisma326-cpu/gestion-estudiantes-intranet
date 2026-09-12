@@ -324,3 +324,40 @@ r = req("GET","/egresados/panel",SEC)
 p = r.get("registro",{})
 check("panel de inserción", r.get("ok") and p.get("egresados_total",0)>=2 and "tasa_insercion" in p and "dias_promedio_primer_empleo" in p)
 check("tasa de inserción calculada", p.get("tasa_insercion",0) > 0)
+
+print("== BUZÓN DE AVISOS: envío por rol, aislamiento, lectura individual, stats ==")
+# secretaría envía aviso al rol Docente
+r = req("POST","/avisos",SEC,{"titulo":"E2E: coordinación","mensaje":"Reunión el viernes 10am","categoria":"Académico","rolDestino":"Docente"})
+check("secretaría envía aviso a rol Docente", r.get("ok") and r["registro"]["entregas"]>=1, r)
+AVI = r["registro"]["codigo"] if r.get("ok") else "AVI-E2E"
+# docente lo ve; practicante NO (aislamiento)
+r = req("GET","/avisos/buzon",DOC)
+check("docente ve el aviso en su buzón", any(x["codigo"]==AVI for x in r.get("registros",[])))
+r = req("GET","/avisos/buzon",PRA)
+check("practicante NO ve el aviso del docente", not any(x["codigo"]==AVI for x in r.get("registros",[])))
+# campana del docente y marcar leída
+r = req("GET","/avisos/buzon/no-leidas",DOC)
+antes = r["registro"]["noLeidas"] if r.get("ok") else 0
+check("conteo no-leídas para campana", r.get("ok") and antes>=1, r)
+r = req("POST",f"/avisos/buzon/{AVI}/leer",DOC)
+check("docente marca aviso leído", r.get("ok"), r)
+r = req("GET","/avisos/buzon/no-leidas",DOC)
+check("badge baja tras leer", r.get("ok") and r["registro"]["noLeidas"]==antes-1, r)
+# no puede marcar la lectura ajena
+r = req("POST",f"/avisos/buzon/{AVI}/leer",PRA)
+check("marcar lectura ajena bloqueado", not r.get("ok"))
+# estudiante no puede enviar
+r = req("POST","/avisos",EST,{"titulo":"x","mensaje":"y","categoria":"Informativo"})
+check("estudiante NO puede enviar avisos", not r.get("ok"))
+# fan-out con destinatario inexistente → rollback
+r = req("POST","/avisos",SEC,{"titulo":"t","mensaje":"m","categoria":"Informativo","destinatarios":["U9999"]})
+check("destinatario inexistente rechazado (rollback)", not r.get("ok"))
+# stats de lectura
+r = req("GET","/avisos",SEC)
+av = next((x for x in r.get("registros",[]) if x["codigo"]==AVI), None)
+check("stats % leídos del aviso", av is not None and av["leidas"]==1 and av["entregas"]>=1, av)
+# retirar aviso
+r = req("DELETE",f"/avisos/{AVI}",SEC)
+check("secretaría retira el aviso", r.get("ok"), r)
+r = req("GET","/avisos/buzon",DOC)
+check("aviso retirado fuera del buzón", not any(x["codigo"]==AVI for x in r.get("registros",[])))
