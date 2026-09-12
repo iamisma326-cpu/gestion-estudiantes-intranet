@@ -282,9 +282,9 @@ check("jefe ve todas las asistencias", r.get("ok") and len(r["registros"]) >= 1)
 r = req("GET","/practicas/prestamos",JEF)
 check("jefe ve préstamos con alumno legible", r.get("ok") and all("estudianteNombre" in x for x in r["registros"]))
 
-print("== EGRESADOS: detección, confirmación con flip de rol, seguimiento, inserción ==")
+print("== EGRESADOS: detección, confirmación (egresado = ESTADO, no rol), seguimiento, inserción ==")
 # preparar candidato pleno E0012 directo por BD (la prueba es de DETECCIÓN, no de matrícula):
-# matrícula vigente en CON (carrera de 1 unidad COM01) + nota aprobada
+# matrícula vigente en CON (carrera de 1 unidad CON01) + nota aprobada
 import subprocess as _sp
 _sp.run(["mariadb","-u","root","gestion_estudiantes","-e",
     "INSERT INTO matriculas (codigo,semestre,estudiante,carrera,ciclo,turno,tipo,condicion,estado,etapa,voucher_ok,foto_ok,fecha) VALUES ('MAT-E2E','2026-I','E0012','CON','C1','M','TM1','Ingresante','Matriculado','Matriculado',1,1,CURDATE()) ON DUPLICATE KEY UPDATE estado='Matriculado', etapa='Matriculado'; "
@@ -301,11 +301,16 @@ r = req("POST","/egresados/E0012/confirmar",SEC,{"obs":"E2E: culminó CON"})
 check("secretaría confirma egreso", r.get("ok"), r)
 r = req("POST","/egresados/E0012/confirmar",SEC,{})
 check("doble confirmación bloqueada", not r.get("ok"))
-# flip de rol: E0012 no tiene usuario en el seed → el handler no lo notifica pero el egreso SÍ
+# egresado = ESTADO: E0012 no tiene usuario en el seed → sin flip; el egreso queda registrado
 r = req("GET","/egresados",SEC)
 check("egreso registrado en lista", any(x["estudiante"]=="E0012" for x in r.get("registros",[])))
-# seguimiento: la egresada del seed (U008, 71893456)
-EGR = req("POST","/login",cuerpo={"usuario":"71893456","clave":"71893456"})["token"]
+# la egresada demo entra con SU usuario de siempre (rol Estudiante, flag egresado)
+LGR = req("POST","/login",cuerpo={"usuario":"71893456","clave":"71893456"})
+check("egresada login con rol Estudiante", LGR.get("ok") and LGR["usuario"]["rol"]=="Estudiante", LGR)
+check("login expone flag egresado", LGR.get("ok") and LGR["usuario"].get("egresado") is True, LGR)
+EGR = LGR["token"]
+r = req("GET","/me",EGR)
+check("/me también expone flag egresado", r.get("ok") and r["usuario"].get("egresado") is True, r)
 r = req("GET","/egresados/mi-situacion",EGR)
 check("egresada ve su situación", r.get("ok") and r["registro"]["codigo"]=="EGR-0001")
 r = req("GET","/egresados/mi-situacion",SEC)
@@ -324,6 +329,9 @@ r = req("GET","/egresados/panel",SEC)
 p = r.get("registro",{})
 check("panel de inserción", r.get("ok") and p.get("egresados_total",0)>=2 and "tasa_insercion" in p and "dias_promedio_primer_empleo" in p)
 check("tasa de inserción calculada", p.get("tasa_insercion",0) > 0)
+# aviso a la AUDIENCIA 'Egresado' llega por EXISTS(egresos), no por rol
+r = req("GET","/avisos/buzon",EGR)
+check("aviso de la audiencia Egresados en su buzón", r.get("ok") and any(x["titulo"].startswith("Carrera de egresados") for x in r.get("registros",[])), r)
 
 print("== BUZÓN DE AVISOS: envío por rol, aislamiento, lectura individual, stats ==")
 # secretaría envía aviso al rol Docente

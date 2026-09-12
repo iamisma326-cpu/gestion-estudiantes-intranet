@@ -1,7 +1,8 @@
 /* egresados.js — SEGUIMIENTO DE EGRESADOS para Secretaría Académica (2026-09-11).
-   Tabs: 1) Candidatos (semáforo: detección automática + confirmar egreso con
-   flip de rol) 2) Egresados (historial de egresos) 3) Seguimiento (reportes
-   laborales) 4) Inserción (dashboard de métricas). */
+   Tabs: 1) Candidatos (semáforo: detección automática + confirmar egreso; el
+   alumno pasa a ESTADO egresado, sin cambio de rol) 2) Egresados (historial de
+   egresos) 3) Seguimiento (reportes laborales) 4) Inserción (dashboard de
+   métricas). */
 "use strict";
 
 const VistaEgresados = {
@@ -10,8 +11,7 @@ const VistaEgresados = {
   async render(cont) {
     const esSec = Sesion.esRol("Administrador", "Secretaría");
     if (!esSec) {
-      cont.innerHTML = '<div class="tarjeta"><h3>Egresados</h3><p class="mudo">Apartado de Secretaría Académica. ' +
-        (Sesion.esRol("Egresado") ? 'Tu panel está en <a href="#/mi-egreso">Mi Egreso</a>.' : '') + "</p></div>";
+      cont.innerHTML = '<div class="tarjeta"><h3>Egresados</h3><p class="mudo">Apartado de Secretaría Académica.</p></div>';
       return;
     }
 
@@ -51,7 +51,7 @@ const VistaEgresados = {
 
     div.innerHTML =
       '<p class="mudo">El sistema detecta automáticamente a quienes culminaron TODAS las unidades de su carrera con nota aprobada. ' +
-      "La confirmación del egreso es de Secretaría (registra el egreso y pasa su rol a Egresado — mantiene su mismo usuario).</p>" +
+      "La confirmación del egreso es de Secretaría: registra el egreso y el alumno pasa a estado <strong>egresado</strong> (conserva su mismo usuario y rol).</p>" +
       '<h4>Listos para egresar (' + listos.length + ")</h4>" +
       UI.tabla({
         columnas: [
@@ -74,14 +74,14 @@ const VistaEgresados = {
 
   confirmar(est) {
     const dlg = UI.abrirModal(
-      '<p>Se registrará el egreso de <strong>' + UI.esc(est) + "</strong> y su cuenta pasará a rol <strong>Egresado</strong> " +
-      "(mantiene su usuario y clave). El egresado podrá reportar su situación laboral desde su panel.</p>" +
+      '<p>Se registrará el egreso de <strong>' + UI.esc(est) + "</strong>. El alumno pasa a estado <strong>egresado</strong> " +
+      "(conserva su usuario, clave y portal de estudiante; desbloquea \"Mi Egreso\"). Podrá reportar su situación laboral desde su panel.</p>" +
       '<div class="campo"><label>Observación (opcional)</label><input type="text" id="egr-obs" placeholder="Ej.: culminó todas las unidades"></div><div id="egr-err"></div>',
       { titulo: "Confirmar egreso", acciones: [
         ["Cancelar", "btn-fantasma", () => UI.cerrarModal()],
         ["Confirmar egreso", "btn-primario", async () => {
           const res = await NegocioRemoto.confirmarEgreso(est, { obs: document.getElementById("egr-obs").value });
-          if (res.ok) { UI.cerrarModal(); UI.toast("Egreso confirmado — rol Egresado activado", "ok"); Router.refrescar(); }
+          if (res.ok) { UI.cerrarModal(); UI.toast("Egreso confirmado — alumno en estado egresado", "ok"); Router.refrescar(); }
           else document.getElementById("egr-err").innerHTML = '<div class="alerta alerta-error">' + res.errores.join("<br>") + "</div>";
         }]
       ]});

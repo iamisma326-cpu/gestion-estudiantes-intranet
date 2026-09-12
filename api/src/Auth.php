@@ -47,9 +47,23 @@ final class Auth
         ]);
         return [
             'ok' => true,
-            'usuario' => ['codigo' => $u['codigo'], 'usuario' => $u['usuario'], 'rol' => $u['rol'], 'nombre' => $u['nombre']],
+            'usuario' => ['codigo' => $u['codigo'], 'usuario' => $u['usuario'], 'rol' => $u['rol'], 'nombre' => $u['nombre'],
+                          'egresado' => self::esEgresado($u)],
             'token' => $token,
         ];
+    }
+
+    /** Egresado es un ESTADO (EXISTS en egresos por persona), no un rol:
+        el alumno conserva su usuario Estudiante y su portal desbloquea "Mi Egreso". */
+    public static function esEgresado(array $u): bool
+    {
+        return (bool)Database::escalar(
+            "SELECT COUNT(*) FROM egresos eg
+             JOIN estudiantes e ON e.codigo = eg.estudiante
+             JOIN personas p ON p.id = e.persona_id
+             WHERE p.id = (SELECT persona_id FROM usuarios WHERE codigo = ?)",
+            [$u['codigo']]
+        );
     }
 
     public static function salir(string $token): void

@@ -15,12 +15,15 @@ USE gestion_estudiantes;
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE seguimiento_egresados;
 TRUNCATE TABLE egresos;
+TRUNCATE TABLE avisos_destinatarios; TRUNCATE TABLE avisos;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------- secuencias del módulo (reset coherente con seeds) ----------
+-- 'avisos' avanza a 5: este seed inserta AVI-0004 (03_seed deja la secuencia en 4)
 INSERT INTO secuencias_codigo (entidad, prefijo, ancho, siguiente) VALUES
 ('egresos','EGR-',4,3),
-('seguimientoEgresados','SEG-',4,5)
+('seguimientoEgresados','SEG-',4,5),
+('avisos','AVI-',4,5)
 ON DUPLICATE KEY UPDATE prefijo=VALUES(prefijo), ancho=VALUES(ancho), siguiente=VALUES(siguiente);
 
 -- ---------- egresos demo ----------
@@ -37,16 +40,20 @@ INSERT INTO seguimiento_egresados (codigo, egreso, fecha, situacion, empresa, ca
 ('SEG-0004b','EGR-0002',CURDATE(),'Estudiando',NULL,NULL,NULL,NULL,NULL,'Universitario','Ingeniería de Sistemas en UNMSM','Dejé el trabajo para continuar estudios');
 
 -- ---------- usuario de la egresada E0002 (persona 2, DNI 71893456) ----------
--- mismo login de siempre (usuario = DNI); clave inicial = DNI (bcrypt)
+-- mismo login de siempre (usuario = DNI); clave inicial = DNI (bcrypt).
+-- Desde 2026-09-11 "egresado" es ESTADO (EXISTS en egresos), no rol:
+-- el usuario nace/queda Estudiante y su portal desbloquea "Mi Egreso" por flag.
 INSERT INTO usuarios (codigo, persona_id, usuario, clave_hash, rol, nombre, estado) VALUES
-('U008', 2, '71893456', '$2y$12$VZLcla2e/NXKtVW0gapTM.xSB9C8Q4blULR7DXHAiXxs/cwkYBcja', 'Egresado', 'María Flores Soto', 'Activo')
-ON DUPLICATE KEY UPDATE rol = 'Egresado', clave_hash = VALUES(clave_hash);
+('U008', 2, '71893456', '$2y$12$VZLcla2e/NXKtVW0gapTM.xSB9C8Q4blULR7DXHAiXxs/cwkYBcja', 'Estudiante', 'María Flores Soto', 'Activo')
+ON DUPLICATE KEY UPDATE rol = 'Estudiante', clave_hash = VALUES(clave_hash);
 
--- ---------- guardián: E0001 es la cuenta demo de ESTUDIANTE (74296138) ----------
-UPDATE usuarios u
-  JOIN estudiantes e ON e.persona_id = u.persona_id
-  SET u.rol = 'Estudiante'
-  WHERE e.codigo = 'E0001' AND u.rol = 'Egresado';
+-- ---------- aviso demo a la audiencia "Egresados" (fan-out por EXISTS) ----------
+INSERT INTO avisos (codigo, titulo, mensaje, categoria, rol_destino, vigencia_hasta, remitente_cod) VALUES
+('AVI-0004','Carrera de egresados 2026','Egresados: la feria laboral anual es el 20 de octubre en el auditorio. Actualicen su situación laboral en Mi Egreso.','Académico','Egresado',NULL,'U002');
+INSERT INTO avisos_destinatarios (aviso, destinatario_cod, leida)
+SELECT 'AVI-0004', u.codigo, 0 FROM usuarios u
+JOIN estudiantes e ON e.persona_id = u.persona_id
+JOIN egresos eg ON eg.estudiante = e.codigo;
 
 -- ---------- candidato pleno para el semáforo: E0006 culmina CEI ----------
 -- (así la pestaña "Candidatos a egreso" siempre tiene un listo para confirmar en la
@@ -64,9 +71,13 @@ INSERT INTO notas (codigo, estudiante, unidad, semestre, nota, estado, veces) VA
 ('NT-DEMO-PR2', 'E0006', 'PR02', '2026-I', 14.00, 'Aprobado', 1)
 ON DUPLICATE KEY UPDATE nota = VALUES(nota), estado = 'Aprobado';
 
--- Verificación de coherencia del seed
-SELECT 'usuarios_egresados' paso, COUNT(*) total
-FROM usuarios WHERE rol = 'Egresado';   -- esperado: 1 (U008 de E0002)
+-- Verificación de coherencia del seed (modelo: egresado = ESTADO, no rol)
+SELECT 'usuarios_con_rol_egresado' paso, COUNT(*) total
+FROM usuarios WHERE rol = 'Egresado';   -- esperado: 0 (el rol ya no existe)
+
+SELECT 'usuarios_en_estado_egresado' paso, COUNT(*) total
+FROM usuarios u JOIN estudiantes e ON e.persona_id = u.persona_id
+JOIN egresos eg ON eg.estudiante = e.codigo;   -- esperado: 1 (U008 de E0002, rol Estudiante)
 
 SELECT 'seguimiento_con_egreso' paso, COUNT(*) total
 FROM seguimiento_egresados s JOIN egresos e ON e.codigo = s.egreso;   -- esperado: 5

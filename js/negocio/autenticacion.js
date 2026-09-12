@@ -70,8 +70,13 @@ const Sesion = {
       { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte"] },
       { id: "egresados",     et: "Egresados",             roles: ["Administrador", "Secretaría"] },
       { id: "avisos",        et: "Avisos",                roles: ["Administrador", "Secretaría"] },
-      { id: "mi-egreso",     et: "Mi Egreso",             roles: ["Egresado"] }
+      { id: "mi-egreso",     et: "Mi Egreso",             roles: ["Estudiante"], soloEgresado: true }
     ];
-    return M.filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)));
+    /* "Mi Egreso" se desbloquea por ESTADO (usuario.egresado), no por rol:
+       el alumno confirmado como egresado conserva su portal de estudiante
+       y gana esta entrada. */
+    return M
+      .filter(m => m.roles === "TODOS" || (Array.isArray(m.roles) && m.roles.includes(this.usuario?.rol)))
+      .filter(m => !m.soloEgresado || !!this.usuario?.egresado);
   }
 };

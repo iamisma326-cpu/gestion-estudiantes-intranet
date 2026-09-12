@@ -143,8 +143,24 @@ final class AvisosHandler
                 $rolDestino, $vigencia ?: null, $u['codigo'],
             ]);
 
-            /* fan-out: por rol (INSERT…SELECT) o por lista explícita */
-            if ($rolDestino !== null) {
+            /* fan-out: por rol (INSERT…SELECT) o por lista explícita.
+               Ojo: 'Egresado' es una AUDIENCIA, no un rol de usuario (desde
+               2026-09-11 el egresado conserva rol Estudiante) → entrega por
+               EXISTS(egresos) sobre la misma persona. */
+            if ($rolDestino === 'Egresado') {
+                $n = $pdo->prepare(
+                    "INSERT IGNORE INTO avisos_destinatarios (aviso, destinatario_cod, leida)
+                     SELECT ?, u.codigo, 0 FROM usuarios u
+                     JOIN estudiantes e ON e.persona_id = u.persona_id
+                     JOIN egresos eg ON eg.estudiante = e.codigo
+                     WHERE u.estado = 'Activo'"
+                );
+                $n->execute([$codigo]);
+                $entregas = $n->rowCount();
+                if ($entregas === 0) {
+                    throw new RuntimeException('No hay egresados registrados para notificar');
+                }
+            } elseif ($rolDestino !== null) {
                 $n = $pdo->prepare(
                     "INSERT IGNORE INTO avisos_destinatarios (aviso, destinatario_cod, leida)
                      SELECT ?, u.codigo, 0 FROM usuarios u

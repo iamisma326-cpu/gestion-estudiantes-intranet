@@ -54,7 +54,7 @@ CREATE TABLE usuarios (
   UNIQUE KEY uq_usuarios_usuario (usuario),
   KEY idx_usuarios_persona (persona_id),
   CONSTRAINT fk_usuarios_persona FOREIGN KEY (persona_id) REFERENCES personas (id),
-  CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante','Egresado')),
+  CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante')),  -- 'Egresado' es ESTADO (EXISTS en egresos), no rol
   CONSTRAINT chk_usuarios_estado CHECK (estado IN ('Activo','Inactivo'))
 ) COMMENT='nombre = denormalización de lectura documentada (personas.nombres + apellidos); evita JOIN en cada request de auth' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -968,9 +968,10 @@ CREATE TABLE prestamos_equipos (
 
 -- ---------------------------------------------------------------------------
 -- 8. SEGUIMIENTO DE EGRESADOS (2026-09-11, Secretaría Académica)
---    Flujo: sistema detecta candidatos → Secretaría confirma (flip rol) →
---    egresado auto-reporta seguimiento → Secretaría mide inserción.
---    Mismo login: solo cambia usuarios.rol = 'Egresado'.
+--    Flujo: sistema detecta candidatos → Secretaría confirma el egreso →
+--    alumno queda en ESTADO egresado (EXISTS en egresos, mismo usuario
+--    Estudiante) → auto-reporta seguimiento → Secretaría mide inserción.
+--    "Mi Egreso" se desbloquea por flag (usuario.egresado), no por rol.
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE egresos (

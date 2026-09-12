@@ -99,7 +99,7 @@ final class EgresadosHandler
         }, $filas));
     }
 
-    /* ================= 2) confirmar egreso (transacción + flip de rol) ================= */
+    /* ================= 2) confirmar egreso (transacción; egresado = ESTADO) ================= */
 
     private static function confirmar(string $est): void
     {
@@ -143,7 +143,7 @@ final class EgresadosHandler
             [$est, $m['carrera']]
         );
 
-        /* transacción: egreso + flip de rol del usuario de esa persona */
+        /* transacción: insert del egreso (el alumno pasa a ESTADO egresado) */
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
@@ -153,22 +153,21 @@ final class EgresadosHandler
                  VALUES (?,?,?,?,?,?,?,?)"
             )->execute([$codigo, $est, $m['carrera'], $m['semestre'], $promedio, $fecha, $u['codigo'], $obs ?: null]);
 
-            /* flip: el usuario de la misma persona pasa a Egresado (mismo login) */
-            $upd = $pdo->prepare(
-                "UPDATE usuarios SET rol = 'Egresado' WHERE persona_id = (SELECT persona_id FROM estudiantes WHERE codigo = ?)"
-            );
-            $upd->execute([$est]);
+            /* desde 2026-09-11 "egresado" es ESTADO (EXISTS en egresos), NO un flip de rol:
+               el alumno conserva su usuario Estudiante y su portal desbloquea "Mi Egreso"
+               por flag (AuthHandler: egresado=true). El flip le robaba al egresado sus
+               vistas de estudiante (matrículas, académica, trámites, pagos). */
 
-            /* notificar al alumno con SU usuario (por persona) */
+            /* notificar al alumno con SU usuario (por persona) y sugerir su buzón */
             $usuario = Database::escalar(
                 "SELECT u.usuario FROM usuarios u JOIN estudiantes e ON e.persona_id = u.persona_id WHERE e.codigo = ?",
                 [$est]
             );
             if ($usuario) {
                 Notificaciones::crear((string)$usuario, '¡Egresado!',
-                    "Su egreso de {$m['carrera']} fue confirmado por Secretaría. Ya puede reportar su situación laboral desde su panel de egresado.");
+                    "Su egreso de {$m['carrera']} fue confirmado por Secretaría. Ya puede ver su panel de egresado en 'Mi Egreso' y reportar su situación laboral.");
             }
-            Bitacora::registrar('Confirmar egreso', "$codigo — $est {$m['carrera']} prom $promedio (rol → Egresado)");
+            Bitacora::registrar('Confirmar egreso', "$codigo — $est {$m['carrera']} prom $promedio (estado → egresado, sin cambio de rol)");
             $pdo->commit();
             Responder::ok(['registro' => ['codigo' => $codigo, 'promedio' => $promedio]]);
         } catch (Throwable $e) {
