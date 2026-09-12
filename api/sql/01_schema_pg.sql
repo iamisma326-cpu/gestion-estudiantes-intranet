@@ -1,5 +1,5 @@
 -- ============================================================================
--- 01_schema_pg.sql — ESQUEMA POSTGRESQL de gestion_estudiantes
+-- 01_schema_pg.sql — ESQUEMA POSTGRESQL de la BD IstArgentina (ex gestion_estudiantes)
 -- Traducido de api/sql/01_schema.sql (MariaDB) según skill postgresql-architect.
 -- Convenciones: minúsculas_snake, mismos nombres de constraints (fk_/chk_/uq_),
 -- GENERATED ALWAYS AS IDENTITY, TIMESTAMPTZ, BOOLEAN, NUMERIC.
@@ -14,7 +14,7 @@
 -- catálogos tipos_pago/tipos_tramite/requisitos, sin dependencias transitivas
 -- ============================================================================
 
--- (la BD se crea aparte: createdb gestion_estudiantes)
+-- (la BD se crea aparte: createdb "IstArgentina" — nombre case-sensitive con comillas dobles)
 
 -- ---------------------------------------------------------------------------
 -- PERSONAS (raíz 3NF: datos personales una sola vez para cualquier rol)
