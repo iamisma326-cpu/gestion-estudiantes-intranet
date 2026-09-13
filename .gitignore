@@ -1,5 +1,7 @@
 # Material de referencia (tesis de terceros) — no subir
 *.pdf
+# ...excepto los entregables del propio proyecto (informes para el instituto)
+!docs/*.pdf
 
 # Sistema / editor
 .DS_Store
