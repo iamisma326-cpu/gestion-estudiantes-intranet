@@ -30,6 +30,7 @@ require __DIR__ . '/handlers/ProyectosHandler.php';
 require __DIR__ . '/handlers/PracticasHandler.php';
 require __DIR__ . '/handlers/EgresadosHandler.php';
 require __DIR__ . '/handlers/AvisosHandler.php';
+require __DIR__ . '/src/WahaNotificador.php';   // automación WhatsApp (2026-09-12, análisis v5)
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -58,6 +59,24 @@ try {
     if ($recurso === 'bitacora')       { TransversalHandler::bitacora($metodo, array_slice($partes, 1)); }
     if ($recurso === 'semestre-activo'){ TransversalHandler::semestreActivo($metodo); }
 
+    /* ---------- whatsapp (webhook WAHA, sin auth de sesión: token propio) ---------- */
+    if ($recurso === 'whatsapp' && $metodo === 'POST' && ($partes[1] ?? '') === 'inbox') {
+        WahaNotificador::recibir();
+    }
+    if ($recurso === 'whatsapp' && $metodo === 'GET' && ($partes[1] ?? '') === 'estado') {
+        Auth::requiere();
+        Responder::ok([
+            'waha_activo' => WahaNotificador::activo(),
+            'cola' => Database::fila(
+                "SELECT
+                    SUM(CASE WHEN estado='pendiente' THEN 1 ELSE 0 END) AS pendiente,
+                    SUM(CASE WHEN estado='enviado'  THEN 1 ELSE 0 END) AS enviado,
+                    SUM(CASE WHEN estado='error'    THEN 1 ELSE 0 END) AS error
+                 FROM whatsapp_despachos"
+            ),
+        ]);
+    }
+
     /* ---------- dominios con workflows propios (ANTES del CRUD genérico) ---------- */
     if ($recurso === 'estudiantes') { EstudiantesHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'matriculas')  { MatriculasHandler::manejar($metodo, array_slice($partes, 1)); }
@@ -79,7 +98,8 @@ try {
     $genericas = ['usuarios','carreras','turnos','ciclos','semestres','conceptosPago','tiposMatricula',
                   'docentes','unidadesDidacticas','horarios','vacantes','encuestas','carnes',
                   'autoAsistenciaVentanas','notas','asistencias','encuestasRespuestas',
-                  'tiposEquipo','laboratorios','equipos','practicantes','mantenimientos'];
+                  'tiposEquipo','laboratorios','equipos','practicantes','mantenimientos',
+                  'whatsappPlantillas','whatsappRegistrados','whatsappMensajes','whatsappDespachos'];
     if (in_array($recurso, $genericas, true)) {
         EntidadesHandler::manejar($recurso, $metodo, array_slice($partes, 1));
     }

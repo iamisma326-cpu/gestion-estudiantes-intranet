@@ -49,6 +49,11 @@ final class Tablas
         'seguimientoEgresados' => 'seguimiento_egresados',
         'avisos'               => 'avisos',
         'avisosDestinatarios'  => 'avisos_destinatarios',
+        /* automatización WhatsApp (2026-09-12, análisis v5) */
+        'whatsappPlantillas'   => 'whatsapp_plantillas',
+        'whatsappRegistrados'  => 'whatsapp_registrados',
+        'whatsappMensajes'     => 'whatsapp_mensajes',
+        'whatsappDespachos'    => 'whatsapp_despachos',
     ];
 
     public static function tabla(string $entidad): string
@@ -93,6 +98,9 @@ final class Tablas
         $ids = [
             'notificaciones' => 'id',
             'bitacora' => 'id',
+            'whatsappRegistrados' => 'id',
+            'whatsappMensajes' => 'id',
+            'whatsappDespachos' => 'id',
         ];
         return $ids[$entidad] ?? 'codigo';
     }

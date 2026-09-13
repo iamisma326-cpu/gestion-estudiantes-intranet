@@ -208,6 +208,9 @@ final class TramitesHandler
             }
             Bitacora::registrar('Solicitar trámite', $codigo . ' — ' . $tipo . ' (' . $codEst . ')');
             $pdo->commit();
+            /* ALERTA WHATSAPP: trámite nuevo → toda Tesorería (no bloquea el flujo) */
+            WahaNotificador::encolarRol('WP-TRAM-NUEVO', 'Tesorería', $codigo,
+                ['codigo' => $codigo, 'tipo' => $tipo]);
             $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$codigo]);
             $reg = Tablas::filaAJs($t ?? [], 'tramites');
             $reg['tipo'] = $tipo;
@@ -298,6 +301,10 @@ final class TramitesHandler
             $pdo->prepare("UPDATE tramites SET $sets WHERE codigo = ?")->execute($vals);
             Bitacora::registrar('Actualizar trámite', $cod . ' → ' . $nuevo);
             $pdo->commit();
+            /* ALERTA WHATSAPP según estado nuevo (no bloquea el flujo) */
+            if ($nuevo === 'Listo para recojo') {
+                WahaNotificador::encolarRol('WP-TRAM-LISTO', 'Tesorería', $cod, ['codigo' => $cod, 'tipo' => $tipo]);
+            }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;

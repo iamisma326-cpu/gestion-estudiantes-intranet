@@ -23,7 +23,8 @@ const Router = {
     "academica": () => VistaAcademica,
     "recursos": () => VistaRecursos,
     "buzon": () => VistaBuzon,
-    "avisos": () => VistaAvisos
+    "avisos": () => VistaAvisos,
+    "whatsapp": () => VistaWhatsApp
   },
 
   iniciado: false,
