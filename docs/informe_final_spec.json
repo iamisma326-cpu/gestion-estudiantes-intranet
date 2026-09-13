@@ -1,5 +1,5 @@
 {
- "title": "Informe Final — Plataforma de Gestión Académica con Matrícula y Trámites Virtuales Automatizados (Instituto Superior Tecnológico Argentina)",
+ "title": "Informe Final — Propuesta de Automatización de la Matrícula y Trámites Virtuales (Instituto Superior Tecnológico Argentina)",
  "author": "Desarrollo a medida para el Instituto Superior Tecnológico Argentina",
  "page_size": "A4",
  "page_numbers": true,
@@ -7,19 +7,15 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "INFORME FINAL"
+   "text": "INFORME FINAL — PROPUESTA DE AUTOMATIZACIÓN DE LA MATRÍCULA Y TRÁMITES VIRTUALES"
   },
   {
    "type": "paragraph",
-   "text": "Plataforma de gestión académica con matrícula y trámites virtuales AUTOMATIZADOS — Instituto Superior Tecnológico Argentina."
+   "text": "Instituto Superior Tecnológico Argentina. Este informe presenta la propuesta de automatización del proceso completo de matrícula y trámites documentarios del instituto: cómo se opera hoy, qué se propone cambiar, el nuevo proceso paso a paso tal como funcionará día a día, la automatización por WhatsApp con sus opciones y costos, el costo completo del despliegue en servidor propio o en la nube, las garantías verificadas y el plan de implementación."
   },
   {
    "type": "paragraph",
-   "text": "Este documento integra, en un solo cuerpo, todo lo que la propuesta comprende: el análisis del problema institucional; el diseño completo de la base de datos que sostiene la operación; el proceso operativo de extremo a extremo tal como funcionará día a día; la automatización por WhatsApp ya construida, con las opciones evaluadas, sus costos y sus riesgos; las garantías de calidad verificadas con evidencia medible; el costo total de propiedad; y el plan de adopción paso a paso para ponerla en marcha."
-  },
-  {
-   "type": "paragraph",
-   "text": "El documento está escrito para ser leído por la dirección del instituto sin conocimientos técnicos: cada término se explica la primera vez que aparece, cada afirmación importante va con su sustento (número verificado, medición o prueba), y cada decisión de diseño va con su porqué. Donde el documento dice ya construido o ya probado, la afirmación corresponde a artefactos reales que existen hoy y pueden re-verificarse en cualquier momento."
+   "text": "El documento está escrito para la dirección del instituto sin conocimientos técnicos: cada término se explica la primera vez que aparece y cada afirmación importante va con su sustento. Donde dice ya construido o ya probado, corresponde a artefactos reales que existen hoy y pueden re-verificarse en cualquier momento."
   },
   {
    "type": "pagebreak"
@@ -31,53 +27,19 @@
   },
   {
    "type": "paragraph",
-   "text": "La propuesta entrega al instituto una plataforma de gestión académica completa — matrícula, pagos, trámites, vida académica, laboratorios, egreso y seguimiento de egresados — sobre una base de datos profesional de 60 tablas, con la matrícula y los trámites operando en línea y automatizados por WhatsApp: las alertas llegan solas al personal, y el personal puede actuar (validar, consultar, listar) respondiendo desde su propio WhatsApp, sin entrar al sistema."
+   "text": "Hoy el instituto opera su matrícula y sus pagos sobre dos sistemas que no se hablan entre sí: Jaguar, el sistema de gestión que usa Tesorería, y el sistema de recaudación que entrega la Dirección Regional de Educación de Lima Metropolitana (DRELM), donde la secretaría valida los vouchers. De ese segundo sistema el alumno está afuera: su comprobante llega a la oficina por correo o papel. Alrededor de los dos queda trabajo manual: colas en ventanilla, cotejo de comprobantes en pantalla, y un trámite documentario atendido a mano."
   },
   {
    "type": "paragraph",
-   "text": "Todo lo aquí descrito está ya construido y probado. No es un plan a futuro: es una plataforma funcionando hoy, verificada con 112 comprobaciones automatizadas de extremo a extremo, un análisis de automatización investigado con fuentes en vivo el 12/09/2026, y una bitácora de 61 entregas de trabajo que documenta la historia completa del desarrollo, decisión por decisión, cada una con su justificación y su verificación."
+   "text": "La propuesta es un solo sistema propio del instituto que reemplaza a Jaguar como plataforma de gestión y ordena el canje de vouchers que hoy llega a la oficina por correo o papel: el alumno inicia su matrícula desde su casa y sube una sola vez su voucher y su foto; Tesorería y Secretaría validan en una sola pantalla con los estados que ya conocen; y un asistente automático de WhatsApp lleva cada aviso al celular del personal, que puede resolver desde el propio chat sin entrar al sistema. El trámite documentario — carné de medio pasaje, cambio de turno, constancias, duplicados — pasa del papel y la cola al mismo flujo en línea, requisito por requisito."
   },
   {
    "type": "paragraph",
-   "text": "El costo de operación del sistema completo, incluida la automatización, es de S/0.00 en licencias y mensajes. La tecnología base es software libre estándar de la industria (el gestor de datos PostgreSQL, con 35 años de desarrollo continuo y usado por bancos, gobiernos y universidades), sin candados propietarios: la plataforma es y queda propiedad intelectual del instituto, documentada y transferible a cualquier profesional que el instituto contrate en el futuro."
+   "text": "El costo de todo esto es sustancialmente menor al que el instituto ya paga: la propuesta cuesta cero soles en licencias, y su operación mensual es de cero soles si usa un equipo propio del instituto, o de unos 20 a 45 soles mensuales si prefiere un servidor en la nube. En contra partida, solo la licencia anual del sistema Jaguar que la propuesta reemplaza cuesta, según cotización pública de referencia del propio proveedor, 6,000 soles más impuestos cada año. En cinco años, la diferencia a favor del instituto supera los 30,000 soles, sin contar que el sistema queda como propiedad intelectual del instituto."
   },
   {
    "type": "paragraph",
-   "text": "<b>Lo que cambia para el instituto, en una línea:</b> el alumno se matricula y hace sus trámites desde su casa; Tesorería y Secretaría validan en pantalla y actúan desde su WhatsApp; y la dirección recibe garantías verificables de que el dinero, las vacantes y la historia académica están protegidos por reglas que la base de datos exige por sí misma."
-  },
-  {
-   "type": "pagebreak"
-  },
-  {
-   "type": "heading",
-   "level": 1,
-   "text": "2. EL PROBLEMA Y LA OPORTUNIDAD"
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "2.1 Cómo opera hoy el instituto"
-  },
-  {
-   "type": "paragraph",
-   "text": "La operación actual de matrícula y trámites es manual: el alumno hace cola en ventanilla, llena un expediente físico, entrega su voucher en papel y espera. El personal revisa carpetas una por una, coteja los comprobantes contra sus listas, administra los cupos mentalmente o en hojas de cálculo, y archiva. Cada trámite documentario (carné de medio pasaje, constancia, duplicado) repite el patrón: cola, papel, revisión manual, archivo."
-  },
-  {
-   "type": "paragraph",
-   "text": "Los costos ocultos de este modo de operar son medibles: horas de personal por matrícula (atención en ventanilla + validación de expediente + registro manual), colas que el alumno tolera y que son la principal fricción de la época de matrícula, duplicados y sobreventa de cupos detectados tarde, ausencia de trazabilidad (quién validó qué, cuándo, con qué evidencia), y datos estudiantiles dispersos que impiden reportes confiables para la dirección."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "2.2 La oportunidad"
-  },
-  {
-   "type": "paragraph",
-   "text": "La propuesta convierte esa operación manual en un proceso digital en tres niveles, en este orden: primero virtualizar (el alumno inicia todo desde su casa y sube sus comprobantes en foto); luego automatizar (la plataforma avisa sola al personal cada vez que hay algo que revisar — el trabajo llega al personal, no el personal al trabajo); y proteger (las reglas del instituto dejan de depender de la disciplina humana y pasan a ser exigidas por la propia base de datos, que rechaza por sí sola el dato inválido)."
-  },
-  {
-   "type": "paragraph",
-   "text": "El efecto combinado sobre el proceso actual es directo: la cola de ventanilla desaparece del lado del alumno (solo va a recoger su carné o firmar lo que exija reglamento), la revisión del personal pasa de buscar carpetas a resolver listas de trabajo que llegan solas, y la dirección gana reportes e indicadores que hoy no existen, generados de los datos vivos del sistema."
+   "text": "Todo lo aquí descrito está ya construido y probado: la plataforma completa está verificada con 112 comprobaciones automatizadas de extremo a extremo, la investigación de costos y riesgos tiene fuentes verificables del 12 y 13 de septiembre de 2026, y cada cifra de este informe es medible sobre los artefactos reales."
   },
   {
    "type": "pagebreak"
@@ -85,51 +47,46 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "3. LA SOLUCIÓN PROPUESTA, EN CUATRO PIEZAS"
-  },
-  {
-   "type": "paragraph",
-   "text": "La solución es una plataforma web a la medida del instituto, con una base de datos profesional como columna vertebral, cuatro piezas que la componen y un plan de adopción realista. Las piezas, en el orden en que las tocará el personal:"
+   "text": "2. CÓMO OPERA HOY EL INSTITUTO: JAGUAR EN TESORERÍA, DRELM PARA LOS VOUCHERS"
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.1 El portal del alumno — matrícula y trámites Cero Colas"
+   "text": "2.1 El sistema Jaguar en Tesorería"
   },
   {
    "type": "paragraph",
-   "text": "Un sitio web del instituto donde el alumno entra con su cuenta, elige carrera, ciclo y turno, y realiza la matrícula completa en línea: sube la foto de su voucher de pago, sube su foto para el carné, y sigue el avance de su matrícula paso a paso (En trámite → Matriculado). Ahí mismo solicita sus trámites documentarios adjuntando cada documento exigido, consulta sus notas y asistencia, y recibe los avisos del instituto en su buzón."
+   "text": "El instituto no gestiona sus pagos en hojas de cálculo: cuenta con un sistema comercial. Jaguar EDU, de la empresa peruana Jaguar Soft, es una plataforma de gestión académica y financiera alineada al ministerio de educación que la tesorería del instituto usa para su operación: administración de pagos, recaudación, y procesos académicos y administrativos. Es un sistema serio, con presencia en más de 150 instituciones del país, y es el punto de partida honesto de este análisis: el instituto ya dio el salto del papel al software."
   },
   {
    "type": "paragraph",
-   "text": "La regla central del diseño: el sistema impide por sí solo iniciar un segundo trámite de matrícula si el alumno ya tiene uno en curso o una matrícula vigente ese semestre, y no acepta la conformidad final si la carrera-turno ya llegó a su cupo de 30. La sobreventa y el duplicado no son improbables: son imposibles por diseño."
+   "text": "Los límites de Jaguar para el instituto son de otra naturaleza. Primero, el costo recurrente: según cotización pública de referencia emitida por el proveedor, la licencia anual del software académico cuesta 6,000 soles más impuestos, y ese pago se repite cada año, indefinidamente, por una herramienta que el instituto nunca poseerá. Segundo, la propiedad: el instituto no tiene acceso al código ni a la base de datos; su información vive dentro del sistema del proveedor y cada ajuste a los procesos exactos del instituto depende de terceros. Tercero, y decisivo para esta propuesta: Jaguar es una pantalla a la que hay que entrar. Su intranet del alumno permite iniciar trámites y ver pagos, pero nada avisa al personal cuando algo llega: el administrativo debe entrar a mirar la cola. Y el canje del voucher — el corazón financiero del proceso — ni siquiera pasa por Jaguar: llega al buzón de correo que ya describimos. La notificación proactiva y la operación desde el celular, que son el centro de esta propuesta, no existen en el sistema actual."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.2 El panel del personal — cada rol ve solo lo suyo"
+   "text": "2.2 El proceso de la secretaría con el sistema de la DRELM"
   },
   {
    "type": "paragraph",
-   "text": "Cada oficina del instituto tiene su propio espacio de trabajo con sus listas de pendientes: Tesorería valida o rechaza vouchers con observación visible al instante para el alumno; Secretaría valida fotos, da la conformidad de matrícula con verificación de cupo, gestiona trámites requisito por requisito, confirma egresos y envía avisos; Docencia lleva su curso completo (horarios, sílabos, evaluaciones, notas con recuperaciones, asistencia, encuestas); Soporte administra laboratorios, equipos e incidencias con sus practicantes. Nadie ve información de otro ámbito: el docente no ve pagos, tesorería no ve notas. Siete roles, siete espacios aislados — un docente no puede ver pagos ni un practicante ver otra práctica que no sea la suya; lo verifican 112 comprobaciones automatizadas que simulan el ataque y confirman el bloqueo."
+   "text": "El segundo sistema es externo y regulatorio. La Dirección Regional de Educación de Lima Metropolitana (DRELM) opera el Sistema de Recaudación 2.0, un sistema oficial en recaudacion.drelm.gob.pe que registra los pagos de los alumnos de los institutos públicos de la región. El detalle decisivo: el sistema tiene un módulo para alumnos — el manual oficial describe que el alumno entraría con un usuario y contraseña que crea el responsable del sistema en el instituto, cargaría su voucher con sus datos, correo y celular, y vería sus vouchers en tres estados: Pendiente, Procesado o Rechazado, con la observación del rechazo a la vista — pero ese módulo exige que el propio instituto dé de alta a cada alumno, uno por uno, y el instituto Argentina no hace ese alta. El resultado: los alumnos del Argentina no usan el portal. Su voucher llega a la oficina de otra manera."
+  },
+  {
+   "type": "paragraph",
+   "text": "Cómo opera hoy el instituto con el voucher: el alumno paga en el Banco de la Nación (el instituto publica la cuenta 0000-288934 y aclara que no acepta transferencias) y desde septiembre de 2025 la tesorería autorizó, por comunicado, el canje del voucher de forma virtual: el alumno envía su comprobante por correo a la oficina. Ese correo es hoy el buzón de canje virtual del instituto: sin cola, sin estados, sin orden, y sin ninguna señal para el personal — el correo llega y alguien lo revisa cuando lo revisa. Lo que sí existe del lado del personal es el sistema de la DRELM: la secretaría y el cajero registran y validan el voucher en ese sistema oficial — cotejan el comprobante contra la operación bancaria y lo aprueban (queda Procesado y se emite el recibo) o lo rechazan dejando el motivo. Es la pantalla oficial del dinero; lo que le falta es el aviso: el personal debe entrar a mirar, porque el sistema no le informa que hay trabajo nuevo."
+  },
+  {
+   "type": "paragraph",
+   "text": "El costo real de esta operación: cada voucher vive el mismo circuito tres veces — una en el correo del alumno, otra en la pantalla de la DRELM donde el personal lo registra y valida, y otra en el sistema de gestión (Jaguar) donde queda el registro académico-financiero del alumno. Tres lugares, ninguno conectado con otro, y el alumno en el medio sin forma de saber en qué está su pago, salvo llamar o volver a escribir. La dupla secretaría-tesorería absorbe el trabajo de pegar las tres piezas a mano, comprobante por comprobante, cada día de pago y cada campaña de matrícula. Y si el instituto quisiera activar el módulo alumno de la DRELM, tendría que dar de alta a cada alumno en un sistema externo adicional, manteniendo un registro paralelo al suyo propio — más trabajo, no menos."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.3 Las automatizaciones — el trabajo llega al personal"
+   "text": "2.3 Lo que este modo de operar le cuesta al instituto"
   },
   {
    "type": "paragraph",
-   "text": "Dos mecanismos automáticos alimentan al personal sin que nadie tenga que ir a buscar nada. El buzón interno: cada matrícula conformada, cada pago validado, cada trámite que avanza genera la notificación al alumno implicado — sin intervención humana. Las alertas por WhatsApp: cuando un alumno solicita un trámite, Tesorería recibe la alerta en su WhatsApp con el código del trámite; cuando un trámite queda listo para recojo, llega el aviso; y desde el mismo chat el personal escribe pendientes y recibe el listado completo, escribe validar T-0008 y el trámite avanza en el sistema, o reacciona ✅ a la alerta y el trámite pasa a En proceso. La conversación es de dos vías y todo queda registrado en la bitácora del sistema, igual que si se hubiera hecho en pantalla."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "3.4 El motor de datos — la memoria confiable del instituto"
-  },
-  {
-   "type": "paragraph",
-   "text": "La columna vertebral es PostgreSQL, el gestor de bases de datos libre más confiable y extendido del mundo (35 años de desarrollo continuo; el mismo tipo de tecnología con el que los bancos custodian el dinero). El diseño completo consta de 60 tablas organizadas por módulo del negocio, 103 relaciones protegidas (ningún registro huérfano es posible), 446 reglas de dominio (la base rechaza por sí sola la nota 25, el pago negativo, el estado inventado), 23 unicidades (el documento duplicado, la doble matrícula, el préstamo doble de un mismo equipo son imposibles) y 169 índices de rendimiento (los listados cargan al instante incluso con años de datos acumulados). Sobre esa base vive todo lo demás: el portal, los paneles, las automatizaciones y los reportes de la dirección."
+   "text": "Tres fricciones se superponen: (1) el buzón de correo sin cola — cada voucher virtual llega a un correo que nadie monitorea con aviso, y el personal lo descubre cuando entra a revisar; (2) la triple captura — el mismo pago se registra a mano en el sistema de la DRELM y en Jaguar, sin que ninguno avise del trabajo nuevo; y (3) la discontinuidad — el historial del alumno queda repartido entre Jaguar, la DRELM y el correo, así que responder cuánto debe o en qué va su trámite exige revisar varios lugares."
   },
   {
    "type": "pagebreak"
@@ -137,136 +94,38 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "4. LA BASE DE DATOS: CADA DATO EN SU LUGAR, UNA SOLA VEZ"
+   "text": "3. LA PROPUESTA: AUTOMATIZAR EL PROCESO COMPLETO DE MATRÍCULA Y TRÁMITES"
+  },
+  {
+   "type": "paragraph",
+   "text": "La propuesta no agrega un tercer sistema a los dos existentes: los reemplaza por uno solo, propio del instituto, centrado en el proceso completo de matrícula, pagos y trámites. Tiene tres piezas que trabajan juntas."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.1 Qué significa que la base esté normalizada (3FN)"
+   "text": "3.1 Primera pieza: el trámite del alumno, en línea desde su casa"
   },
   {
    "type": "paragraph",
-   "text": "El diseño está normalizado a la tercera forma normal (3FN), el estándar profesional de organización de datos. En lenguaje práctico, tres garantías para el instituto:"
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>(1) Cada persona existe una sola vez.</b> El corazón del diseño es la tabla personas: cada alumno, docente o practicante se registra una única vez con su documento de identidad (que no puede repetirse — la base lo impide). Los roles que esa persona desempeña apuntan a esa única ficha. Si María Flores cambia de teléfono, se corrige en un lugar y queda corregido para todo el sistema — no hay copias desactualizadas en cinco tablas distintas."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>(2) Cada dato vive donde pertenece.</b> Los datos de la vida académica (notas, matrículas) no se mezclan con los de pagos ni con los de equipos. Cuando el instituto necesite un reporte nuevo, el dato está en su lugar lógico y se combina con cualquier otro sin reprogramar la base."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>(3) Nada depende de copias.</b> Las únicas copias que existen están congeladas a propósito, cuando el instituto necesita la foto del momento: el carné guarda los datos del alumno tal como eran el día de su emisión, y el egreso guarda el promedio final tal como cerró la carrera — para que un cambio posterior no reescriba la historia. Cada una de estas copias está justificada y registrada dentro de la propia base."
+   "text": "Un portal web propio del instituto donde el alumno entra con su cuenta, elige carrera, ciclo y turno, y realiza su matrícula completa: sube la foto de su voucher de pago y su fotografía para el carné, sigue el avance de su solicitud paso a paso en pantalla, y ahí mismo solicita sus trámites documentarios adjuntando cada documento exigido. Cada solicitud genera un código legible y único (una matrícula MAT-2026I-001, un trámite T0008) que el alumno, el personal y los avisos automáticos usan para hablar siempre del mismo caso. El alumno ya no envía su voucher a un buzón de correo y espera: lo sube una sola vez, al proceso de su propio instituto."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.2 Las reglas del negocio que la base exige por sí misma"
+   "text": "3.2 Segunda pieza: el trabajo del personal, en bandejas con lista de pendientes"
   },
   {
    "type": "paragraph",
-   "text": "Este es el punto más valioso del diseño: las reglas del proceso del instituto no dependen de que los programas las respeten — la base de datos las exige y no acepta datos que las violen. Las principales:"
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Una persona no puede registrarse dos veces con el mismo documento.</b> La combinación tipo+número de documento es única: si alguien intenta registrar de nuevo el DNI 74296138, la base lo rechaza."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Un alumno no puede tener dos matrículas vigentes en el mismo semestre.</b> Puede haber matrículas anuladas (porque el alumno reintentó), pero solo una vigente. El doble clic o el duplicado de expediente es imposible."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>No se puede exceder la vacante de una carrera-turno (30).</b> El cupo se verifica con bloqueo de fila al dar la conformidad: si dos ventanillas confirman al mismo tiempo, la base serializa las operaciones y la que pasa del límite se rechaza. La sobreventa es imposible por diseño."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Un equipo no puede estar prestado dos veces a la vez.</b> Mientras un préstamo esté activo, la base no acepta otro préstamo del mismo equipo."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Un alumno no puede egresar dos veces de la misma carrera.</b> El egreso es único por alumno y carrera."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>El promedio de egreso y los montos de pago son exactos.</b> Los promedios y el dinero se guardan con precisión decimal exacta — nunca redondeos de calculadora que sumen un centavo de más."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Ningún registro queda huérfano.</b> Todas las relaciones están conectadas con integridad referencial: no puede existir una matrícula de un alumno inexistente, ni un pago de un concepto inexistente."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Todo queda registrado.</b> Toda tabla operativa guarda automáticamente quién la creó y cuándo se actualizó, y existe una bitácora de acciones con autor y hora: el instituto siempre puede reconstruir quién hizo qué."
+   "text": "Tesorería y Secretaría dejan de revisar un buzón de correo y entrar a dos sistemas a buscar trabajo: el trabajo les llega ordenado en bandejas dentro de un solo panel. La bandeja de vouchers de Tesorería lista lo pendiente de revisar, con el comprobante a la vista y el monto del catálogo al lado; aprobar o rechazar es un clic, y el rechazo exige una observación que el alumno ve al instante en su portal. La bandeja de matrículas de Secretaría muestra cada solicitud con su voucher y su foto ya validados (o pendientes), y la conformidad final se da con el cupo verificado en el mismo instante. La bandeja de trámites muestra cada solicitud con sus requisitos uno por uno. El panel reemplaza a Jaguar en la gestión diaria y ordena de punta a punta el canje de vouchers que hoy vive en el correo: el registro formal ante la región se conserva como reporte ordenado, generado de los mismos datos ya cargados, no como una segunda jornada de captura."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.3 Las 60 tablas del diseño, por módulo"
+   "text": "3.3 Tercera pieza: el asistente de WhatsApp, el cambio más visible"
   },
   {
    "type": "paragraph",
-   "text": "El diseño completo consta de 60 tablas organizadas en 7 módulos del negocio. Aquí se presenta cada módulo con su propósito; el catálogo completo, tabla por tabla, se incluye en el anexo documental."
-  },
-  {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Módulo",
-     "Qué administra",
-     "Ejemplos de reglas que exige la base"
-    ],
-    [
-     "Personas e identidad",
-     "La ficha única de cada individuo: alumnos, docentes, practicantes, usuarios y sesiones",
-     "Documento único; clave cifrada de forma irreversible; sesión que expira sola"
-    ],
-    [
-     "Matrícula y oferta",
-     "Carreras, ciclos, semestres, turnos, vacantes, matrículas",
-     "Una matrícula vigente por alumno-semestre; cupo 30 con bloqueo de fila"
-    ],
-    [
-     "Vida académica",
-     "Horarios, notas, asistencia, justificaciones, evaluaciones, sílabos, encuestas, proyectos",
-     "Nota 0-20; hora fin después de la inicio; una respuesta de encuesta por alumno"
-    ],
-    [
-     "Pagos y trámites",
-     "Conceptos de pago, pagos con voucher, tipos de trámite, requisitos",
-     "Monto exacto y positivo; cada requisito con su archivo y validador"
-    ],
-    [
-     "Egreso y egresados",
-     "Egresos con promedio congelado, seguimiento laboral",
-     "Un egreso por alumno-carrera; reporte laboral historizado"
-    ],
-    [
-     "Soporte y laboratorios",
-     "Equipos, mantenimientos, reservas, préstamos, incidencias, prácticas",
-     "Serie única por equipo; un préstamo activo por equipo"
-    ],
-    [
-     "Comunicación y control",
-     "Avisos, notificaciones, archivos, bitácora, WhatsApp (plantillas, números, mensajes, cola de envíos)",
-     "Copia individual por destinatario; alerta en cola con 20 reintentos"
-    ]
-   ]
-  },
-  {
-   "type": "pagebreak"
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "4.4 Cómo se protege la información personal"
-  },
-  {
-   "type": "paragraph",
-   "text": "Las claves de acceso se almacenan cifradas de forma irreversible (ni el propio instituto puede leerlas de vuelta — solo verificarlas). Cada sesión expira sola: nadie queda conectado para siempre. Los adjuntos (vouchers, sílabos, evidencias) viven en una tabla separada con su tipo y tamaño, sin mezclarse con los datos. Y cada acción relevante queda en la bitácora con autor, rol, detalle y hora. La base permite, si el instituto lo requiere en el futuro, añadir controles de acceso por filas (cada oficina ve únicamente lo de su ámbito) y registros de revisión avanzados."
+   "text": "Sobre el portal y las bandejas corre la automatización: un asistente (bot) de WhatsApp que avisa al personal cada vez que hay algo pendiente y le permite actuar desde el propio chat, sin abrir el sistema. Cuando un alumno solicita un trámite, el celular de Tesorería recibe la alerta con el código del caso; cuando el trámite queda listo para recojo, el alumno recibe el aviso en su buzón y el personal el suyo; y el personal puede escribir en el chat la palabra pendientes y recibir el listado completo, o escribir validar T0008 y el trámite avanza en el sistema con confirmación inmediata, o simplemente reaccionar con un visto bueno a la alerta y el caso pasa al siguiente estado. Todo lo actuado por WhatsApp queda registrado en la bitácora del sistema igual que si se hubiera hecho en pantalla: el canal es una puerta de entrada, el archivo sigue siendo uno solo."
   },
   {
    "type": "pagebreak"
@@ -274,124 +133,88 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "5. EL PROCESO COMPLETO, DE EXTREMO A EXTREMO"
+   "text": "4. EL NUEVO PROCESO COMPLETO, PASO A PASO"
   },
   {
    "type": "paragraph",
-   "text": "Así operará la gestión académica del instituto día a día con esta plataforma. Cada proceso con su responsable, sus estados y las reglas que lo protegen. Los 8 procesos del ciclo:"
+   "text": "Así funcionará la matrícula y los trámites del instituto con la propuesta implementada. Cada paso indica quién actúa, qué ve, y qué regla lo protege."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "5.1 Matrícula en línea Cero Colas"
+   "text": "4.1 Matrícula en línea, de principio a fin"
   },
   {
    "type": "paragraph",
-   "text": "<b>1. Solicitud — Alumno.</b> Elige carrera, ciclo y turno del semestre activo, desde su casa. El sistema no permite iniciar un segundo trámite si ya tiene uno en curso o una matrícula vigente ese semestre."
+   "text": "<b>Paso 1 — Apertura del semestre (Secretaría, un día antes del proceso).</b> Secretaría activa el semestre en el sistema y publica las vacantes: cuántos cupos por carrera y turno (el diseño asume 30 por carrera-turno, ajustable en cualquier momento). Desde ese instante el portal del alumno muestra el semestre abierto; antes de ese instante nadie puede iniciar nada. La campaña no empieza por la fila de la ventanilla sino por un dato bien configurado."
   },
   {
    "type": "paragraph",
-   "text": "<b>2. Pago — Alumno.</b> Abona el derecho de matrícula (S/80) y sube la foto de su voucher desde su celular."
+   "text": "<b>Paso 2 — Solicitud del alumno (desde su casa, en cualquier momento).</b> El alumno entra al portal con su cuenta, elige carrera, ciclo y turno, y el sistema verifica tres cosas antes de aceptar: que el alumno no tenga ya una matrícula vigente ese semestre, que no tenga un trámite de matrícula en curso, y que la carrera-turno elegida tenga vacantes publicadas. Si todo pasa, nace la solicitud con su código legible y el alumno pasa a la etapa de pago. Si algo no pasa, el sistema se lo dice de inmediato y le indica qué hacer. No hay ventanilla, no hay expediente físico, no hay doble registro: la solicitud ya existe formalmente con fecha, hora y responsable (el propio alumno)."
   },
   {
    "type": "paragraph",
-   "text": "<b>3. Validación del voucher — Tesorería.</b> Revisa el comprobante contra el monto del catálogo y lo aprueba o rechaza con observación que el alumno ve al instante. La cola de vouchers pendientes le llega a su panel y, con la automatización activa, la alerta de trámite nuevo le llegó a su WhatsApp."
+   "text": "<b>Paso 3 — Pago y carga del voucher (alumno, en su celular).</b> El alumno paga el derecho de matrícula en el banco (80 soles según el catálogo vigente) y toma una foto de su voucher. En su portal, la etapa de pago le pide exactamente eso: subir la imagen. El sistema la guarda junto a su solicitud, marca el voucher como Pendiente, y la bandeja de Tesorería lo lista al instante. Si la automatización está activa, el celular de Tesorería recibe en ese mismo momento la alerta automática de que hay un comprobante nuevo por revisar. El alumno no depende de que alguien note su pago: el aviso llega solo."
   },
   {
    "type": "paragraph",
-   "text": "<b>4. Validación de foto — Secretaría.</b> Coteja la foto del alumno contra su documento de identidad."
+   "text": "<b>Paso 4 — Validación del voucher (Tesorería, en pantalla o desde su WhatsApp).</b> Tesorería abre la bandeja, ve el voucher ampliado junto al monto del catálogo y los datos de la operación, y hace en un solo lugar lo que hoy reparte entre el buzón de correo y la pantalla regional: aprobar o rechazar. Aprobar: el pago pasa a Aprobado con validador, fecha y hora; el registro formal ante la región se asienta en el mismo acto, con el reporte ordenado que el sistema entrega; el alumno lo ve en su portal al instante y recibe la notificación en su buzón. Rechazar: el sistema exige escribir la observación (monto distinto, comprobante ilegible, dato errado), la que queda visible para el alumno, que puede subir el comprobante correcto sin pagar de nuevo ni hacer fila: el reintento es parte del diseño, no una excepción. Y si el personal está fuera de la oficina, puede resolver lo mismo desde el chat de WhatsApp del instituto: reaccionar con un visto bueno a la alerta del caso, o escribir validar seguido del código, y el sistema aplica el avance con confirmación inmediata en el chat. Lo actuado por chat queda en la bitácora con autor y hora, igual que lo actuado en pantalla."
   },
   {
    "type": "paragraph",
-   "text": "<b>5. Conformidad — Secretaría.</b> Solo con ambos documentos aprobados, y verificando el cupo disponible con protección contra doble conformidad simultánea: si la carrera-turno ya llegó a 30, la matrícula no pasa. La matrícula queda activa y el alumno recibe su notificación con la ficha disponible."
+   "text": "<b>Paso 5 — Carga y validación de la fotografía (alumno y Secretaría).</b> En paralelo, el alumno sube su fotografía para el carné digital. Secretaría la coteja contra su documento de identidad: si corresponde, la aprueba; si no (foto borrosa, no corresponde al documento, fondo incorrecto), la rechaza con observación y el alumno reintenta. El estado de cada documento es visible para el alumno en su portal, de modo que nunca tiene que llamar a preguntar en qué va su matrícula."
   },
   {
    "type": "paragraph",
-   "text": "<b>Excepción — Secretaría.</b> Si el proceso se anula, el alumno puede volver a intentar sin quedar bloqueado: las matrículas anuladas no ocupan cupo y solo puede existir una vigente por semestre."
+   "text": "<b>Paso 6 — Conformidad final (Secretaría, con el cupo blindado).</b> Solo cuando el voucher está Aprobado y la foto está Aprobada, el sistema habilita el botón de conformidad. Al darla, dos cosas pasan en un solo acto protegido: la matrícula pasa a Matriculado con fecha de conformidad y responsable registrados, y la vacante de esa carrera-turno se consume. La protección es a prueba de simultaneidad: si dos personas dieran conformidad sobre el último cupo al mismo tiempo, el sistema procesa una y rechaza la otra — la sobreventa no es improbable, es imposible. En ese instante el alumno recibe su notificación con la ficha de su matrícula disponible, y el personal recibe en su WhatsApp la alerta de matrícula conformada con el código del caso."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Paso 7 — Si algo se anula.</b> Una matrícula puede anularse (por error del alumno, por decisión del instituto). El diseño lo prevé: la matrícula anulada libera la vacante y no bloquea al alumno, que puede iniciar una nueva solicitud ese mismo semestre. Solo puede existir una matrícula vigente por alumno y semestre — la base de datos lo exige por sí sola."
+  },
+  {
+   "type": "paragraph",
+   "text": "Al cierre de la campaña, la dirección tiene algo que hoy no existe: el estado real de la matrícula en un solo lugar — cuántas solicitudes, cuántos vouchers aprobados y rechazados y por qué, cuántas conformidades por carrera y turno, cuántas vacantes libres — generado de los datos vivos, sin que nadie recopile nada."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "5.2 Pagos"
+   "text": "4.2 Los pagos del semestre"
   },
   {
    "type": "paragraph",
-   "text": "Cada pago del alumno nace del catálogo del instituto (montos exactos, nunca negativos). El alumno sube su comprobante; Tesorería lo valida o rechaza; el alumno recibe cada cambio en su buzón con el comprobante archivado para cualquier reclamo futuro. Todo pago queda con su validador, fecha e historial."
+   "text": "El resto del semestre repite el mismo patrón con cada concepto del catálogo del instituto: mensualidad de laboratorio (50 soles), carné de medio pasaje (15), duplicado de carné (10), cargo por matrícula extemporánea (20). El catálogo es del instituto: agregar un concepto o cambiar un monto es editar una fila, no contratar a nadie. Cada pago del alumno nace del catálogo (nunca un monto libre ni negativo), el alumno sube su comprobante, Tesorería valida o rechaza con observación, y el alumno recibe cada cambio en su buzón con el comprobante archivado. Cada pago queda con su validador, su fecha y su historial completo — la respuesta a cualquier reclamo futuro existe antes de que el reclamo exista."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "5.3 Trámites documentarios"
+   "text": "4.3 Los trámites documentarios, de la cola al flujo"
   },
   {
    "type": "paragraph",
-   "text": "El alumno solicita carné de medio pasaje, cambio de turno, constancia de matrícula o duplicado, y adjunta cada documento exigido por separado. El sistema verifica que el archivo corresponda al tipo de documento pedido (un DNI subido como imagen genérica se rechaza). Secretaría revisa requisito por requisito hasta aprobar o rechazar. El cambio de turno aprobado deja registro del turno original — la decisión siempre es trazable. El carné emitido congela los datos del momento."
+   "text": "El mismo circuito absorbe los trámites que hoy son papel. El alumno entra a su portal, elige el trámite del catálogo — carné de medio pasaje, cambio de turno, constancia de matrícula, duplicado de carné — y el sistema le muestra exactamente qué documentos debe adjuntar, uno por uno. Cada requisito se sube por separado y el sistema verifica que el archivo corresponda al tipo pedido (un documento de identidad subido como imagen genérica no pasa). El trámite nace con su código (T0008) y su estado visible para el alumno: En proceso mientras Secretaría revisa, Aprobado o Rechazado al resolver, y Listo para recojo cuando el documento físico está preparado — con el aviso automático al alumno en cada avance y la alerta al personal en cada llegada."
+  },
+  {
+   "type": "paragraph",
+   "text": "El detalle importa: Secretaría resuelve requisito por requisito, no el trámite en bloque — puede aprobar el documento de identidad y pedir que el alumno vuelva a subir el recibo, sin perder lo ya aprobado. El cambio de turno aprobado deja registro del turno original, de modo que la decisión siempre es trazable. El carné emitido congela los datos del alumno tal como eran el día de su emisión. Y la fila de la ventanilla queda para lo que realmente la necesita: recoger el carné, no solicitarlo."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "5.4 Vida académica"
+   "text": "4.4 Qué pasa cuando algo falla"
   },
   {
    "type": "paragraph",
-   "text": "El docente programa su curso (horario con validación de horas, evaluaciones con pesos, sílabo) y durante el semestre registra notas 0-20 con recuperaciones historizadas y asistencia diaria (Presente/Tardanza/Ausente, justificable con evidencia). El alumno consulta en cualquier momento sus notas, su promedio ponderado por créditos, su asistencia por curso y su calendario de evaluaciones. Al cierre, la encuesta de satisfacción del curso se abre con una respuesta por alumno."
+   "text": "La propuesta está diseñada para el día malo, no solo para el día bueno. Si un voucher se rechaza: el alumno ve la observación en su portal y reintenta sin costo ni fila. Si el servidor de mensajería se apaga (corte de luz, internet caído): nada se pierde — cada alerta queda en cola dentro de la base de datos del instituto con hasta 20 reintentos automáticos, y se envía apenas el servicio vuelve; la vista de estado muestra en vivo qué está en cola, qué se envió y qué errores hubo. Si un desconocido escribe al número del asistente: el sistema ignora el mensaje — solo responden los números registrados del personal. Si el número del asistente fuera suspendido por WhatsApp (riesgo documentado de toda herramienta no oficial, aislado en este diseño): se activa una nueva tarjeta de celular, se escanea el código una vez, y en media hora opera de nuevo — los números oficiales del instituto nunca estuvieron en riesgo. Si la capa de inteligencia artificial (opcional) se cae: los comandos de texto siguen funcionando igual, porque no dependen de ella."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "5.5 Soporte, equipos y laboratorios"
+   "text": "4.5 Un día real de operación, con la propuesta puesta en marcha"
   },
   {
    "type": "paragraph",
-   "text": "La jefatura de soporte administra el inventario (equipos con serie única en laboratorios, mantenimientos con costo). Cualquier usuario puede reservar un equipo dentro de las ventanas horarias — la aprueba soporte o un practicante — y reportar incidencias. El préstamo físico registra quién retiró, cuándo devolvió y las observaciones."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "5.6 Prácticas de soporte"
-  },
-  {
-   "type": "paragraph",
-   "text": "El practicante marca su asistencia dentro de la ventana que define su jefe (una marcación por día). Si marca fuera de hora, la marcación no se pierde: queda como emergencia pendiente que el jefe valida o rechaza. Sus faltas se justifican con evidencia adjunta."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "5.7 Egreso y seguimiento laboral"
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>1. Detección — Sistema.</b> Detecta automáticamente a los alumnos que aprobaron todas las unidades de su carrera y los presenta como listos para egresar, con el detalle de lo que falta a los que aún no cierran."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>2. Confirmación — Secretaría.</b> Registra el egreso con fecha, semestre de cierre y el promedio final congelado. El alumno pasa a condición de egresado conservando su cuenta, su historial y su espacio de siempre, que ahora incluye la vista de egreso."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>3. Seguimiento — Egresado.</b> Reporta su situación laboral cuando cambia: Trabajando (con empresa y cargo obligatorios), Buscando o Estudiando. Cada reporte queda historizado."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>4. Inserción — Secretaría.</b> El panel de inserción laboral: tasa de empleo de egresados, días promedio hasta el primer trabajo, rangos salariales y relación con la carrera."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "5.8 Comunicación institucional (buzón)"
-  },
-  {
-   "type": "paragraph",
-   "text": "Secretaría envía avisos a todo el instituto, a un rol o a los egresados. Cada destinatario recibe su copia con su propia marca de leído; nadie puede marcar la lectura de otro. El alumno ve en un solo lugar los avisos institucionales y las notificaciones automáticas (matrícula conformada, carné listo, egreso confirmado). El instituto puede medir el porcentaje de lectura de cada aviso."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "5.9 La trayectoria completa de un alumno"
-  },
-  {
-   "type": "paragraph",
-   "text": "Para ver el proceso como un todo: se registra una vez con su documento (1) → se matricula en línea: voucher validado por Tesorería, foto validada por Secretaría, conformidad con cupo protegido (2) → paga sus conceptos del catálogo durante el semestre (3) → vive su académica: notas con recuperaciones, asistencia justificable, evaluaciones, encuestas (4) → solicita sus trámites documentarios requisito por requisito (5) → usa la infraestructura: reserva equipos, reporta incidencias, publica su proyecto (6) → al aprobar todo su malla, Secretaría confirma su egreso sin perder nada de su historia (7) → reporta su situación laboral que alimenta las estadísticas de inserción del instituto (8). Y durante todo el ciclo recibió avisos y notificaciones en su buzón, dejó bitácora de cada acción, y su identidad permaneció unida del primer día al último: una sola ficha, una sola historia."
+   "text": "Para verlo como un todo: a las 8 de la mañana el celular de Tesorería ya acumula tres alertas de vouchers cargados durante la madrugada; el personal abre el chat, reacciona con un visto bueno a las que ya cotejó contra el reporte del banco, y escribe pendientes para ver el saldo de la jornada. A media mañana, un alumno solicita su carné de medio pasaje: la alerta llega con el código y Secretaría la resuelve entre reunión y reunión, sin abandonar su escritorio. Por la tarde, la dirección consulta en vivo cuántas matrículas quedaron conformadas hoy y cuántas vacantes libres tiene cada turno. El alumno, por su parte, no llamó ni una vez: todo lo vio en su portal. Ese es el estándar de la propuesta — el trabajo llega al personal y la información llega al alumno, automáticamente."
   },
   {
    "type": "pagebreak"
@@ -399,111 +222,43 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "6. LA AUTOMATIZACIÓN POR WHATSAPP: ANÁLISIS, DECISIÓN Y LO YA CONSTRUIDO"
+   "text": "5. LA MEMORIA DEL PROCESO: LAS TABLAS MATRICES"
   },
   {
    "type": "paragraph",
-   "text": "Este capítulo presenta el análisis completo de automatización de la matrícula y los trámites por WhatsApp — la pieza que convierte el sistema en automatizado — con las opciones evaluadas, los costos, los riesgos, la decisión tomada y lo que ya está construido y probado. El objetivo es concreto: que Tesorería no revise colas en pantalla, sino que reciba cada alerta en su propio WhatsApp y pueda actuar desde ahí mismo, sin entrar al sistema."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.1 Por qué WhatsApp y la clave del costo cero"
+   "text": "Todo el proceso descrito queda registrado en una base de datos profesional (un repositorio organizado y protegido de información, explicado en el glosario) diseñada con 60 tablas en total y reglas que el propio repositorio exige. No hace falta conocerlas todas: estas son las tablas matrices — las que sostienen directamente el proceso de matrícula, pagos y trámites, y donde cada afirmación de este informe puede verificarse."
   },
   {
    "type": "paragraph",
-   "text": "WhatsApp es donde el personal del instituto ya vive: no exige instalar nada, no exige aprender nada nuevo y las notificaciones llegan solas. La clave económica que hace viable la automatización a costo cero es una asimetría del propio WhatsApp: los mensajes que una persona RECIBE son siempre gratis para quien los recibe. El costo (y el riesgo) está únicamente en quien envía. Por eso el diseño separa ambos papeles: los números del personal del instituto solo reciben; el único emisor es un número nuevo dedicado al bot."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.2 Las opciones evaluadas y la decisión"
+   "text": "<b>personas</b> es la ficha única de cada individuo del instituto: cada alumno, docente o miembro del personal existe una sola vez, con su documento de identidad como llave que no puede repetirse. Todo lo demás apunta a esa ficha: si alguien cambia de teléfono, se corrige en un lugar y queda corregido para todo el sistema."
   },
   {
    "type": "paragraph",
-   "text": "<b>OPCIÓN A — Bot propio en servidor del instituto (WAHA en Docker). Costo: S/0.00 en software y mensajes.</b> Un software libre de mensajería (WAHA, licencia Apache, código abierto) corre en un contenedor Docker en el servidor del instituto y maneja la sesión de WhatsApp de un número nuevo: una SIM prepagada adicional (~S/5-10 una sola vez) escaneada una sola vez. El sistema del instituto le entrega las alertas por una interfaz web interna y él las envía como mensajes de WhatsApp comunes. El personal responde a ese número y el sistema procesa la respuesta: la conversación es de dos vías. El riesgo documentado de toda herramienta no oficial (que el número emisor puede ser suspendido por WhatsApp) queda aislado por diseño: el número del bot no es ningún número oficial del instituto, solo escribe a 2-3 números guardados del personal, con volumen mínimo (10-30 mensajes al día). Si el número muriera, se activa otra SIM, se escanea el QR y en 30 minutos vuelve a operar sin perder nada: los números oficiales del instituto ni se enteran. Estudio de referencia: de las empresas que usan estas herramientas con patrones masivos (marketing, listas frías), ~68% sufre al menos una suspensión en 12 meses; el patrón del instituto (pocos números guardados, volumen mínimo) es el de menor riesgo existente, y el diseño aísla la falla en el peor caso."
+   "text": "<b>semestres, carreras, turnos y vacantes</b> sostienen la oferta: qué período está activo (solo uno a la vez puede estar abierto), qué carreras existen, en qué turnos, y cuántos cupos tiene cada combinación. La vacante consumida por una conformidad es un dato de esta tabla, y la protección contra la sobreventa se aplica aquí."
   },
   {
    "type": "paragraph",
-   "text": "<b>OPCIÓN B — API oficial de WhatsApp Cloud con coexistencia. Costo: ~US$6 por semestre.</b> La alternativa institucional: conectar un número de la app WhatsApp Business del instituto a la API oficial de Meta sin perder la app ni el historial (modalidad Coexistence, disponible desde mayo de 2025). Las alertas llegarían al mismo número que el personal ya monitorea, por el canal oficial y sin riesgo de suspensión, a ~US$0.02 por mensaje de plantilla en Perú (~300 trámites por semestre ≈ US$6) y con 1,000 respuestas gratuitas al mes por número desde octubre de 2026. Requiere el registro único de Meta Business (verificación de la empresa, un trámite de papeleo). Se presenta como la alternativa cuando el instituto quiera cero riesgo documental: mismo sistema, solo cambia el motor de envío."
-  },
-  {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Criterio",
-     "Opción A (elegida)",
-     "Opción B (alternativa)"
-    ],
-    [
-     "Costo por semestre",
-     "S/0.00 (solo SIM ~S/5-10 una vez)",
-     "~US$6 (300 trámites × US$0.02) + papeleo Meta"
-    ],
-    [
-     "Riesgo de suspensión",
-     "Aislado: número bot propio, no los oficiales",
-     "Cero: canal oficial de Meta"
-    ],
-    [
-     "Puesta en marcha",
-     "30 minutos (contenedor + escanear QR)",
-     "Registro Meta Business + verificación (días/semanas)"
-    ],
-    [
-     "Reversibilidad",
-     "Total: se apaga el contenedor y nada cambió",
-     "Contrato y canal oficial establecido"
-    ],
-    [
-     "Cuándo elegir la otra",
-     "Si la dirección exige canal oficial documentado",
-     "Si el volumen crece mucho o se amplía a marketing"
-    ]
-   ]
+   "text": "<b>matriculas</b> guarda cada solicitud del alumno con su código legible (MAT-2026I-001), la carrera, ciclo y turno elegidos, la etapa del proceso (pago, foto, conformidad), el estado de cada validación (voucher aprobado, foto aprobada), la fecha de conformidad y el responsable que la dio, y el turno original si hubo cambio. La regla que la tabla misma exige: una sola matrícula vigente por alumno y semestre — el duplicado es imposible por diseño."
   },
   {
    "type": "paragraph",
-   "text": "<b>La decisión, sustentada:</b> el MVP es la Opción A — cero costo, cero papeleo, reversible y con el riesgo aislado del número bot. La Opción B queda documentada como camino de upgrade institucional: la arquitectura de la plataforma ya está preparada para cambiar de motor de envío sin tocar el proceso."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.3 Lo que ya está construido y probado"
+   "text": "<b>conceptos_pago, tipos_pago y pagos</b> sostienen el dinero: el catálogo del instituto (qué conceptos existen y a qué monto exacto), y cada pago real con su voucher adjunto, su estado (Pendiente, Aprobado, Rechazado), la observación si fue rechazado, quién lo validó y cuándo, y el conteo de intentos del alumno. Un pago aprobado sin validador, o un monto negativo, no pueden existir."
   },
   {
    "type": "paragraph",
-   "text": "El módulo completo de WhatsApp está integrado hoy en la base de datos (4 tablas nuevas ya incluidas en las 60 del diseño) y en la operación de la plataforma:"
+   "text": "<b>tipos_tramite, requisitos_tipos_tramite, tramite_requisitos y tramites</b> sostienen el trámite documentario: el catálogo de trámites (carné de medio pasaje, cambio de turno, constancia, duplicado), los documentos que cada tipo exige, la entrega real de cada requisito por el alumno con su validación y observación una por una, y el trámite completo con su código, estado (En proceso, Aprobado, Rechazado, Listo para recojo), resolución y fecha. El carné de medio pasaje no puede solicitarse sin su recibo adjunto porque la tabla lo exige, no porque el personal se acuerde."
   },
   {
    "type": "paragraph",
-   "text": "<b>Alertas automáticas.</b> Cuando un alumno solicita un trámite, Tesorería recibe en su WhatsApp la alerta con el código legible (T0008) y el tipo. Cuando el trámite queda listo para recojo, llega el aviso. Cada plantilla de mensaje es editable por el propio instituto en su catálogo, sin programadores."
+   "text": "<b>archivos</b> guarda cada adjunto (vouchers, fotografías, documentos de identidad) con su tipo, tamaño y contenido, separado de los datos y ligado a su registro. <b>notificaciones</b> es el buzón del alumno: cada avance (voucher aprobado, matrícula conformada, trámite listo) le llega con marca individual de leído. <b>bitacora</b> es la memoria de auditoría: quién hizo qué, cuándo y desde qué canal — pantalla o WhatsApp — para reconstruir cualquier episodio."
   },
   {
    "type": "paragraph",
-   "text": "<b>Consulta desde el chat.</b> El personal escribe pendientes y recibe el listado de trámites pendientes con códigos. Escribe resumen y recibe el semáforo del semestre. Escribe validar T-0008 (o T0008) y el trámite pasa a En proceso en el sistema, con confirmación inmediata en el chat. La reacción ✅ a una alerta también avanza el trámite. Todo queda registrado en la bitácora con autor y hora, igual que cualquier acción en pantalla."
+   "text": "Y las cuatro tablas de la automatización: <b>whatsapp_plantillas</b> (el texto de cada aviso, editable por el propio instituto sin programadores), <b>whatsapp_registrados</b> (qué números del personal pueden conversar con el asistente, con su rol — la lista blanca), <b>whatsapp_mensajes</b> (cada mensaje enviado o recibido, con su trámite asociado) y <b>whatsapp_despachos</b> (la cola de envíos con sus reintentos y errores — la que garantiza que ninguna alerta se pierde)."
   },
   {
    "type": "paragraph",
-   "text": "<b>Cola a prueba de fallos.</b> Las alertas no se pierden si el servidor de mensajería está apagado: quedan en cola en la base de datos y se envían al reactivarlo, con hasta 20 reintentos por alerta y registro de errores. La vista WhatsApp del sistema muestra el estado del servidor, la cola, lo enviado y los errores, en vivo."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Seguridad.</b> Solo los números registrados en el catálogo (rol Tesorería) pueden conversar con el bot; mensajes de números desconocidos se ignoran. El canal del bot tiene su propia clave de acceso, separada de las cuentas del sistema."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.4 Inteligencia artificial opcional: la capa que no hace falta para arrancar"
-  },
-  {
-   "type": "paragraph",
-   "text": "Los comandos de texto cubren el 90% del valor sin inteligencia artificial alguna: alertar, listar, validar y resumir son operaciones deterministas que la plataforma ya resuelve. La capa de IA es opcional y sirve para el lenguaje libre: que el personal escriba ¿cuánto debe el alumno Pérez? y reciba la respuesta. Para eso se diseñó una cadena de proveedores de IA gratuitos con relevo automático: si el primero falla o se satura, el segundo toma la petición; si ese cae, el tercero, y así hasta una respuesta de cortesía que nunca deja al usuario sin contestación. La cadena fue probada en vivo con proveedores reales el 12/09/2026 (cuatro respondieron correctamente con latencias de 3 a 8 segundos). La recomendación técnica es explícita: arrancar sin IA (comandos) y activar la capa de lenguaje libre cuando la operación con comandos ya esté dominada. Si toda la cadena cayera, el bot sigue respondiendo los comandos: la automatización nunca muere con la IA."
-  },
-  {
-   "type": "paragraph",
-   "text": "Para el equipo técnico: el relevo funciona en 3 capas — corte de circuito por proveedor (tras errores consecutivos se excluye 5 minutos y se rerutea), pausa de recuperación por clave (backoff exponencial que respeta los tiempos de espera del proveedor saturado) y bloqueo por modelo (si un modelo desaparece, se bloquea solo ese modelo, no el proveedor completo). Es la arquitectura de resiliencia de los enrutadores de IA de código abierto, reducida a las ~80 líneas que necesita el volumen del instituto."
+   "text": "Sobre estas tablas matrices y las demás del diseño completo (60 en total, con 103 relaciones protegidas, 446 reglas de dominio y 23 unicidades medidas sobre la base real), el proceso completo queda registrado de extremo a extremo: nada del flujo descrito en el capítulo 4 depende de la memoria de nadie."
   },
   {
    "type": "pagebreak"
@@ -511,139 +266,60 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "7. LAS GARANTÍAS, VERIFICADAS CON EVIDENCIA"
-  },
-  {
-   "type": "paragraph",
-   "text": "La diferencia entre una promesa y una garantía es que la garantía se puede verificar. Este capítulo presenta el sistema de garantías de la plataforma junto con la evidencia que sostiene cada afirmación — toda ella reproducible: las pruebas pueden re-ejecutarse en cualquier momento y dar el mismo resultado."
+   "text": "6. LA AUTOMATIZACIÓN POR WHATSAPP: OPCIONES, DECISIÓN Y LO YA CONSTRUIDO"
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "7.1 Las 112 comprobaciones automatizadas"
+   "text": "6.1 Por qué WhatsApp y la clave del costo"
   },
   {
    "type": "paragraph",
-   "text": "La plataforma se verifica con una suite de 112 comprobaciones de extremo a extremo: programas automatizados que usan el sistema exactamente como lo usarán los usuarios reales (inician sesión en cada rol, matriculan, suben vouchers, solicitan trámites, registran notas, y también intentan hacer lo que NO deben poder hacer). El resultado actual: 112 de 112 en verde, 0 fallos. La suite cubre los 17 flujos del negocio:"
-  },
-  {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Flujo verificado",
-     "Qué comprueba"
-    ],
-    [
-     "Accesos",
-     "5 roles inician sesión correctamente y cada uno ve solo lo suyo"
-    ],
-    [
-     "Matrícula Cero Colas",
-     "El flujo completo del alumno E0004: solicitud, voucher, validaciones, conformidad con cupo"
-    ],
-    [
-     "Trámites",
-     "Solicitud, requisitos uno a uno, avance de etapas, rechazo con rollback"
-    ],
-    [
-     "Académico",
-     "Notas 0-20, asistencia, evaluaciones, promedio ponderado"
-    ],
-    [
-     "Seguridad",
-     "El alumno NO puede: ver notas ajenas, validar su propio voucher, enviar avisos, marcar lectura ajena, ver datos de otro ámbito"
-    ],
-    [
-     "Recursos",
-     "Cupos, vacantes, generación de códigos legibles"
-    ],
-    [
-     "Reportes",
-     "Nóminas, ocupación, estadísticas"
-    ],
-    [
-     "Soporte (6 flujos)",
-     "Logins propios, panel, reservas, incidencias, proyectos, alta de practicante"
-    ],
-    [
-     "Prácticas",
-     "Asistencias, justificaciones, emergencias, préstamos"
-    ],
-    [
-     "Egresados",
-     "Detección automática, confirmación, seguimiento, inserción laboral"
-    ],
-    [
-     "Buzón de avisos",
-     "Envío por rol, aislamiento, lectura individual, estadísticas de lectura"
-    ]
-   ]
+   "text": "WhatsApp es donde el personal del instituto ya vive: no exige instalar nada ni aprender nada nuevo, y el aviso llega al celular sin que nadie abra el sistema. La clave económica es una asimetría del propio WhatsApp: los mensajes que una persona recibe son siempre gratis para quien los recibe; el costo (y el riesgo) está únicamente en quien envía. Por eso el diseño separa los papeles: los números del personal del instituto solo reciben; el único emisor es un número nuevo, dedicado al asistente, con su propia tarjeta de celular."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "7.2 Las cifras del diseño, medidas sobre la base real"
+   "text": "6.2 La Opción A elegida: asistente propio en servidor del instituto"
   },
   {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Métrica",
-     "Valor verificado",
-     "Cómo se midió"
-    ],
-    [
-     "Tablas del diseño",
-     "60 (todas con registro automático de creado/actualizado)",
-     "Catálogo de tablas del gestor (inquiry oficial)"
-    ],
-    [
-     "Relaciones protegidas",
-     "103 — ningún registro huérfano es posible",
-     "Catálogo de restricciones del gestor"
-    ],
-    [
-     "Reglas de dominio",
-     "446 — la base rechaza el dato inválido por sí sola",
-     "Catálogo de restricciones del gestor"
-    ],
-    [
-     "Unicidades",
-     "23 — documento, matrícula vigente, egreso, préstamo no se repiten",
-     "Catálogo de restricciones del gestor"
-    ],
-    [
-     "Índices de rendimiento",
-     "169",
-     "Catálogo de índices del gestor"
-    ],
-    [
-     "Comprobaciones de extremo a extremo",
-     "112 de 112 en verde (0 fallos)",
-     "Suite automatizada re-ejecutable"
-    ],
-    [
-     "Entregas de trabajo",
-     "61 (bitácora del desarrollo, cada una con su verificación)",
-     "Historial del repositorio"
-    ],
-    [
-     "Vistas precalculadas",
-     "4 (ocupación de vacantes, promedio ponderado, otras)",
-     "Catálogo del gestor"
-    ]
-   ]
+   "type": "paragraph",
+   "text": "La opción elegida usa WAHA, un software libre y de código abierto (licencia Apache, 100% gratuito desde su versión 2026.6.1, con todas sus funciones liberadas) que maneja la sesión de WhatsApp de un número nuevo dentro de un contenedor — una caja cerrada y autosuficiente donde corre un software sin interferir con el resto del servidor — en el equipo del instituto o en un servidor en la nube. La activación: una tarjeta de celular prepagada adicional (5 a 10 soles, una sola vez), escanear el código de vinculación una vez, y registrar los números del personal en la lista blanca. Desde ese momento el asistente envía las alertas como mensajes comunes y recibe las respuestas del personal: la conversación es de dos vías, y el chat mismo se convierte en el listado cronológico de cada caso alertado, con las herramientas que el personal ya usa (destacar, buscar, responder citando)."
+  },
+  {
+   "type": "paragraph",
+   "text": "El riesgo documentado de las herramientas no oficiales (que el número emisor puede ser suspendido por WhatsApp) queda aislado por diseño: el número del asistente no es ningún número oficial del instituto, escribe solo a los pocos números registrados del personal, con un volumen mínimo (decenas de mensajes al día en campaña). Si muriera, se activa otra tarjeta, se escanea el código y en media hora opera otra vez: los números oficiales del instituto ni se enteran. Un estudio de referencia de 2026 sobre pequeñas y medianas empresas que usan estas herramientas con patrones masivos (marketing, listas frías) encontró que alrededor del 68% sufrió al menos una suspensión en 12 meses; el patrón del instituto (pocos números guardados, volumen mínimo) es el de menor riesgo existente dentro de esa población, y el diseño contiene la falla en el peor caso."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "7.3 La auditoría externa de la base de datos"
+   "text": "6.3 La Opción B documentada: el canal oficial de Meta"
   },
   {
    "type": "paragraph",
-   "text": "La base fue sometida además a una auditoría profesional externa de diseño (metodología de arquitectura de datos aplicada por terceros al esquema completo). Resultado de la auditoría, ya incorporado: 36 índices creados donde la auditoría los recomendó, 4 índices redundantes eliminados, y la migración completa a PostgreSQL 18.6 verificada fila por fila. La versión auditada del diseño es la que corre hoy."
+   "text": "La alternativa institucional: conectar un número de la aplicación WhatsApp Business del instituto a la interfaz oficial de Meta (la empresa dueña de WhatsApp) en la modalidad Coexistence, disponible desde mayo de 2025, que permite tener el número conectado a la vez en la aplicación del celular y en la interfaz oficial sin perder el historial. Las alertas llegarían por el canal oficial, sin riesgo de suspensión, a un costo de unos 0.02 dólares por mensaje de plantilla en Perú (unos 6 dólares por semestre para los cerca de 300 trámites típicos), más un registro único ante Meta Business con verificación de la institución (papeleo de una sola vez; hay además mil respuestas de servicio gratuitas por número al mes desde octubre de 2026). Se presenta como el camino de formalización si la dirección prefiere cero riesgo documental: el sistema es el mismo, solo cambia el motor de envío — el diseño ya está preparado para ese cambio sin tocar el proceso."
+  },
+  {
+   "type": "paragraph",
+   "text": "La decisión sustentada: arrancar con la Opción A (cero costo en licencias y mensajes, cero papeleo, reversible por completo — se apaga el contenedor y no queda rastro) y mantener la Opción B documentada como upgrade futuro. Los criterios que inclinaron la decisión: costo (cero frente a ~6 dólares por semestre más papeleo), puesta en marcha (media hora frente a días o semanas de registro), reversibilidad (total frente a un canal oficial establecido) y riesgo (aislado por diseño frente a cero). Si el volumen del instituto creciera mucho o se ampliara a envíos masivos, la Opción B pasa a ser la recomendada — esa es la honestidad del análisis."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.4 Lo que ya está construido y probado"
+  },
+  {
+   "type": "paragraph",
+   "text": "La automatización no es un plan: es código funcionando hoy sobre la plataforma. Están integradas las cuatro tablas de mensajería en la base de datos, las plantillas editables de cada aviso (trámite nuevo, trámite listo para recojo, pago validado, matrícula conformada), los comandos de texto (pendientes para el listado del día, validar seguido del código para avanzar un caso, resumen para el semáforo del semestre, ayuda para ver la lista de comandos), el reconocimiento de reacciones (el visto bueno a una alerta avanza el caso), la lista blanca de números autorizados con su rol, la cola de envíos con hasta 20 reintentos y registro de errores, y la vista de estado en vivo del servicio (servidor activo o apagado, alertas en cola, enviadas, errores). El canal tiene su propia clave de acceso, separada de las cuentas del sistema. Y todo lo actuado por el chat queda en la bitácora con autor y hora, igual que lo actuado en pantalla."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.5 La inteligencia artificial: opcional, con relevo automático"
+  },
+  {
+   "type": "paragraph",
+   "text": "Los comandos de texto cubren el 90% del valor sin inteligencia artificial alguna: alertar, listar, validar y resumir son operaciones que la plataforma ya resuelve. La capa de inteligencia artificial es opcional y sirve para el lenguaje libre — que el personal escriba cuánto debe el alumno Pérez y reciba la respuesta. Para eso se diseñó una cadena de servicios de inteligencia artificial gratuitos con relevo automático: si el primero falla o se satura, toma el segundo; si ese cae, el tercero, y así hasta una respuesta de cortesía que nunca deja al usuario sin contestación. La cadena fue probada en vivo con servicios reales el 12 de septiembre de 2026: cuatro respondieron correctamente, con latencias de 3 a 8 segundos. La recomendación técnica es explícita: arrancar sin inteligencia artificial (solo comandos) y activar el lenguaje libre cuando la operación ya esté dominada. Si toda la cadena cayera, el asistente sigue respondiendo los comandos: la automatización nunca muere con la inteligencia artificial."
   },
   {
    "type": "pagebreak"
@@ -651,61 +327,59 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "8. EL COSTO REAL DE TENERLO Y OPERARLO"
+   "text": "7. LOS COSTOS COMPLETOS DEL DESPLIEGUE"
+  },
+  {
+   "type": "paragraph",
+   "text": "Este capítulo lista todos los costos posibles de poner la automatización en marcha y operarla, sin omitir los escenarios. Cada cifra tiene su sustento."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "8.1 Costo de operación mensual"
+   "text": "7.1 Los costos únicos de puesta en marcha"
   },
   {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Componente",
-     "Costo",
-     "Sustento"
-    ],
-    [
-     "Software base (gestor de datos, servidor web, mensajería)",
-     "S/0.00",
-     "PostgreSQL, el servidor web y WAHA: software libre y abierto, sin licencias anuales"
-    ],
-    [
-     "Mensajes de WhatsApp (alertas y consultas)",
-     "S/0.00",
-     "La asimetría de §6.1: recibir es gratis; el bot propio no paga por mensaje"
-    ],
-    [
-     "Número del bot (SIM prepagada)",
-     "~S/5-10 una sola vez",
-     "SIM nueva prepagada activada con el emisor del instituto"
-    ],
-    [
-     "Servidor",
-     "S/0.00 si usa el equipo existente; ~US$5/mes en nube si prefiere",
-     "Corre en cualquier PC del instituto o en un VPS mínimo (1 GB RAM)"
-    ],
-    [
-     "Inteligencia artificial (opcional)",
-     "S/0.00",
-     "Cadena de proveedores gratuitos con relevo automático (§6.4)"
-    ]
-   ]
+   "type": "paragraph",
+   "text": "El software de mensajería (WAHA) es 100% gratuito y de código abierto: todas sus funciones están liberadas desde su versión de junio de 2026, sin niveles pagados. La tarjeta de celular del asistente: 5 a 10 soles, una sola vez (tarjeta prepagada activada con cualquier emisor; una recarga menor la mantiene activa según el plan). La activación toma media hora entre levantar el servicio y escanear el código. El desarrollo de la plataforma: ya está hecho, verificado y es propiedad del instituto — no hay costo de construcción ni de licencia inicial. Total del arranque: entre 5 y 10 soles."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "8.2 Costo total de propiedad a 5 años"
+   "text": "7.2 El costo mensual, escenario por escenario"
   },
   {
    "type": "paragraph",
-   "text": "Con la Opción A: S/0.00 en licencias durante 5 años + la SIM (~S/10) + eventualmente un servidor en nube si el instituto lo prefiere (~US$5/mes × 60 meses = US$300 ≈ S/1,100). Es decir: el costo total de 5 años de operación es, en el peor caso en nube, ~S/1,100; en el caso normal con equipo propio, ~S/10. La alternativa oficial (Opción B) costaría ~US$6 por semestre × 10 semestres = US$60 ≈ S/220 adicionales, con cero riesgo documental."
+   "text": "Los mensajes son gratis: el asistente propio no paga por mensaje, en ningún volumen del instituto. La capa de inteligencia artificial, si se activa: cero soles (cadena de servicios gratuitos con relevo). El dominio propio del instituto ya existe y su certificado de seguridad (el candado verde de las páginas web) se obtiene gratis. Queda el costo del servidor donde corre el asistente, con tres escenarios."
   },
   {
    "type": "paragraph",
-   "text": "<b>Comparación de referencia:</b> una plataforma comercial de gestión académica en el mercado peruano cuesta típicamente entre US$2,000 y US$8,000 por año en licencias por sede, sin incluir la customización a los procesos exactos del instituto ni la propiedad del código. La propuesta entrega el sistema completo, a la medida, con propiedad total del instituto, por S/0.00 en licencias."
+   "text": "<b>Escenario 1 — Equipo propio del instituto: 0 soles de alquiler.</b> El asistente corre en cualquier computadora del instituto que esté encendida (una PC existente, incluso modesta). El consumo real del asistente con una sesión es mínimo — la medición oficial del fabricante lo ubica en una fracción pequeña de un procesador moderno y unos 200 a 400 megabytes de memoria — de modo que no exige equipo nuevo. El costo real de este escenario es la energía: una PC encendida las 24 horas consume en el orden de 10 a 15 soles mensuales de electricidad según la tarifa del instituto; si el instituto prefiere encender el servicio solo en horario de oficina, el costo baja en proporción y las alertas de fuera de horario simplemente quedan en cola hasta el día siguiente. El internet es el ya contratado."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Escenario 2 — Servidor en la nube alquilado (la recomendación si el instituto quiere que nunca se apague): entre 20 y 45 soles mensuales.</b> Un servidor privado virtual es una computadora alquilada en un centro de datos profesional, que corre las 24 horas con energía e internet garantizados. El fabricante del software de mensajería recomienda una configuración de 2 procesadores y 4 gigabytes de memoria para operar con holgura; los precios actuales del mercado para esa configuración (verificados el 13 de septiembre de 2026) arrancan en unos 6.50 dólares mensuales en oferta y se ubican en unos 12 dólares mensuales al precio regular — es decir, entre 20 y 45 soles mensuales al tipo de cambio aproximado de 3.70. A ese rango pertenecen, por ejemplo, los planes de entrada de proveedores internacionales como Hostinger (su plan de 4 gigabytes: 6.49 dólares mensuales en promoción, 11.99 al renovar, con 50 gigabytes de disco). Este escenario elimina de raíz la dependencia de la PC, el corte de luz y el internet del local: las alertas salen aunque el instituto esté de feriado."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Escenario 3 — Un nombre de internet propio para el sistema: opcional, unos 37 a 55 soles anuales.</b> El portal puede funcionar con el dominio que el instituto ya tiene (costo cero) o con un dominio dedicado (10 a 15 dólares anuales). No es necesario para arrancar."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "7.3 El costo total a cinco años"
+  },
+  {
+   "type": "paragraph",
+   "text": "Con equipo propio (escenario 1): unos 600 a 900 soles en cinco años, que son pura electricidad — no hay licencias, ni mensajes, ni mantenimiento forzoso. Con servidor en la nube (escenario 2): entre unos 2,200 soles (aprovechando las ofertas del primer año y medio) y unos 2,700 soles al precio regular, en cinco años de servicio ininterrumpido. Y la Opción B documentada, si el instituto optara por el canal oficial de Meta, agregaría unos 60 dólares (unos 220 soles) en los diez semestres. El peor escenario posible del diseño completo queda, entonces, en el orden de los 2,900 soles en cinco años; el escenario más económico, en unos 600."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "7.4 La comparación con lo que el instituto paga hoy"
+  },
+  {
+   "type": "paragraph",
+   "text": "La referencia más directa es el sistema que la propuesta reemplaza: Jaguar. Según la cotización pública de referencia del propio proveedor (2023), la licencia anual del software académico cuesta 6,000 soles más impuestos — unos 7,080 soles cada año, es decir, unos 35,400 soles en cinco años, y el instituto no posee nada al final: el pago se repite mientras use el sistema. La propuesta completa de automatización cuesta, en su escenario más caro, unos 2,900 soles en cinco años, y en su escenario natural con equipo propio, unos 600. La diferencia a favor del instituto supera los 32,000 soles en el primer lustro, y el sistema queda como propiedad intelectual del instituto: sin candados, documentado y transferible a cualquier profesional que contrate en el futuro. Y a eso se suma lo que no tiene precio de lista: la notificación proactiva por WhatsApp — que el personal se entere de cada voucher y cada trámite sin entrar a mirar — no existe ni en Jaguar ni en el buzón de correo que hoy hace de canje virtual; la propuesta no solo reemplaza lo pagado, agrega la pieza que falta."
   },
   {
    "type": "pagebreak"
@@ -713,56 +387,63 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "9. EL PLAN DE ADOPCIÓN: CÓMO SE PONE EN MARCHA"
+   "text": "8. LAS GARANTÍAS, VERIFICADAS CON EVIDENCIA"
   },
   {
    "type": "paragraph",
-   "text": "La adopción está diseñada para que el instituto nunca se quede sin operar: cada fase deja el proceso anterior funcionando mientras se activa la nueva."
+   "text": "La diferencia entre una promesa y una garantía es que la garantía se puede verificar. La plataforma completa — portal, bandejas y automatización — se verifica con una suite de 112 comprobaciones de extremo a extremo: programas automatizados que usan el sistema exactamente como lo usarán los usuarios reales, incluidos los intentos de hacer lo que no deben poder hacer. El resultado actual: 112 de 112 en verde, cero fallos, re-ejecutable en cualquier momento. Las garantías aplicadas directamente al proceso de este informe:"
+  },
+  {
+   "type": "paragraph",
+   "text": "El flujo completo de matrícula del alumno (solicitud, voucher, validaciones de Tesorería y Secretaría, conformidad con cupo) se recorre completo en la suite, incluyendo el caso del último cupo disputado: la sobreventa queda bloqueada por la prueba, no por la confianza. El flujo de trámites se verifica requisito por requisito, con el rechazo que revierte limpio y el avance de etapas. La seguridad del proceso: el alumno no puede validar su propio voucher, no puede ver pagos ajenos, no puede saltarse un requisito; y en el canal de mensajería, un número no registrado no obtiene respuesta y la clave del canal es distinta de las cuentas del sistema. La cola de alertas se verifica con el servidor apagado: la alerta queda en cola, reintenta y se entrega al volver. Y cada cifra del diseño (60 tablas, 103 relaciones protegidas, 446 reglas de dominio, 23 unicidades, 169 índices) fue medida con las herramientas oficiales del propio gestor sobre la base real, no estimada."
+  },
+  {
+   "type": "paragraph",
+   "text": "La base de datos fue sometida además a una auditoría profesional externa de diseño; sus recomendaciones ya están incorporadas (36 índices añadidos donde los recomendó, 4 redundantes eliminados). La bitácora del desarrollo — 61 entregas de trabajo, cada una con su justificación y su verificación — documenta la historia completa y está disponible para el instituto."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "9. EL PLAN DE IMPLEMENTACIÓN, EN CUATRO SEMANAS"
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "9.1 Semana 1 — Sistema base (ya funcionando)"
+   "text": "9.1 Semana 1 — Asegurar la base del proceso"
   },
   {
    "type": "paragraph",
-   "text": "El sistema base ya opera: portal del alumno, paneles por rol, matrícula en línea, pagos, trámites, buzón. Lo que corresponde en la semana 1 es el aseguramiento de la base: respaldo automático diario de la base de datos (un respaldo por día retenido 30 días, configurable), definición de la política de contraseñas del instituto, y carga de los catálogos oficiales (carreras, conceptos de pago, tipos de trámite, plantillas de mensajes) con el personal de secretaría."
+   "text": "Carga de los catálogos oficiales del instituto con el propio personal: carreras, turnos y vacantes del semestre, conceptos de pago con sus montos, tipos de trámite con sus requisitos, y la redacción final de las plantillas de mensajes. Definición de la política de contraseñas y del respaldo diario de la base de datos (una copia por día retenida un mes, configurable). Al cierre de la semana, el proceso completo funciona en el sistema con datos de prueba reales del instituto."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "9.2 Semana 2 — Automatización WhatsApp (30 minutos de activación)"
+   "text": "9.2 Semana 2 — Activar la automatización"
   },
   {
    "type": "paragraph",
-   "text": "Activación del bot en el día 1: se levanta el servidor de mensajería (un solo comando), se escanea el QR con la SIM nueva y se registran los números del personal de Tesorería. El día 2: prueba de los comandos (pendientes, validar, resumen) con trámites de demostración y ajuste de la redacción de las plantillas. A partir de ahí la operación es autónoma: las alertas llegan solas y Tesorería opera desde su WhatsApp."
+   "text": "Media hora técnica: levantar el asistente en el servidor elegido (equipo propio o nube), escanear el código con la tarjeta nueva, registrar los números del personal. Un día de pruebas con trámites de demostración: cada comando (pendientes, validar, resumen), las reacciones, la cola y la vista de estado. Al cierre, la automatización opera en paralelo al proceso en pantalla, sin haber tocado nada del flujo ya verificado."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "9.3 Semana 3 — Datos reales y capacitación"
+   "text": "9.3 Semana 3 — Datos reales y capacitación por rol"
   },
   {
    "type": "paragraph",
-   "text": "Carga o migración de los datos reales del instituto (padrón de alumnos, historial de pagos si existe en hojas de cálculo), con verificación de integridad fila por fila. Capacitación por rol: una sesión práctica de 90 minutos por rol (Secretaría, Tesorería, Docencia, Soporte) usando los datos reales ya cargados, más una guía de bolsillo impresa por rol con sus pantallas y sus comandos de WhatsApp."
+   "text": "Migración del padrón de alumnos y de los conceptos de pago vigentes (con verificación de integridad fila por fila), alta de las cuentas del personal con sus roles, y una sesión práctica de 90 minutos por rol usando los datos ya cargados: Secretaría (matrículas, fotos, conformidad, trámites), Tesorería (bandeja de vouchers, pagos, comandos de WhatsApp), más la guía impresa de bolsillo por rol con sus pantallas y sus comandos."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "9.4 Semana 4 — Go-live y acompañamiento"
+   "text": "9.4 Semana 4 — Entrada en producción y acompañamiento"
   },
   {
    "type": "paragraph",
-   "text": "Entrada en producción del ciclo completo con la primera matrícula real (o trámite real), acompañamiento presencial los primeros 3 días, y un periodo de acompañamiento remoto de 2 semanas con respuesta en el día. Al cierre, entrega de la documentación completa: manual por rol, diagrama de la base de datos, informe técnico, y el plan de respaldo y contingencia."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "9.5 Después: el camino de crecimiento"
-  },
-  {
-   "type": "paragraph",
-   "text": "El diseño crece sin rediseño: los catálogos se amplían agregando filas (nuevo tipo de trámite, nuevo concepto de pago) sin modificar programas. Las extensiones previstas y ya habilitadas por el diseño: activación de la capa de IA con lenguaje libre (§6.4), upgrade al canal oficial de Meta si la dirección lo requiere (§6.2), controles de acceso por filas, búsqueda de texto completo sobre expedientes, y réplicas de lectura para reportes de dirección en tiempo real."
+   "text": "Primera matrícula real (o primer ciclo de trámites) con el proceso nuevo: acompañamiento presencial los primeros tres días, dos semanas de acompañamiento remoto con respuesta en el día, y al cierre la entrega documental: manual por rol, guía de comandos, plan de respaldo y contingencia (qué hacer si se apaga el servidor, si se suspende el número del asistente, si cae la nube), y el informe técnico para el equipo de sistemas del instituto."
   },
   {
    "type": "pagebreak"
@@ -774,15 +455,15 @@
   },
   {
    "type": "paragraph",
-   "text": "La plataforma propuesta resuelve el problema operativo del instituto con un enfoque en tres niveles — virtualizar, automatizar, proteger — y cada nivel está construido, probado y sustentado con evidencia verificable: 60 tablas con 103 relaciones protegidas y 446 reglas de dominio; 112 comprobaciones automatizadas en verde; un análisis de automatización con las opciones, costos y riesgos explícitos y decididos; y un costo de operación de S/0.00 en licencias y mensajes."
+   "text": "El instituto ya superó el papel: tiene Jaguar como sistema de gestión, el sistema oficial de la DRELM donde el personal valida los vouchers, y un buzón de correo que desde 2025 recibe los comprobantes virtuales de los alumnos. Pero opera entre tres piezas que no se hablan, sin aviso de trabajo nuevo para nadie, y con un costo anual de licencia que se paga por algo que el instituto nunca poseerá. La propuesta unifica y automatiza: un solo sistema propio donde el alumno inicia su matrícula y sus trámites desde su casa, el personal valida en una sola pantalla con el trabajo llegándole en bandeja, y un asistente de WhatsApp lleva cada alerta al celular y recibe las órdenes del personal en el propio chat — todo con bitácora, historial y evidencia."
   },
   {
    "type": "paragraph",
-   "text": "Las garantías para la dirección son concretas: el dinero, las vacantes y la historia académica están protegidos por reglas que la base de datos exige por sí misma; cada acción queda en bitácora con autor y hora; el alumno se matricula sin colas; y el personal actúa desde su WhatsApp. La plataforma es propiedad intelectual del instituto, documentada y transferible: sin candados propietarios ni dependencia del proveedor."
+   "text": "La propuesta está construida y probada (112 comprobaciones en verde, cadena de mensajería verificada, costos investigados con fuentes del 12 y 13 de septiembre de 2026), cuesta entre 5 y 10 soles ponerla en marcha, y operar cuesta desde cero hasta unos 45 soles mensuales según el escenario de servidor — frente a los más de 7,000 soles anuales de la licencia que reemplaza. Y el sistema queda como propiedad del instituto, documentado y transferible."
   },
   {
    "type": "paragraph",
-   "text": "La recomendación es proceder con la puesta en marcha según el plan de adopción de 4 semanas, empezando por el aseguramiento de la base y la activación de la automatización, que toma 30 minutos."
+   "text": "La recomendación a la dirección: aprobar la puesta en marcha con el plan de cuatro semanas, arrancando por la carga de catálogos y la activación del asistente — media hora técnica que convierte el sistema en automatizado."
   },
   {
    "type": "pagebreak"
@@ -794,150 +475,55 @@
   },
   {
    "type": "paragraph",
-   "text": "Los términos técnicos usados en este documento, explicados en una línea:"
+   "text": "<b>Asistente (bot).</b> Un número de WhatsApp operado por software: envía los avisos del sistema y entiende los mensajes del personal."
   },
   {
    "type": "paragraph",
-   "text": "<b>Base de datos.</b> El archivo organizado y protegido donde vive toda la información del instituto; el sistema es la ventana para usarla."
+   "text": "<b>WAHA.</b> El software libre y gratuito que maneja la sesión de WhatsApp del asistente dentro del servidor del instituto."
   },
   {
    "type": "paragraph",
-   "text": "<b>Tabla.</b> Cada bloque de información de un tema: alumnos, pagos, equipos. La base tiene 60 tablas, una por tema."
+   "text": "<b>Contenedor.</b> Una caja cerrada y autosuficiente donde corre un software sin interferir con el resto del servidor: se enciende, se apaga y se actualiza sin tocar nada más."
   },
   {
    "type": "paragraph",
-   "text": "<b>Registro (fila).</b> Un caso concreto dentro de una tabla: la alumna María Flores es un registro de la tabla alumnos."
+   "text": "<b>Servidor privado virtual (nube).</b> Una computadora alquilada en un centro de datos profesional, encendida y conectada las 24 horas; se paga un alquiler mensual (en este informe: 20 a 45 soles)."
   },
   {
    "type": "paragraph",
-   "text": "<b>Relación.</b> El enlace entre tablas: el pago apunta a su alumno. Las 103 relaciones del diseño están protegidas: nada queda huérfano."
+   "text": "<b>Tarjeta (SIM).</b> El chip de celular que da el número de teléfono al asistente: una tarjeta prepagada nueva, de 5 a 10 soles."
   },
   {
    "type": "paragraph",
-   "text": "<b>Normalizada (3FN).</b> El estándar profesional de organización: cada dato vive una sola vez en su lugar correcto."
+   "text": "<b>Voucher.</b> El comprobante de pago que el alumno obtiene al abonar en el banco y que sube en foto al sistema."
   },
   {
    "type": "paragraph",
-   "text": "<b>Regla de dominio (CHECK).</b> Una exigencia que la base verifica en cada dato nuevo: la nota no puede ser 25, el pago no puede ser negativo."
+   "text": "<b>Jaguar (Jaguar EDU).</b> El sistema comercial de gestión académica y financiera que la tesorería del instituto usa hoy, de la empresa peruana Jaguar Soft; la propuesta lo reemplaza."
   },
   {
    "type": "paragraph",
-   "text": "<b>Unicidad.</b> La promesa de que algo no se repite: un documento de identidad, una matrícula vigente por semestre, un préstamo activo por equipo."
+   "text": "<b>DRELM.</b> La Dirección Regional de Educación de Lima Metropolitana, cuyo Sistema de Recaudación 2.0 registra los pagos de los alumnos de los institutos de la región; en el instituto lo opera el personal — los alumnos no usan su portal."
   },
   {
    "type": "paragraph",
-   "text": "<b>Transacción.</b> Un grupo de operaciones que se aplican juntas o no se aplican nada: si la conformidad falla a mitad, no queda matrícula a medias."
+   "text": "<b>Base de datos.</b> El repositorio organizado y protegido donde vive toda la información del instituto; el sistema es la ventana para usarla. Las tablas matrices del proceso se describen en el capítulo 5."
   },
   {
    "type": "paragraph",
-   "text": "<b>Bitácora.</b> La memoria del sistema: quién hizo qué y a qué hora, para reconstruir cualquier episodio."
+   "text": "<b>Lista blanca.</b> La lista de números de teléfono autorizados a conversar con el asistente; los demás son ignorados."
   },
   {
    "type": "paragraph",
-   "text": "<b>PostgreSQL.</b> El gestor de base de datos de la plataforma: libre, sin licencias, estándar de la industria con 35 años de desarrollo."
+   "text": "<b>Cola de envíos.</b> La fila interna donde las alertas esperan si el servidor de mensajería está apagado; se entregan al volver, con hasta 20 reintentos."
   },
   {
    "type": "paragraph",
-   "text": "<b>Código legible.</b> Los identificadores que el personal leerá y dictará: E0001 (alumno), MAT-2026I-001 (matrícula), T0008 (trámite)."
+   "text": "<b>Bitácora.</b> La memoria del sistema: quién hizo qué, cuándo y por qué canal — pantalla o WhatsApp."
   },
   {
    "type": "paragraph",
-   "text": "<b>Docker / contenedor.</b> Una caja cerrada y autosuficiente donde corre un software sin interferir con el resto del servidor: se enciende, se apaga y se actualiza sin tocar nada más."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>WAHA.</b> El software libre que maneja la sesión de WhatsApp del número del bot dentro del instituto."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>MVP.</b> Versión mínima viable: la primera versión completa y utilizable, que ya funciona."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Rollback.</b> Deshacer todo un paso si algo falla a mitad: no queda nada a medias."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Índice.</b> El atajo interno que hace que los listados carguen al instante aunque haya años de datos."
-  },
-  {
-   "type": "paragraph",
-   "text": "Documento elaborado para el Instituto Superior Tecnológico Argentina."
-  },
-  {
-   "type": "pagebreak"
-  },
-  {
-   "type": "heading",
-   "level": 1,
-   "text": "ANEXO A. DIAGRAMA COMPLETO DE LA BASE DE DATOS"
-  },
-  {
-   "type": "paragraph",
-   "text": "El modelo relacional completo: las 60 tablas y sus 103 relaciones."
-  },
-  {
-   "type": "image",
-   "path": "/home/isma/projects/gestionest1/docs/diagrama_bd.png",
-   "width": 480
-  },
-  {
-   "type": "pagebreak"
-  },
-  {
-   "type": "heading",
-   "level": 1,
-   "text": "ANEXO B. INVENTARIO DOCUMENTAL DE LA PROPUESTA"
-  },
-  {
-   "type": "paragraph",
-   "text": "Todo lo que este informe sustenta existe como documento o artefacto verificable. Inventario completo de la propuesta:"
-  },
-  {
-   "type": "table",
-   "header": true,
-   "rows": [
-    [
-     "Documento / artefacto",
-     "Qué contiene"
-    ],
-    [
-     "Este informe final",
-     "El documento integrador: análisis, diseño, proceso, automatización, evidencia, costos y plan"
-    ],
-    [
-     "Propuesta de BD y proceso (documento hermano)",
-     "El detalle tabla por tabla de las 60 tablas y el proceso operativo por rol"
-    ],
-    [
-     "Informe técnico de BD y flujos",
-     "La evidencia técnica para el equipo de sistemas: auditoría, migración, flujos"
-    ],
-    [
-     "Análisis de automatización v5",
-     "La investigación completa con fuentes: opciones, costos, riesgo de suspensión, cadena de IA con failover probada en vivo"
-    ],
-    [
-     "Suite de pruebas automatizadas",
-     "112 comprobaciones de flujo completo, re-ejecutables en cualquier momento"
-    ],
-    [
-     "Bitácora de desarrollo (61 entregas)",
-     "La historia completa del proyecto: cada decisión con su justificación y verificación"
-    ],
-    [
-     "Diagrama relacional",
-     "Las 60 tablas y 103 relaciones del diseño (Anexo A)"
-    ],
-    [
-     "Catálogo de plantillas de mensajes",
-     "Los textos de cada alerta, editables por el instituto sin programadores"
-    ]
-   ]
-  },
-  {
-   "type": "paragraph",
-   "text": "La suite de pruebas, la bitácora y el código completo de la plataforma están en el repositorio del proyecto, disponible para el instituto y para cualquier profesional que este contrate."
+   "text": "Documento elaborado para el Instituto Superior Tecnológico Argentina. Cotizaciones y precios de mercado verificados el 13 de septiembre de 2026; investigación de automatización con fuentes del 12 de septiembre de 2026."
   }
  ]
 }
