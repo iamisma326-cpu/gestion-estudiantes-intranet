@@ -11,11 +11,23 @@
   },
   {
    "type": "paragraph",
-   "text": "Instituto Superior Tecnológico Argentina. Este informe presenta la propuesta de automatización del proceso completo de matrícula y trámites documentarios del instituto: cómo se opera hoy, qué se propone cambiar, el nuevo proceso paso a paso tal como funcionará día a día, la automatización por WhatsApp con sus opciones y costos, el costo completo del despliegue en servidor propio o en la nube, las garantías verificadas y el plan de implementación."
+   "text": "Instituto Superior Tecnológico Argentina. Este informe presenta la propuesta de automatización del proceso completo de matrícula y trámites documentarios del instituto: cómo se opera hoy, qué se propone cambiar, el nuevo proceso paso a paso tal como funcionará día a día, la automatización por WhatsApp con sus opciones y costos, el costo completo del despliegue en servidor propio o en la nube, las garantías verificadas y el plan de implementación de cuatro semanas."
   },
   {
    "type": "paragraph",
-   "text": "El documento está escrito para la dirección del instituto sin conocimientos técnicos: cada término se explica la primera vez que aparece y cada afirmación importante va con su sustento. Donde dice ya construido o ya probado, corresponde a artefactos reales que existen hoy y pueden re-verificarse en cualquier momento."
+   "text": "El punto de partida es una constatación honesta: el instituto no parte de cero. Cuenta ya con software de gestión en tesorería (el sistema comercial Jaguar), con el sistema oficial de recaudación de la Dirección Regional de Educación de Lima Metropolitana donde el personal valida los vouchers, y con una Mesa de Partes Virtual en su página web por donde los estudiantes inician sus trámites documentarios. El problema no es la ausencia de sistemas: es que ninguno de ellos opera el proceso. La matrícula — el proceso de mayor volumen, fricción y riesgo económico del año — se hace hoy 100 por ciento de forma presencial en ventanilla, y el resto de la operación se sostiene en colas, carpetas, correos revisados a mano y registros duplicados."
+  },
+  {
+   "type": "paragraph",
+   "text": "La propuesta cierra esa brecha con un solo sistema propio del instituto, ya construido y probado, que virtualiza el proceso completo (el alumno inicia matrícula, pagos y trámites desde su casa), automatiza el trabajo del personal (las bandejas con lista de pendientes y el asistente de WhatsApp que avisa solo, caso por caso, y permite resolver desde el propio chat) y protege la operación con reglas que la propia base de datos exige (cupo por carrera-turno a prueba de sobreventa, una sola matrícula vigente por semestre, todo con bitácora y evidencia). Además, reemplaza la dependencia y el costo de la licencia comercial anual por una plataforma que queda como propiedad intelectual del instituto."
+  },
+  {
+   "type": "paragraph",
+   "text": "El documento está organizado para leerse en orden y por interés: el capítulo 2 declara los objetivos de la propuesta, el 3 describe cómo opera hoy el instituto (el diagnóstico honesto, con cada sistema verificado), el 4 presenta la solución y sus piezas, el 5 detalla el nuevo proceso paso a paso, el 6 documenta las tablas matrices donde queda registrada la memoria del proceso, el 7 desarrolla la automatización por WhatsApp con las opciones y riesgos evaluados, el 8 desglosa todos los costos del despliegue, el 9 presenta las garantías con su evidencia verificable, el 10 expone el plan de implementación y el 11 cierra con la conclusión y la recomendación."
+  },
+  {
+   "type": "paragraph",
+   "text": "El documento está escrito para la dirección del instituto sin conocimientos técnicos: cada término se explica la primera vez que aparece y cada afirmación importante va con su sustento (número verificado, medición o prueba). Donde dice ya construido o ya probado, corresponde a artefactos reales que existen hoy — la plataforma completa con 112 comprobaciones automatizadas en verde — y pueden re-verificarse en cualquier momento. Los costos fueron investigados con fuentes del 12 y 13 de septiembre de 2026 y los procesos actuales fueron verificados sobre las plataformas reales del instituto y de la región, no sobre supuestos."
   },
   {
    "type": "pagebreak"
@@ -47,12 +59,68 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "2. CÓMO OPERA HOY EL INSTITUTO: JAGUAR, LA DRELM Y LA MESA DE PARTES VIRTUAL"
+   "text": "2. LOS OBJETIVOS DE LA PROPUESTA"
+  },
+  {
+   "type": "paragraph",
+   "text": "La propuesta tiene un objetivo general y seis objetivos específicos. Cada uno nace de un problema concreto de la operación actual (diagnosticado en el capítulo 3) y se resuelve con una pieza específica de la solución (capítulos 4 y 5). Ningún objetivo es abstracto: todos son medibles sobre el sistema real."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "2.1 El sistema Jaguar en Tesorería"
+   "text": "2.1 Objetivo general"
+  },
+  {
+   "type": "paragraph",
+   "text": "Automatizar el proceso completo de matrícula, pagos y trámites documentarios del instituto, reemplazando la operación presencial actual — y la dependencia del sistema comercial que la sostiene — por un único sistema propio, en línea y con avisos automáticos, de modo que el alumno haga su trámite desde su casa, el personal reciba el trabajo en bandeja y en su celular, y la dirección tenga el estado real del proceso en un solo lugar, verificado y con evidencia."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "2.2 Los objetivos específicos"
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 1 — Virtualizar la matrícula, hoy 100 por ciento presencial.</b> Problema que lo motiva: el alumno hace cola en ventanilla para iniciar su matrícula, entrega papeles que el personal vuelve a registrar a mano, y solo en ocasiones puntuales el proceso se resuelve por correo, revisado manualmente. Solución: el portal del alumno con el flujo completo en línea (solicitud, voucher, foto, conformidad), con la ventanilla reservada únicamente para recoger el carné. Señal de éxito: matrículas iniciadas en línea, cola de ventanilla eliminada del proceso de solicitud."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 2 — Unificar el registro del dinero: voucher, DRELM y sistema de gestión en un solo acto.</b> Problema: cada voucher vive hoy tres veces — en la mano o el correo del alumno, en la pantalla regional donde el personal lo registra, y en el sistema de gestión — sin que nada conecte las tres piezas. Solución: la bandeja de vouchers con el comprobante a la vista, la aprobación o el rechazo con observación en un clic, y el registro formal ante la región como reporte ordenado generado de los mismos datos. Señal de éxito: una sola captura por pago, con validador, fecha e historial."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 3 — Que el trabajo llegue al personal, no el personal al trabajo.</b> Problema: hoy ningún sistema avisa; el personal descubre los vouchers cuando el alumno llega a la ventanilla, los expedientes de la Mesa de Partes cuando entra a revisar, y los correos de las ocasiones puntuales cuando abre el buzón. Solución: las notificaciones automáticas en bandeja y el asistente de WhatsApp que alerta al personal en el momento en que nace cada caso, y le permite resolverlo desde el propio chat (validar un trámite con un comando, listar los pendientes, ver el resumen del semestre). Señal de éxito: cada trámite nuevo notificado en el minuto, sin que nadie deba entrar a mirar."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 4 — Eliminar la doble fila del trámite documentario.</b> Problema: los trámites se inician hoy en la Mesa de Partes Virtual (un módulo del proveedor comercial, sin notificación alguna) o en ventanilla, y el alumno consulta su estado entrando a la plataforma o volviendo a preguntar. Solución: el catálogo de trámites del instituto con requisitos uno por uno, validación de cada archivo, estados visibles para el alumno en su portal y avisos automáticos en cada avance. Señal de éxito: el trámite se solicita, se revisa y se avisa sin que el alumno vuelva a la oficina a preguntar."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 5 — Proteger las vacantes y el dinero con reglas exigidas por la propia base de datos.</b> Problema: el control de cupos por carrera-turno y de pagos exactos depende hoy de la disciplina manual del personal en campaña, cuando la presión es máxima. Solución: la conformidad con bloqueo de fila (la sobreventa es imposible, no improbable), una sola matrícula vigente por alumno y semestre, montos que nacen del catálogo (nunca libres ni negativos), y bitácora de cada acción. Señal de éxito: 112 comprobaciones automatizadas en verde que simulan el intento de violar cada regla y confirman el bloqueo."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Objetivo 6 — Recuperar la propiedad tecnológica y reducir el costo recurrente.</b> Problema: la operación descansa sobre una licencia comercial anual (6,000 soles más impuestos, según cotización pública de referencia del proveedor) que se paga indefinidamente por un sistema que el instituto no posee y cuyos procesos no puede ajustar. Solución: la plataforma completa como propiedad intelectual del instituto, construida sobre software libre estándar de la industria, documentada y transferible a cualquier profesional que el instituto contrate. Señal de éxito: cero soles en licencias, costo de operación desde cero hasta unos 45 soles mensuales según el escenario de servidor."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "2.3 Qué queda fuera del alcance"
+  },
+  {
+   "type": "paragraph",
+   "text": "La propuesta es deliberadamente acotada para ejecutarse bien. Quedan fuera y se documentan como caminos futuros: la interoperabilidad directa con los sistemas de la región (que exige convenios formales entre entidades, no desarrollo), la capa de inteligencia artificial para lenguaje libre (diseñada y probada, pero opcional y desactivada al arrancar), la ampliación a los procesos académicos de aula (notas, asistencia, horarios) que el instituto opera hoy en sus sistemas, y la migración de datos históricos más allá del padrón y los conceptos de pago vigentes. Nada de eso bloquea el arranque; todo está previsto en el diseño para activarse después sin rediseño."
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "3. CÓMO OPERA HOY EL INSTITUTO: JAGUAR, LA DRELM Y LA MESA DE PARTES VIRTUAL"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3.1 El sistema Jaguar en Tesorería"
   },
   {
    "type": "paragraph",
@@ -65,7 +133,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.2 El proceso de la secretaría con el sistema de la DRELM"
+   "text": "3.2 El proceso de la secretaría con el sistema de la DRELM"
   },
   {
    "type": "paragraph",
@@ -82,7 +150,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.3 La Mesa de Partes Virtual: el canal que los estudiantes sí usan"
+   "text": "3.3 La Mesa de Partes Virtual: el canal que los estudiantes sí usan"
   },
   {
    "type": "paragraph",
@@ -95,11 +163,19 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.4 Lo que este modo de operar le cuesta al instituto"
+   "text": "3.4 Lo que este modo de operar le cuesta al instituto"
   },
   {
    "type": "paragraph",
    "text": "Tres fricciones se superponen: (1) la operación presencial — la matrícula completa se hace en ventanilla, y el canal por correo de las ocasiones puntuales es artesanal: revisado a mano, correo por correo; (2) la triple captura — el mismo pago se registra a mano en el sistema de la DRELM y en Jaguar, sin que ninguno avise del trabajo nuevo, y el expediente de la Mesa de Partes espera en silencio a que alguien lo revise; y (3) la discontinuidad — el historial del alumno queda repartido entre Jaguar, la DRELM, los expedientes de Mesa de Partes y las carpetas físicas, así que responder cuánto debe o en qué va su trámite exige revisar varios lugares."
+  },
+  {
+   "type": "paragraph",
+   "text": "El costo de esa fricción se puede dimensionar. En cada campaña de matrícula, por cada alumno: una cola presencial para canjear el voucher, otra para entregar la foto y el expediente, otra eventual para recoger o corregir — y del lado del personal, el registro repetido del mismo pago en dos sistemas y la revisión manual de cada caso. Si el instituto procesa del orden de 300 trámites y pagos por semestre (la referencia típica de la operación de matrícula y mensualidades de laboratorio, carné y duplicados), la operación presencial suma cientos de atenciones en ventanilla que podrían resolverse en línea, más el tiempo de doble registro de cada comprobante. A eso se suma lo invisible: el alumno que no sabe en qué está su trámite y llama o vuelve; el expediente que avanza solo cuando alguien entra a mirar la plataforma; y el riesgo silencioso de los cupos administrados a mano en la semana de mayor presión del semestre."
+  },
+  {
+   "type": "paragraph",
+   "text": "Y está el costo con precio de lista: la licencia del sistema comercial que sostiene la gestión se paga cada año — 6,000 soles más impuestos según la cotización pública de referencia del proveedor — por una plataforma que el instituto nunca poseerá, cuyos módulos no notifican al personal, y que ni siquiera cubre el proceso central: la matrícula presencial y el canje del voucher pasan fuera de ella. La conclusión del diagnóstico es directa: el instituto paga por un sistema que registra, y le falta un sistema que opere. La propuesta entrega exactamente eso, y lo hace a un costo menor al que ya se paga hoy."
   },
   {
    "type": "pagebreak"
@@ -107,16 +183,16 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "3. LA PROPUESTA: AUTOMATIZAR EL PROCESO COMPLETO DE MATRÍCULA Y TRÁMITES"
+   "text": "4. LA PROPUESTA: AUTOMATIZAR EL PROCESO COMPLETO DE MATRÍCULA Y TRÁMITES"
   },
   {
    "type": "paragraph",
-   "text": "La propuesta no agrega un tercer sistema a los dos existentes: los reemplaza por uno solo, propio del instituto, centrado en el proceso completo de matrícula, pagos y trámites. Tiene tres piezas que trabajan juntas."
+   "text": "La propuesta no agrega un tercer sistema a los existentes: los reemplaza por uno solo, propio del instituto, centrado en el proceso completo de matrícula, pagos y trámites. Cada pieza responde a un objetivo declarado en el capítulo 2: el portal del alumno virtualiza la matrícula (Objetivo 1); las bandejas unifican el registro del dinero y del trámite (Objetivos 2 y 4); el asistente de WhatsApp hace que el trabajo llegue al personal (Objetivo 3); la base de datos con reglas propias protege cupos y pagos (Objetivo 5); y todo el conjunto, al ser propiedad del instituto, recupera la independencia tecnológica y elimina la licencia anual (Objetivo 6). Tiene tres piezas que trabajan juntas."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.1 Primera pieza: el trámite del alumno, en línea desde su casa"
+   "text": "4.1 Primera pieza: el trámite del alumno, en línea desde su casa"
   },
   {
    "type": "paragraph",
@@ -125,7 +201,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "3.2 Segunda pieza: el trabajo del personal, en bandejas con lista de pendientes"
+   "text": "4.2 Segunda pieza: el trabajo del personal, en bandejas con lista de pendientes"
   },
   {
    "type": "paragraph",
@@ -134,7 +210,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "3.3 Tercera pieza: el asistente de WhatsApp, el cambio más visible"
+   "text": "4.3 Tercera pieza: el asistente de WhatsApp, el cambio más visible"
   },
   {
    "type": "paragraph",
@@ -146,7 +222,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "4. EL NUEVO PROCESO COMPLETO, PASO A PASO"
+   "text": "5. EL NUEVO PROCESO COMPLETO, PASO A PASO"
   },
   {
    "type": "paragraph",
@@ -155,7 +231,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "4.1 Matrícula en línea, de principio a fin"
+   "text": "5.1 Matrícula en línea, de principio a fin"
   },
   {
    "type": "paragraph",
@@ -192,7 +268,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "4.2 Los pagos del semestre"
+   "text": "5.2 Los pagos del semestre"
   },
   {
    "type": "paragraph",
@@ -201,7 +277,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "4.3 Los trámites documentarios, de la cola al flujo"
+   "text": "5.3 Los trámites documentarios, de la cola al flujo"
   },
   {
    "type": "paragraph",
@@ -214,7 +290,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "4.4 Qué pasa cuando algo falla"
+   "text": "5.4 Qué pasa cuando algo falla"
   },
   {
    "type": "paragraph",
@@ -223,7 +299,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "4.5 Un día real de operación, con la propuesta puesta en marcha"
+   "text": "5.5 Un día real de operación, con la propuesta puesta en marcha"
   },
   {
    "type": "paragraph",
@@ -235,7 +311,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "5. LA MEMORIA DEL PROCESO: LAS TABLAS MATRICES"
+   "text": "6. LA MEMORIA DEL PROCESO: LAS TABLAS MATRICES"
   },
   {
    "type": "paragraph",
@@ -271,7 +347,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Sobre estas tablas matrices y las demás del diseño completo (60 en total, con 103 relaciones protegidas, 446 reglas de dominio y 23 unicidades medidas sobre la base real), el proceso completo queda registrado de extremo a extremo: nada del flujo descrito en el capítulo 4 depende de la memoria de nadie."
+   "text": "Sobre estas tablas matrices y las demás del diseño completo (60 en total, con 103 relaciones protegidas, 446 reglas de dominio y 23 unicidades medidas sobre la base real), el proceso completo queda registrado de extremo a extremo: nada del flujo descrito en el capítulo 5 depende de la memoria de nadie."
   },
   {
    "type": "pagebreak"
@@ -279,12 +355,12 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "6. LA AUTOMATIZACIÓN POR WHATSAPP: OPCIONES, DECISIÓN Y LO YA CONSTRUIDO"
+   "text": "7. LA AUTOMATIZACIÓN POR WHATSAPP: OPCIONES, DECISIÓN Y LO YA CONSTRUIDO"
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "6.1 Por qué WhatsApp y la clave del costo"
+   "text": "7.1 Por qué WhatsApp y la clave del costo"
   },
   {
    "type": "paragraph",
@@ -293,7 +369,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "6.2 La Opción A elegida: asistente propio en servidor del instituto"
+   "text": "7.2 La Opción A elegida: asistente propio en servidor del instituto"
   },
   {
    "type": "paragraph",
@@ -306,7 +382,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "6.3 La Opción B documentada: el canal oficial de Meta"
+   "text": "7.3 La Opción B documentada: el canal oficial de Meta"
   },
   {
    "type": "paragraph",
@@ -319,7 +395,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "6.4 Lo que ya está construido y probado"
+   "text": "7.4 Lo que ya está construido y probado"
   },
   {
    "type": "paragraph",
@@ -328,7 +404,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "6.5 La inteligencia artificial: opcional, con relevo automático"
+   "text": "7.5 La inteligencia artificial: opcional, con relevo automático"
   },
   {
    "type": "paragraph",
@@ -340,7 +416,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "7. LOS COSTOS COMPLETOS DEL DESPLIEGUE"
+   "text": "8. LOS COSTOS COMPLETOS DEL DESPLIEGUE"
   },
   {
    "type": "paragraph",
@@ -349,7 +425,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "7.1 Los costos únicos de puesta en marcha"
+   "text": "8.1 Los costos únicos de puesta en marcha"
   },
   {
    "type": "paragraph",
@@ -358,7 +434,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "7.2 El costo mensual, escenario por escenario"
+   "text": "8.2 El costo mensual, escenario por escenario"
   },
   {
    "type": "paragraph",
@@ -379,7 +455,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "7.3 El costo total a cinco años"
+   "text": "8.3 El costo total a cinco años"
   },
   {
    "type": "paragraph",
@@ -388,7 +464,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "7.4 La comparación con lo que el instituto paga hoy"
+   "text": "8.4 La comparación con lo que el instituto paga hoy"
   },
   {
    "type": "paragraph",
@@ -400,7 +476,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "8. LAS GARANTÍAS, VERIFICADAS CON EVIDENCIA"
+   "text": "9. LAS GARANTÍAS, VERIFICADAS CON EVIDENCIA"
   },
   {
    "type": "paragraph",
@@ -420,12 +496,12 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "9. EL PLAN DE IMPLEMENTACIÓN, EN CUATRO SEMANAS"
+   "text": "10. EL PLAN DE IMPLEMENTACIÓN, EN CUATRO SEMANAS"
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "9.1 Semana 1 — Asegurar la base del proceso"
+   "text": "10.1 Semana 1 — Asegurar la base del proceso"
   },
   {
    "type": "paragraph",
@@ -434,7 +510,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "9.2 Semana 2 — Activar la automatización"
+   "text": "10.2 Semana 2 — Activar la automatización"
   },
   {
    "type": "paragraph",
@@ -443,7 +519,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "9.3 Semana 3 — Datos reales y capacitación por rol"
+   "text": "10.3 Semana 3 — Datos reales y capacitación por rol"
   },
   {
    "type": "paragraph",
@@ -452,7 +528,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "9.4 Semana 4 — Entrada en producción y acompañamiento"
+   "text": "10.4 Semana 4 — Entrada en producción y acompañamiento"
   },
   {
    "type": "paragraph",
@@ -464,7 +540,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "10. CONCLUSIÓN"
+   "text": "11. CONCLUSIÓN"
   },
   {
    "type": "paragraph",
@@ -524,7 +600,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>Base de datos.</b> El repositorio organizado y protegido donde vive toda la información del instituto; el sistema es la ventana para usarla. Las tablas matrices del proceso se describen en el capítulo 5."
+   "text": "<b>Base de datos.</b> El repositorio organizado y protegido donde vive toda la información del instituto; el sistema es la ventana para usarla. Las tablas matrices del proceso se describen en el capítulo 6."
   },
   {
    "type": "paragraph",
