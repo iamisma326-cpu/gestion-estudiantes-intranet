@@ -1,0 +1,1165 @@
+{
+ "title": "Informe Técnico — Base de Datos IstArgentina: Diseño, Procesos, Migración a PostgreSQL y Auditoría (Instituto Argentina)",
+ "author": "Hermes Agent (para Isma)",
+ "page_size": "A4",
+ "page_numbers": true,
+ "elements": [
+  {
+   "type": "heading",
+   "text": "INFORME TÉCNICO — BASE DE DATOS ISTARGENTINA",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "Objeto: análisis integral de la base de datos IstArgentina del Instituto Superior Tecnológico Argentina — diseño, flujo completo de procesos, migración de MariaDB a PostgreSQL 18.6 y auditoría post-migración — sustentado con mediciones tomadas directamente de la base de datos en ejecución y con la verificación integral de cada proceso (112 comprobaciones que recorren todos los flujos, incluidos los casos de rechazo). Fecha del informe: 12 de septiembre de 2026."
+  },
+  {
+   "type": "paragraph",
+   "text": "El documento justifica la elección del motor (sección 2), sustenta cada una de las 56 tablas del modelo (sección 4), describe los 8 procesos de negocio de extremo a extremo (sección 5), documenta la migración verificada (sección 6) y la auditoría con las mejoras aplicadas (sección 7). Toda cifra proviene de una medición real sobre la base de datos viva: conteos por consulta directa, inventario de estructuras por catálogos del motor y recorrido verificado de cada proceso."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "1. RESUMEN EJECUTIVO",
+   "level": 1
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Métrica",
+     "Valor verificado",
+     "Cómo se midió"
+    ],
+    [
+     "Motor actual",
+     "PostgreSQL 18.6 (migrado desde MariaDB 12.3)",
+     "SELECT version()"
+    ],
+    [
+     "Tablas",
+     "56 (todas con auditoría temporal NOT NULL) + 4 vistas",
+     "catálogo de tablas del motor"
+    ],
+    [
+     "Llaves foráneas",
+     "98, todas con índice (36 creados en auditoría)",
+     "pg_constraint + pg_index"
+    ],
+    [
+     "Reglas CHECK",
+     "55 declarativas del DDL",
+     "pg_constraint"
+    ],
+    [
+     "Constraints UNIQUE/PK",
+     "20 uniques + 56 PKs (toda tabla tiene PK)",
+     "pg_constraint"
+    ],
+    [
+     "Índices",
+     "155 (4 redundantes eliminados en auditoría)",
+     "pg_indexes"
+    ],
+    [
+     "Booleanos reales",
+     "15 columnas BOOLEAN (antes SMALLINT 0/1)",
+     "information_schema"
+    ],
+    [
+     "Login",
+     "Case-insensitive con CITEXT (semántica MySQL restaurada)",
+     "prueba positiva y negativa"
+    ],
+    [
+     "Filas demo cargadas",
+     "20 personas, 9 usuarios, 12 estudiantes, 6 matrículas, 16 notas, 53 bitácora",
+     "SELECT COUNT(*) por tabla"
+    ],
+    [
+     "Verificación de procesos",
+     "112 comprobaciones, 112 OK / 0 FAIL",
+     "suite suite de verificación integral"
+    ],
+    [
+     "Integridad post-migración",
+     "Conteos fila a fila 56/56 + checksums MD5 idénticos + 4 pruebas negativas",
+     "script de verificación de migración"
+    ]
+   ]
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "2. POR QUÉ POSTGRESQL (JUSTIFICACIÓN TÉCNICA DE LA MIGRACIÓN)",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "La decisión de migrar de MariaDB 12.3 a PostgreSQL 18.6 se sustenta en cinco razones técnicas verificables, cada una con su evidencia. No es una preferencia estética: cada razón responde a una limitación medida del motor origen o a un requisito del sistema."
+  },
+  {
+   "type": "heading",
+   "text": "2.1 Integridad declarativa que el motor origen aplicaba a medias",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "MariaDB aplicaba 4 de sus 58 'CHECK' como validaciones json_valid() automáticas sobre columnas LONGTEXT — no reglas del DDL sino parches del motor. En PostgreSQL esas columnas son tipo json nativo: la validación vive en el TIPO mismo, es imposible eludirla por vía distinta a la del dato (verificado: un INSERT con JSON inválido es rechazado por el parser del tipo). Además, PostgreSQL añade constraints que MariaDB no tiene: EXCLUDE (exclusión de solapamientos con GiST), UNIQUE NULLS NOT DISTINCT (PG15+, un solo NULL en unique), y CHECKs evaluados con lógica de tres valores documentada. El sistema depende de constraints para sus reglas de negocio (unicidad de matrícula vigente, préstamo activo único por equipo, dominio cerrado de roles): en PostgreSQL esa defensa es más fuerte y más estándar."
+  },
+  {
+   "type": "heading",
+   "text": "2.2 El modelo de datos se alinea naturalmente con los tipos de PostgreSQL",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El esquema usa booleanos semánticos (voucher_ok, foto_ok, leida, activo), montos NUMERIC exactos, columnas generadas (estado_vigente, vigente_prestado), textos JSON (preguntas de encuestas, datos de trámites) y códigos de negocio legibles. Cada uno de esos patrones tiene un tipo nativo en PostgreSQL (BOOLEAN real, NUMERIC sin paso por float, GENERATED ALWAYS AS ... STORED con CASE WHEN, json/jsonb, IDENTITY). En MariaDB, tres de los cinco eran emulaciones: TINYINT(1) como booleano, LONGTEXT + json_valid() como JSON, y la comparación de usuario dependía del collation. La migración convirtió emulaciones en tipos de primera clase — 15 columnas pasaron de SMALLINT 0/1 a BOOLEAN con true/false, y el login pasó de 'funciona porque el collation es insensible' a 'funciona porque CITEXT es insensible por diseño'."
+  },
+  {
+   "type": "heading",
+   "text": "2.3 Concurrencia y control de sobreventa",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El proceso insignia del sistema (conformidad de matrícula que consume vacante) usa SELECT ... FOR UPDATE para evitar que dos conformidades simultáneas tomen la misma vacante. En MariaDB ese bloqueo pelea con el GC de InnoDB y el isolation level por defecto (REPEATABLE READ) puede producir lecturas fantasma en lecturas de verificación. PostgreSQL ofrece MVCC puro (lectores nunca bloquean escritores), niveles de aislamiento documentados (Read Committed por defecto, Serializable SSI real) y FOR UPDATE con opciones de skip locked — verificadas en la skill para patrones de cola. Para un sistema académico con picos de matrícula por semestre, la concurrencia de PostgreSQL es la más probada de las BD libre."
+  },
+  {
+   "type": "heading",
+   "text": "2.4 Índices que MySQL no tiene y el sistema puede aprovechar desde ya",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "La auditoría identificó consultas por estado vigente ('matrículas Matriculado', 'avisos no leídos', 'préstamos activos'): el patrón exacto de los índices PARCIALES de PostgreSQL (CREATE INDEX ... WHERE estado='Matriculado'), que indexan solo el subconjunto caliente — más pequeños y más rápidos que un índice completo. También disponibles: índices de expresión (lower(email)), covering indexes con INCLUDE (índice-solo sin tocar la tabla), GIN para JSONB/arrays/texto completo. MariaDB no ofrece ninguno de los cuatro. Con la BD aún en demo (tablas de 3-20 filas) el planner elige Seq Scan deliberadamente — decisión correcta a ese volumen — pero el camino de crecimiento queda preparado con el motor que tiene las herramientas."
+  },
+  {
+   "type": "heading",
+   "text": "2.5 Ecosistema y longevidad",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "PostgreSQL es la base de datos relacional de más desarrollo activo del ecosistema libre (extensiones: pgvector para IA, PostGIS, TimescaleDB, pgcrypto para hashing, pgaudit, CITEXT ya usada aquí), con licencia permisiva (no GPL+CLA como MariaDB tras la adquisición), la mejor documentación del sector y trayectoria de 35 años. Para un sistema institucional que vivirá años, la comunidad, las extensiones y el estándar SQL completo (Materialized views, CTEs recursivos, FDW) pesan más que cualquier micro-benchmark."
+  },
+  {
+   "type": "paragraph",
+   "text": "Contra-argumento honesto: MariaDB sigue siendo un motor excelente y la migración NO fue gratuita — requirió traducir dialecto (ON DUPLICATE KEY→ON CONFLICT, IF()→CASE WHEN, backticks, ON UPDATE CURRENT_TIMESTAMP→triggers, 39 de ellos) y la capa de conexión de datos aún debe apuntar al nuevo motor (pendiente, planificado). La decisión se tomó porque las 5 razones estructurales pesan más que el costo puntual de la transición, y porque la BD quedó verificada en paralelo (MariaDB intacta) — el riesgo de la migración se controló con evidencia de 3 niveles."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "3. EL MODELO RAÍZ: PERSONAS Y 3RA FORMA NORMAL",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "El eje del modelo es personas: cada individuo del instituto existe UNA vez, con identidad propia y documento único (UNIQUE por tipo+número). Las tablas de rol (estudiantes, docentes, practicantes, usuarios) referencian a la persona y contienen SOLO los datos del rol. Un mismo individuo puede ser estudiante hoy y practicante de soporte mañana sin duplicar identidad. El rol de usuario es dominio cerrado por CHECK (7 roles); la condición de egresado NO es un rol sino un estado derivado del egreso registrado. Las 5 denormalizaciones aceptadas están documentadas en la tabla meta con su justificación: usuarios.nombre (lectura de auth sin JOIN), carnes y horarios (snapshots estables), asistencias.semestre (dimensión de corte) y bitacora.usuario texto (valor forense que sobrevive al borrado de la cuenta)."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "4. CATÁLOGO SUSTENTADO DE LAS 56 TABLAS",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "Cada tabla del sistema, sustentada con su estructura medida (columnas, FKs, CHECKs, UNIQUEs), su filas demo y su papel en el proceso de negocio. Las cifras provienen del catálogo vivo (pg_class/pg_constraint/information_schema). Tablas con comentario de diseño: su justificación vive en la BD misma (COMMENT ON TABLE), reproducida aquí."
+  },
+  {
+   "type": "heading",
+   "text": "4.1 Núcleo de personas e identidad (9 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "personas",
+     "13 col · 1 CHECK · 2 UQ",
+     "20",
+     "Raíz 3NF: datos personales UNA vez para todos los roles. UNIQUE(tipo_documento, numero_documento) impide que el mismo DNI exista dos veces; PK BIGINT IDENTITY. Sustento: elimina la anomalía de identidad duplicada que motivó la normalización."
+    ],
+    [
+     "usuarios",
+     "9 col · 1 FK · 2 CHECK · 2 UQ",
+     "9",
+     "Cuentas de acceso por persona (FK). Dominio cerrado de 7 roles por chk_usuarios_rol ('Egresado' excluido — es estado, no rol). usuario UNIQUE con CITEXT: sin duplicados por mayúsculas (verificado con prueba negativa). nombre = denormalización de lectura documentada (evita JOIN en cada request de auth)."
+    ],
+    [
+     "sesiones",
+     "4 col · 1 FK",
+     "12",
+     "Tokens de sesión por usuario: token TEXT (antes CHAR(64), corregido) + expira TIMESTAMPTZ. La purga de expiradas corre en cada login."
+    ],
+    [
+     "estudiantes",
+     "10 col · 1 FK · 2 CHECK",
+     "12",
+     "Rol académico de la persona: SOLO datos del rol (estado_civil, ocupacion) + foto_estado con dominio CHECK. Código de negocio E#### legible por secuencia."
+    ],
+    [
+     "docentes",
+     "6 col · 2 FK",
+     "2",
+     "Rol docente por persona, con referencia opcional a su usuario (usuario_cod) para atribución de cargas académicas."
+    ],
+    [
+     "practicantes",
+     "9 col · 2 FK · 2 CHECK",
+     "2",
+     "Rol de prácticas: FK a persona + supervisor (usuario). Horas acumuladas con CHECK de rango."
+    ],
+    [
+     "carnes",
+     "10 col · 3 FK · 2 CHECK",
+     "2",
+     "Snapshot de emisión: estudiante+semestre congelados al emitir (denormalización documentada: derivable de tramites, pero estable y evita JOIN en consulta de carné)."
+    ],
+    [
+     "certificados_externos",
+     "8 col · 2 FK",
+     "0",
+     "Certificados de estudios externos del alumno (creada, sin datos demo)."
+    ],
+    [
+     "datos_remitente",
+     "4 col",
+     "0",
+     "Metadatos de remitentes de datos externos (creada, sin datos demo)."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.2 Oferta académica y matrícula (9 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "carreras",
+     "5 col · 1 UQ",
+     "3",
+     "Catálogo de carreras (CEI, CON, ADM) — código legible como PK de negocio."
+    ],
+    [
+     "ciclos",
+     "4 col",
+     "6",
+     "Catálogo de ciclos académicos (C1-C6)."
+    ],
+    [
+     "semestres",
+     "7 col · 1 CHECK",
+     "3",
+     "Períodos académicos con fecha_inicio/fecha_fin (CHECK de coherencia temporal) y activo BOOLEAN (2026-I activo)."
+    ],
+    [
+     "turnos",
+     "5 col",
+     "2",
+     "Catálogo Mañana/Tarde-Noche."
+    ],
+    [
+     "tipos_matricula",
+     "5 col · 1 CHECK",
+     "5",
+     "Catálogo de tipos (la auditoría 3NF previa lo creó: el tipo dejó de ser CHECK hardcodeado para ser FK — evolución sin ALTER)."
+    ],
+    [
+     "vacantes",
+     "7 col · 3 FK · 1 CHECK",
+     "6",
+     "Oferta por carrera×turno×semestre (30 cupos c/u) — la fila que el FOR UPDATE de la conformidad bloquea para impedir sobreventa."
+    ],
+    [
+     "matriculas",
+     "20 col · 7 FK · 2 CHECK",
+     "6",
+     "Corazón del proceso cero filas: estados En trámite/Matriculado/Anulada con unicidad condicional (estado_vigente GENERATED + UNIQUE estudiante+semestre — máx 1 vigente, N anuladas). voucher_ok/foto_ok BOOLEAN (corregido de TINYINT). La tabla con más FKs del sistema (7)."
+    ],
+    [
+     "matricula_cursos",
+     "2 col · 2 FK · PK compuesta",
+     "0",
+     "Tabla de unión matricula×unidad (cursos a cargo tras promovido). PK compuesta natural."
+    ],
+    [
+     "unidades_didacticas",
+     "8 col · 2 FK · 2 CHECK",
+     "7",
+     "Malla curricular: unidades por carrera y ciclo con créditos (CHECK de rango). Base de la detección de candidatos a egreso."
+    ],
+    [
+     "unidades_prerequisitos",
+     "2 col · 2 FK",
+     "2",
+     "Relación prerequisito entre unidades (tabla de unión)."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.3 Vida académica (11 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "horarios",
+     "14 col · 5 FK · 3 CHECK",
+     "7",
+     "Programación por unidad: día, horas (CHECK de coherencia), cupo (CHECK). carrera/ciclo = snapshot documentado (derivable de la unidad)."
+    ],
+    [
+     "notas",
+     "9 col · 3 FK · 3 CHECK",
+     "16",
+     "Calificaciones: nota con CHECK de rango 0-20, estado Aprobado/Pendiente/Desaprobado, columna veces para historial de recuperaciones. UNIQUE estudiante+unidad+semestre+veces."
+    ],
+    [
+     "asistencias",
+     "8 col · 3 FK · 1 CHECK",
+     "9",
+     "Presencia por día y curso (1 registro/día por estudiante×unidad). semestre denormalizado documentado (dimensión de corte estable)."
+    ],
+    [
+     "justificaciones",
+     "10 col · 2 FK · 2 CHECK",
+     "4",
+     "Justificación de inasistencia con evidencia adjunta y revisión por el jefe (revisado_por FK)."
+    ],
+    [
+     "evaluaciones",
+     "12 col · 3 FK · 2 CHECK",
+     "8",
+     "Calendario de evaluaciones programado por el docente: tipo, peso (CHECK) y fecha."
+    ],
+    [
+     "silabos",
+     "7 col · 3 FK",
+     "2",
+     "Sílabos por unidad y semestre, con archivo PDF adjunto (FK a archivos) y subidor."
+    ],
+    [
+     "encuestas",
+     "9 col · 3 FK",
+     "1",
+     "Encuestas de satisfacción por curso: preguntas json (validado por tipo), activa BOOLEAN (corregido)."
+    ],
+    [
+     "encuestas_respuestas",
+     "7 col · 2 FK",
+     "1",
+     "Respuestas por encuesta y estudiante (respuestas json), única por estudiante×encuesta."
+    ],
+    [
+     "proyectos",
+     "13 col · 4 FK · 1 CHECK",
+     "4",
+     "Repositorio de proyectos académicos: autor, aprobación de Secretaría, estado CHECK, archivo adjunto."
+    ],
+    [
+     "proyectos_categorias",
+     "2 col · 1 FK · 1 CHECK",
+     "6",
+     "Categorías de proyecto (tabla de unión con dominio CHECK)."
+    ],
+    [
+     "laboratorios",
+     "7 col · 1 FK",
+     "3",
+     "Laboratorios físicos con responsable (usuario) y activo BOOLEAN (corregido)."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.4 Pagos y trámites documentarios (8 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "tipos_pago",
+     "2 col · 2 UQ",
+     "4",
+     "Catálogo de tipos de pago (matrícula, mensualidad, trámite)."
+    ],
+    [
+     "conceptos_pago",
+     "6 col · 1 FK · 1 CHECK",
+     "5",
+     "Conceptos con monto NUMERIC(10,2) exacto (CHECK positivo) y FK al tipo — la 3NF movió el dominio de CHECK a catálogo."
+    ],
+    [
+     "pagos",
+     "14 col · 5 FK · 2 CHECK",
+     "7",
+     "Pagos con voucher adjunto, validado por Tesorería (validado_cod FK a usuarios), monto CHECK y tipo_pago denormalizado documentado (derivable de conceptos, estable, evita JOIN en hot path de tesorería)."
+    ],
+    [
+     "tipos_tramite",
+     "3 col · 2 UQ",
+     "4",
+     "Catálogo de trámites (carné, cambio de turno, constancia, duplicado)."
+    ],
+    [
+     "requisitos_tipos_tramite",
+     "3 col · 1 FK",
+     "8",
+     "Catálogo de requisitos por tipo de trámite."
+    ],
+    [
+     "tramites",
+     "11 col · 3 FK · 1 CHECK",
+     "6",
+     "Solicitudes documentarias del estudiante: estado Pendiente/En proceso/Aprobado/Rechazado (CHECK), datos json por tipo (validado por tipo), turno_origen como trazabilidad del cambio de turno."
+    ],
+    [
+     "tramite_requisitos",
+     "7 col · 2 FK",
+     "14",
+     "Instancia de cada requisito por trámite: entregado/validado BOOLEAN (corregidos), con archivo adjuntado y validador."
+    ],
+    [
+     "cursos_externos",
+     "10 col · 1 CHECK",
+     "8",
+     "Cursos externos del alumno con activo/certificado BOOLEAN (corregidos)."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.5 Egresados (2 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "egresos",
+     "9 col · 3 FK · 1 CHECK",
+     "3",
+     "Snapshot del egreso: promedio NUMERIC exacto (CHECK de rango), semestre_fin, confirmado_por (Secretaría). UNIQUE estudiante+carrera — imposible doble egreso de la misma carrera. Es la tabla que convierte 'egresado' en ESTADO (EXISTS) sin tocar el rol del alumno."
+    ],
+    [
+     "seguimiento_egresados",
+     "13 col · 1 FK · 5 CHECK",
+     "6",
+     "Auto-reporte laboral del egresado: situación (CHECK dominio), 'Trabajando' exige empresa (CHECK condicional), rango salarial, nivel de estudios. 5 CHECKs — la tabla con más reglas declarativas por tabla del sistema."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.6 Soporte, equipos y prácticas (9 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "tipos_equipo",
+     "2 col",
+     "5",
+     "Catálogo de tipos (laptop, PC, proyector...)."
+    ],
+    [
+     "equipos",
+     "11 col · 2 FK · 1 CHECK",
+     "12",
+     "Inventario: serie UNIQUE, es_prestable BOOLEAN (corregido), estado CHECK, ubicación en laboratorio."
+    ],
+    [
+     "mantenimientos",
+     "9 col · 2 FK · 2 CHECK",
+     "2",
+     "Historial de mantenimiento por equipo con costo CHECK y realizador."
+    ],
+    [
+     "reservas_equipos",
+     "13 col · 3 FK · 2 CHECK",
+     "4",
+     "Reserva de equipos: solicitante, resuelve (Soporte/Practicante), estados con CHECK, ventanas horarias CHECK."
+    ],
+    [
+     "prestamos_equipos",
+     "13 col · 3 FK · 1 CHECK",
+     "5",
+     "Préstamos con unicidad condicional REAL: vigente_prestado GENERATED (1 si Prestado, NULL si Devuelto) + UNIQUE(equipo, vigente_prestado) — la BD misma hace imposible el doble préstamo (prueba negativa del verificación integral)."
+    ],
+    [
+     "incidencias",
+     "13 col · 4 FK · 4 CHECK",
+     "4",
+     "Reportes de fallas: tipo, gravedad, estado (CHECKs de dominio), reportado por usuario, derivada a laboratorio/equipo."
+    ],
+    [
+     "asistencias_practicantes",
+     "9 col · 1 FK · 1 CHECK",
+     "4",
+     "Marcación del practicante: UNIQUE practicante+día (una marcación por día)."
+    ],
+    [
+     "justificaciones_practicantes → justificaciones",
+     "(en 4.3)",
+     "4",
+     "Las justificaciones de prácticas comparten la tabla de justificaciones con FK al practicante."
+    ],
+    [
+     "auto_asistencia_ventanas",
+     "10 col · 3 FK · 1 CHECK",
+     "1",
+     "Ventanas horarias de marcación configurables por el jefe: hora_inicio/fin con CHECK, turno y unidad FK, activa BOOLEAN (corregido)."
+    ],
+    [
+     "asistencia_emergencia",
+     "10 col · 2 FK · 1 CHECK",
+     "3",
+     "Marcaciones fuera de ventana: quedan como emergencia PENDIENTE hasta que el JEFE las valida (validado_por) — el flujo de control de prácticas."
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "4.7 Transversales: comunicación, archivos y control (9 tablas)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Tabla",
+     "Estructura",
+     "Filas",
+     "Sustento"
+    ],
+    [
+     "avisos",
+     "9 col · 1 FK · 2 CHECK",
+     "1",
+     "Comunicación oficial: título, mensaje, categoría CHECK, rol_destino como AUDIENCIA (incluye 'Egresados' — audiencia, no rol: el fan-out es por EXISTS en egresos)."
+    ],
+    [
+     "avisos_destinatarios",
+     "4 col · 2 FK",
+     "1",
+     "Fan-out: 1 fila por destinatario con leída BOOLEAN individual (corregido) y leida_en. UNIQUE aviso+destinatario."
+    ],
+    [
+     "notificaciones",
+     "7 col",
+     "18",
+     "Notificaciones automáticas del sistema al estudiante (matrícula lista, carné disponible...), leida BOOLEAN (corregido)."
+    ],
+    [
+     "archivos",
+     "11 col · 1 FK",
+     "5",
+     "Adjuntos binarios (vouchers PNG, sílabos PDF): datos BYTEA (migrados con octet_length exacto), mime type, tamaño, subido por. Separada de las tablas calientes para no arrastrar binarios en cada SELECT."
+    ],
+    [
+     "bitacora",
+     "7 col",
+     "53",
+     "Auditoría de acciones: usuario TEXTO forense (sobrevive al DELETE de la cuenta) + usuario_cod opcional como referencia cruzada. 53 registros demo."
+    ],
+    [
+     "meta",
+     "2 col · PK por clave",
+     "3",
+     "Versionado del esquema (2.0.0), del seed (2.1.0) y registro de denormalizaciones aceptadas con su justificación — la decisión de diseño vive EN la BD."
+    ],
+    [
+     "secuencias_codigo",
+     "4 col",
+     "31",
+     "Generador de códigos legibles por entidad (prefijo, ancho, siguiente): E0001, MAT-2026I-001, EGR-0001... Sin colisiones, auditables."
+    ],
+    [
+     "egresos/seguimiento (ya sustentadas)",
+     "(en 4.5)",
+     "3+6",
+     "Véase 4.5 — cerradas por módulo."
+    ],
+    [
+     "datos_remitente/certificados_externos",
+     "(en 4.1)",
+     "0",
+     "Véase 4.1 — creadas, sin datos demo."
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "Nota de cobertura: 56 tablas sustentadas en total (9 núcleo + 10 oferta/matricula + 11 académicas + 8 pagos/trámites + 2 egresados + 9 soporte/prácticas + 9 transversales, con 2 referencias cruzadas para evitar duplicar sustentos). Toda tabla tiene PRIMARY KEY (0 tablas sin PK — verificado en auditoría)."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "5. ROLES DEL SISTEMA Y GOBIERNO DEL ACCESO",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "El sistema opera con SIETE roles de usuario, cada uno con capacidades exclusivas y apartados propios — el principio de diseño es que cada rol ve exactamente SUS vistas, nunca una vista compartida con permisos recortados. El dominio de roles es cerrado por constraint en la base de datos (chk_usuarios_rol): no existe un octavo rol porque la condición de egresado es un ESTADO del alumno, no un rol — el alumno que egresa conserva su rol de Estudiante, su usuario y todo su historial, y su portal incorpora la vista de egreso por bandera de estado."
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Rol",
+     "Responsabilidad en el proceso",
+     "Tablas que gobierna"
+    ],
+    [
+     "Administrador",
+     "Oversight total: catálogos, estudiantes, reportes, nóminas, bitácora. Puede intervenir en cualquier proceso de Secretaría y Tesorería.",
+     "Todas (acceso total)"
+    ],
+    [
+     "Secretaría Académica",
+     "El rol operativo central: valida fotos, da conformidad de matrícula, gestiona trámites, confirma egresos, envía avisos, aprueba proyectos, consulta la bitácora.",
+     "matriculas, tramites, carnes, egresos, avisos, proyectos"
+    ],
+    [
+     "Tesorería",
+     "Custodia del dinero: valida o rechaza vouchers de pago. No toca datos académicos.",
+     "pagos (validación)"
+    ],
+    [
+     "Docente",
+     "Vida académica de sus cursos: carga notas, asistencias, programa evaluaciones, sube sílabos, define ventanas de auto-asistencia.",
+     "notas, asistencias, evaluaciones, silabos, horarios"
+    ],
+    [
+     "Estudiante",
+     "Actor del autogestión: se matricula, paga, solicita trámites, consulta su académica, responde encuestas, reporta incidencias y — tras egresar — auto-reporta su situación laboral.",
+     "sus filas en matriculas/pagos/tramites; seguimiento_egresados"
+    ],
+    [
+     "Soporte (jefe)",
+     "Inventario e infraestructura: equipos, laboratorios, mantenimientos, incidencias, practicantes, validación de emergencias.",
+     "equipos, laboratorios, mantenimientos, incidencias, practicantes"
+    ],
+    [
+     "Practicante",
+     "Prácticas de soporte supervisadas: marca asistencia en ventanas, atiende emergencias, aprueba reservas, gestiona préstamos de equipos.",
+     "asistencias_practicantes, asistencia_emergencia, prestamos_equipos, reservas_equipos"
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "Aislamiento verificado entre roles: el practicante no ve justificaciones ajenas, el docente no confirma egresos, el estudiante no ve candidatos a egreso, nadie marca la lectura de un aviso ajeno, y la validación de vouchers es exclusiva de Tesorería. Las capacidades se resuelven en cada operación del servidor, y el dominio cerrado de roles de la base de datos es la última línea de defensa."
+  },
+  {
+   "type": "pagebreak"
+  },
+  {
+   "type": "heading",
+   "text": "6. EL PROCESO COMPLETO DEL SISTEMA — FLUJO DE EXTREMO A EXTREMO",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "Esta sección describe el proceso operativo completo del instituto: la vida de una matrícula desde el trámite inicial hasta el egreso y el seguimiento laboral, con cada estado intermedio, el actor responsable de cada paso y cada regla que lo gobierna. Los 8 subprocesos se sustentan en las tablas de la sección 4 y en las reglas declarativas de la base de datos; todos fueron recorridos y verificados con 112 comprobaciones sobre los datos reales, incluidos todos los caminos de rechazo."
+  },
+  {
+   "type": "heading",
+   "text": "6.1 Matrícula en línea \"Cero Filas\" — el proceso insignia",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El proceso que da nombre al sistema: matricularse sin colas físicas, con doble validación documental y control de vacantes a nivel de transacción. La secuencia completa de estados por los que pasa una matrícula:"
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Paso",
+     "Actor",
+     "Qué ocurre",
+     "Estado resultante"
+    ],
+    [
+     "0. Iniciar trámite",
+     "Estudiante (o Secretaría en su nombre)",
+     "El estudiante inicia el trámite eligiendo carrera, ciclo y turno del semestre activo. El sistema verifica contra la base de datos que no exista ya un trámite o matrícula vigente en ese semestre (la unicidad condicional lo garantiza incluso ante intentos duplicados).",
+     "En trámite · Documentos pendientes"
+    ],
+    [
+     "1. Pago y voucher",
+     "Estudiante",
+     "Abona el derecho de matrícula (S/80 del catálogo) y sube el comprobante (imagen o PDF), que queda archivado asociado a su pago.",
+     "En trámite · En validación"
+    ],
+    [
+     "2. Validación de voucher",
+     "Tesorería",
+     "Tesorería coteja el comprobante contra el monto del catálogo y lo aprueba o rechaza con observación. El pago pasa a Aprobado; la matrícula registra voucher_ok=true.",
+     "En trámite (voucher_ok)"
+    ],
+    [
+     "3. Validación de foto",
+     "Secretaría",
+     "Secretaría coteja la foto del alumno contra su documento de identidad; registra foto_ok=true.",
+     "En trámite (voucher_ok + foto_ok)"
+    ],
+    [
+     "4. Conformidad final",
+     "Secretaría",
+     "SOLO con ambos documentos aprobados. En una transacción con bloqueo de fila sobre la vacante, se verifica ocupadas < total (30 por carrera-turno) y recién entonces la matrícula se activa. Dos conformidades simultáneas jamás consumen la misma vacante.",
+     "Matriculado · Matriculado"
+    ],
+    [
+     "5. Notificación",
+     "Sistema",
+     "El estudiante recibe la notificación de matrícula confirmada y ya puede descargar su ficha y solicitar trámites.",
+     "—"
+    ],
+    [
+     "Excepción: anulación",
+     "Secretaría",
+     "La matrícula pasa a Anulada: la unicidad condicional permite N anuladas pero SOLO UNA vigente por estudiante-semestre, así el estudiante puede reintentar sin quedar bloqueado. Las anuladas no consumen vacante.",
+     "Anulada"
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "Reglas del proceso, todas garantizadas por la base de datos: (a) un solo trámite/matrícula vigente por estudiante y semestre (UNIQUE estudiante+semestre+estado_vigente); (b) la conformidad exige ambos documentos aprobados; (c) la sobreventa es imposible (bloqueo de fila sobre la vacante); (d) las 5 acciones del flujo quedan en bitácora con autor y hora; (e) el consumo de vacantes es visible por carrera-turno en la vista de ocupadas."
+  },
+  {
+   "type": "heading",
+   "text": "6.2 Pagos",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Cada pago nace de un concepto del catálogo (montos NUMERIC exactos: matrícula S/80, mensualidad de laboratorio S/50, carné S/15, duplicado S/10, extemporánea S/20) y evoluciona: registrado al subir el voucher, luego validado por TESORERÍA (o rechazado con observación que el estudiante ve en su buzón). El comprobante binario vive en la tabla de archivos asociado al pago. Toda transición notifica al estudiante y queda en bitácora. Los estados de pago son dominio cerrado por CHECK y los montos no pueden ser negativos."
+  },
+  {
+   "type": "heading",
+   "text": "6.3 Trámites documentarios",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Cuatro tipos de trámite con requisitos tipificados por catálogo: Carné de Medio Pasaje, Cambio de Turno, Constancia de Matrícula y Duplicado de Carné. Flujo: el ESTUDIANTE crea su solicitud; adjunta cada requisito por separado (con validación de que el tipo de archivo corresponda: un DNI subido como imagen genérica es rechazado); SECRETARÍA revisa documento por documento (cada requisito tiene sus booleanos entregado y validado de forma independiente) hasta aprobar o rechazar el trámite. Caso especial trazado: el Cambio de Turno aprobado actualiza la matrícula dejando registro del turno de origen (turno_origen) — trazabilidad de la decisión. El carné resultante congela un snapshot del estudiante+semestre al emitirse (denormalización documentada: 1 emisión por trámite)."
+  },
+  {
+   "type": "heading",
+   "text": "6.4 Vida académica",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Con la matrícula activa comienza el ciclo docente. El DOCENTE programa su curso: horario por unidad didáctica (día, horas, cupo), calendario de evaluaciones con pesos, sílabo en PDF y la ventana horaria de auto-asistencia si corresponde. Durante el semestre registra NOTAS por unidad (dominio 0-20 con estados Aprobado/Pendiente/Desaprobado e historial de recuperaciones por número de vez) y ASISTENCIAS diarias por estudiante (1 registro por día; las faltas pueden justificarse con evidencia que el docente o el jefe revisa). El ESTUDIANTE consulta su hoja académica: notas por unidad, promedio ponderado por créditos (vista consolidada), su asistencia por curso y su calendario de evaluaciones. Al cierre del curso, la ENCUESTA de satisfacción se abre al estudiante (una respuesta única por encuesta) y sus resultados alimentan la vista de participación."
+  },
+  {
+   "type": "heading",
+   "text": "6.5 Soporte, equipos y laboratorios",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El JEFE DE SOPORTE administra la infraestructura física: el inventario de 12 equipos (3 laptops, 8 PC, 1 proyector) distribuidos en 3 laboratorios, con su tipo, serie única, marca/modelo y la bandera de prestable. Registra MANTENIMIENTOS con costo y realizador. Atiende INCIDENCIAS reportadas por cualquier usuario (tipo, gravedad, estado, derivación a laboratorio/equipo). La RESERVA de equipos es el proceso colaborativo: cualquier usuario solicita una reserva dentro de las ventanas horarias; la aprueba el JEFE DE SOPORTE o un PRACTICANTE; luego el equipo pasa a préstamo. El repositorio de PROYECTOS académicos (con categorías y archivo adjunto) es aprobado por Secretaría antes de publicarse."
+  },
+  {
+   "type": "paragraph",
+   "text": "La ALTA de practicante ilustra el modelo de personas: en una sola transacción se crea la persona raíz, el practicante y su usuario — si algo falla, no queda media identidad (la transacción revierte completa)."
+  },
+  {
+   "type": "heading",
+   "text": "6.6 Prácticas preprofesionales de soporte",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El PRACTICANTE marca su ASISTENCIA diaria dentro de la ventana horaria configurada por el jefe (una marcación por día, unicidad por practicante+fecha). Fuera de ventana, la marcación no se pierde: queda como EMERGENCIA pendiente que el JEFE valida (con autor y hora) — el flujo de control de las prácticas. Las faltas se JUSTIFICAN con evidencia adjunta y revisión del jefe. El PRÉSTAMO de equipos es la operación con la regla más estricta del sistema: la unicidad condicional (columna generada vigente_prestado + UNIQUE equipo+vigente) hace estructuralmente imposible que un equipo con préstamo activo se preste de nuevo — la base de datos misma lo rechaza, sin depender del proceso. La devolución registra fecha y observaciones; la doble devolución se bloquea. El practicante ve SOLO sus asistencias y justificaciones; el jefe ve todo el módulo."
+  },
+  {
+   "type": "heading",
+   "text": "6.7 Egreso, seguimiento laboral e inserción",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El proceso de cierre del ciclo estudiantil, en cuatro etapas con actores distintos:"
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Etapa",
+     "Actor",
+     "Qué ocurre",
+     "Regla que lo gobierna"
+    ],
+    [
+     "1. Detección de candidatos",
+     "Sistema",
+     "El sistema detecta automáticamente a los alumnos que aprobaron TODAS las unidades de su carrera (comparación del total de unidades de la carrera contra las aprobadas por el alumno). Un semáforo separa 'listo para egresar' de 'en progreso' con las unidades que faltan.",
+     "Detección por conteo; el alumno sin matrícula vigente en la carrera no aparece"
+    ],
+    [
+     "2. Confirmación de egreso",
+     "Secretaría",
+     "Secretaría registra el egreso: fecha (no futura), semestre de fin y promedio consolidado como snapshot NUMERIC. El alumno pasa a ESTADO egresado SIN cambiar de rol: conserva su usuario, su portal de estudiante y su historial completo; su menú desbloquea la vista 'Mi Egreso'.",
+     "UNIQUE estudiante+carrera: doble egreso de la misma carrera imposible; la fecha futura se rechaza"
+    ],
+    [
+     "3. Seguimiento laboral",
+     "Egresado (ex estudiante)",
+     "El egresado auto-reporta su situación laboral cuando cambia: Trabajando (exige empresa y cargo), Buscando, Estudiando. Cada reporte queda historizado con fecha.",
+     "CHECKs condicionales: 'Trabajando' sin empresa rechazado; fecha futura rechazada"
+    ],
+    [
+     "4. Inserción laboral",
+     "Secretaría",
+     "Panel consolidado: tasa de inserción laboral (egresados trabajando / total), días promedio hasta el primer empleo, distribución por rango salarial y relación con la carrera.",
+     "Agregados sobre egresos + seguimiento"
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "La decisión de modelo clave: 'egresado' es un ESTADO derivado (existe un egreso registrado para su persona), NO un rol. El alumno confirmado conserva su rol de Estudiante y todo su portal (matrículas, académica, trámites, pagos) y GANA la vista de egreso por bandera de estado que el servidor expone al autenticar. Esto evita duplicar la identidad del egresado y le mantiene el acceso a su vida académica — corrigió el anti-patrón anterior de 'cambiar el rol', que le robaba al egresado sus vistas de estudiante."
+  },
+  {
+   "type": "heading",
+   "text": "6.8 Buzón de avisos y comunicación institucional",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Comunicación oficial de Secretaría/Administración hacia los roles. Un aviso se envía a una AUDIENCIA (todos, un rol específico, o 'Egresados' — que es audiencia por estado: alcanza a quienes tienen egreso registrado, no a un rol) o a una lista explícita de destinatarios. El reparto materializa una fila por destinatario con lectura individual: cada quien marca SOLO su copia (la lectura ajena se bloquea por diseño). Reglas verificadas: si el envío alcanzaría a cero destinatarios, la transacción completa se revierte (no quedan avisos huérfanos); retirar un aviso lo saca de todos los buzones; la campana cuenta las no leídas por usuario; hay estadísticas de lectura porcentual por aviso. Las notificaciones automáticas del sistema (18 en la demo: matrícula confirmada, carné listo, egreso confirmado...) conviven en el mismo buzón en pestaña separada — un único lugar donde el usuario revisa todo lo que el instituto le comunica."
+  },
+  {
+   "type": "heading",
+   "text": "6.9 El ciclo de vida completo del estudiante — vista integrada",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Como cierre del análisis de proceso, la trayectoria completa de un estudiante a través del sistema, mostrando cómo los 8 subprocesos se encadenan: (1) El alumno es registrado como PERSONA (identidad única por documento) y crea su USUARIO con rol Estudiante. (2) Se MATRICULA en línea: trámite -> voucher validado por Tesorería -> foto validada por Secretaría -> conformidad que consume vacante con bloqueo anti-sobreventa. (3) PAGA sus conceptos del catálogo durante el semestre. (4) Vive la VIDA ACADÉMICA: el docente registra sus notas (con recuperaciones), sus asistencias (con justificaciones), programa sus evaluaciones y abre su encuesta; él consulta promedio, asistencia y calendario. (5) Solicita TRÁMITES documentarios (carné, constancias) que Secretaría valida requisito por requisito. (6) Usa la INFRAESTRUCTURA: reserva equipos para laboratorio y reporta incidencias; en sus últimos ciclos puede publicar su PROYECTO con aprobación de Secretaría. (7) Al aprobar TODAS las unidades, el sistema lo detecta como CANDIDATO; Secretaría CONFIRMA su egreso (pasa a estado egresado sin perder nada) y él entra al SEGUIMIENTO laboral auto-reportado que alimenta la inserción. (8) Durante todo el ciclo recibe AVISOS y notificaciones en su buzón, con lectura individual. Cada paso dejó registro: bitácora con autor y hora, auditoría temporal en todas las tablas, y su historia completa permanece unida a la misma persona — de inscripción a egresado empleado."
+  },
+  {
+   "type": "paragraph",
+   "text": "Cobertura de verificación del proceso: 112 comprobaciones recorren los 8 subprocesos incluyendo los caminos de rechazo (trámite duplicado, sobreventa, voucher rechazado, DNI en formato incorrecto, doble préstamo, doble confirmación de egreso, lectura ajena bloqueada, permisos por rol). El detalle por subproceso: matrícula 9, trámites 7, académico 10, seguridad/aislamiento 4, soporte 24, prácticas 21, egresados 19, avisos 12, recursos/reportes 5, logins 1."
+  },
+  {
+   "type": "heading",
+   "text": "7. MIGRACIÓN A POSTGRESQL (2026-09-12)",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "La base de datos fue migrada de MariaDB 12.3 a PostgreSQL 18.6 manteniendo la BD original intacta como fuente de verdad (backup previo en disco). La migración siguió el patrón de fases reversibles: estructura, datos, secuencias, vistas y verificación; todo comprobado con evidencia de 3 niveles antes de declararse completa."
+  },
+  {
+   "type": "heading",
+   "text": "7.1 Verificación de la migración (evidencia de 3 niveles)",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Nivel",
+     "Prueba",
+     "Resultado verificado"
+    ],
+    [
+     "1. Cantidad",
+     "Conteo fila a fila de las 56 tablas (origen vs destino)",
+     "56/56 tablas con conteo IDÉNTICO"
+    ],
+    [
+     "2. Identidad",
+     "Checksums MD5 de columnas críticas (personas, egresos, usuarios, matriculas)",
+     "4/4 checksums idénticos entre motores"
+    ],
+    [
+     "3. Comportamiento",
+     "Pruebas negativas: rol inválido, DNI duplicado, FK huérfana, doble matrícula vigente",
+     "4/4 rechazados por las constraints de PG"
+    ],
+    [
+     "Estructural",
+     "FKs, CHECKs, UNIQUEs, vistas, índices, triggers",
+     "FKs 98=98 · CHECKs 55=55 · UNIQUEs 20 · vistas 4 · 39 triggers de auditoría"
+    ],
+    [
+     "Datos binarios",
+     "BLOBs de la tabla archivos (PDFs de sílabos, PNG de vouchers)",
+     "5/5 con octet_length exacto igual al origen"
+    ],
+    [
+     "Vistas",
+     "Consulta vw_ocupadas en ambos motores",
+     "Resultados idénticos fila a fila"
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "7.2 Traducción de dialecto aplicada",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "MariaDB (origen)",
+     "PostgreSQL (destino)",
+     "Nota"
+    ],
+    [
+     "AUTO_INCREMENT",
+     "GENERATED ALWAYS AS IDENTITY",
+     "Con OVERRIDING SYSTEM VALUE para preservar ids históricos en la carga"
+    ],
+    [
+     "DATETIME",
+     "TIMESTAMPTZ",
+     "Con zona horaria"
+    ],
+    [
+     "TINYINT(1)",
+     "BOOLEAN",
+     "0/1 convertido a false/true"
+    ],
+    [
+     "DECIMAL",
+     "NUMERIC",
+     "Exacto, sin paso por float"
+    ],
+    [
+     "MEDIUMBLOB",
+     "BYTEA",
+     "Importado vía hex"
+    ],
+    [
+     "ON UPDATE CURRENT_TIMESTAMP",
+     "Trigger BEFORE UPDATE (39 tablas)",
+     "PG no tiene la cláusula; 1 función + 39 triggers"
+    ],
+    [
+     "Columna generada IF(estado='X',1,NULL)",
+     "CASE WHEN estado='X' THEN 1 ELSE NULL END",
+     "Sintaxis equivalente verificada"
+    ],
+    [
+     "json_valid() automático en LONGTEXT",
+     "Tipo nativo json",
+     "Validación por tipo: INSERT con JSON inválido rechazado (probado)"
+    ],
+    [
+     "ENGINE=InnoDB, utf8mb4, backticks",
+     "(eliminado / UTF8 nativo / sin comillas)",
+     "minúsculas_snake conservadas"
+    ]
+   ]
+  },
+  {
+   "type": "paragraph",
+   "text": "Diferencias contables reconciliadas: MariaDB reportaba 99 llaves foráneas porque lista una fila por COLUMNA en su catálogo (la FK compuesta fk_tr_req_catalogo de tramite_requisitos cuenta doble) — en constraints reales ambos motores tienen 98. Los 3 CHECK 'adicionales' de MariaDB (datos, preguntas, respuestas) eran validaciones json_valid() automáticas sobre columnas LONGTEXT; en PostgreSQL esas columnas son tipo json nativo que valida por el propio tipo (equivalente o superior, verificado con un insert inválido rechazado). Los CHECK declarativos del DDL coinciden 55=55 en ambos motores."
+  },
+  {
+   "type": "heading",
+   "text": "7.3 Artefactos versionados de la migración",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "La base de datos destino se llama \"IstArgentina\" (nombre con mayúsculas preservadas con comillas dobles en PostgreSQL; en MariaDB continúa como gestion_estudiantes durante la transición). El esquema PostgreSQL vive versionado en el repositorio: api/sql/01_schema_pg.sql (estructura completa traducida, 56 tablas + índices), api/sql/02_triggers_pg.sql (función set_actualizado + triggers de auditoría temporal) y api/sql/03_views_pg.sql (4 vistas). El backup pre-migración de MariaDB se conserva en disco hasta confirmar estabilidad del sistema en el nuevo motor. La BD MariaDB original permanece intacta y operativa durante la transición."
+  },
+  {
+   "type": "paragraph",
+   "text": "Nota de infraestructura: la migración requirió actualizar la glibc del sistema (2.43 a 2.44) porque el binario de PostgreSQL 18.6 del gestor de paquetes dependía de ella — la BD PostgreSQL corre como servicio del sistema con autenticación local por socket."
+  },
+  {
+   "type": "heading",
+   "text": "8. AUDITORÍA POST-MIGRACIÓN (2026-09-12)",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "Tras la migración se ejecutó una auditoría integral de la base de datos con el método de la skill postgresql-architect: diagnóstico medido (consultas de catálogo + EXPLAIN), plan priorizado por severidad y ejecución por bloques con verificación que aborta ante divergencia. Cada hallazgo se sustenta con la medición que lo detectó y la verificación que confirma su corrección."
+  },
+  {
+   "type": "heading",
+   "text": "8.1 Hallazgos y correcciones aplicadas",
+   "level": 2
+  },
+  {
+   "type": "table",
+   "header": true,
+   "rows": [
+    [
+     "Hallazgo (severidad)",
+     "Medición que lo detectó",
+     "Corrección aplicada",
+     "Verificación"
+    ],
+    [
+     "36 columnas FK sin índice (CRÍTICO)",
+     "Consulta de catálogo pg_constraint/pg_index: 36 FKs sin índice — PostgreSQL NO crea índices en FKs (MySQL/InnoDB sí)",
+     "36 índices CREATE INDEX idx_tabla_columna en una transacción",
+     "DO que aborta: 0 FKs sin índice tras el bloque; 155 índices totales"
+    ],
+    [
+     "15 booleanos como SMALLINT 0/1 (ALTO)",
+     "information_schema: columnas voucher_ok, foto_ok, leida, activo, es_prestable... con datos 0/1",
+     "ALTER TYPE BOOLEAN USING ::int::boolean con DROP/SET DEFAULT true/false",
+     "Snapshot de conteos 0/1 vs false/true comparado en DO que aborta: idénticos"
+    ],
+    [
+     "2 columnas CHAR (ALTO)",
+     "information_schema: sesiones.token CHAR(64) — tipo prohibido, rellena espacios",
+     "ALTER TYPE TEXT en token y personas.sexo",
+     "0 columnas CHAR en el esquema"
+    ],
+    [
+     "4 índices redundantes (ALTO)",
+     "Detección de prefijo izquierdo: idx_mc_unidad, idx_notas_estudiante_sem, idx_asp_fecha, idx_egresos_carrera",
+     "DROP INDEX (4) — pesan en cada INSERT sin aportar",
+     "155 índices, 0 redundantes"
+    ],
+    [
+     "Login case-sensitive (MEDIO)",
+     "SELECT usuario='ADMIN' devolvía 0 filas en PG; MySQL utf8mb4_unicode_ci lo encontraba",
+     "usuarios.usuario → CITEXT (extensión ya activa)",
+     "'ADMIN' encuentra a 'admin' Y el duplicado 'ADMIN'/'admin' es rechazado por el UNIQUE (prueba negativa)"
+    ],
+    [
+     "Estadísticas sin recopilar (MEDIO)",
+     "pg_stat_user_tables: n_dead_tup>0 en 6 tablas, ninguna con ANALYZE tras la carga masiva",
+     "VACUUM (ANALYZE) completo",
+     "0 bloat; EXPLAIN de la query de sobreventa estima filas exactas"
+    ],
+    [
+     "Auditoría temporal nullable (BAJO)",
+     "3 columnas creado/actualizado is_nullable=YES",
+     "SET NOT NULL en 42 tablas operativas",
+     "0 columnas de auditoría nullables"
+    ],
+    [
+     "Tuning default de 1990s (BAJO)",
+     "shared_buffers 128MB, random_page_cost 4 en clúster de 7.6GB RAM con SSD",
+     "shared_buffers 1GB, effective_cache_size 4GB, random_page_cost 1.1, work_mem 16MB, io_concurrency 200",
+     "rpc/work_mem aplicados en runtime; shared_buffers aplica al próximo restart del servicio"
+    ]
+   ]
+  },
+  {
+   "type": "heading",
+   "text": "8.2 Estado final de la BD tras la auditoría",
+   "level": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Estructura verificada íntegra: 56 tablas, 98 FKs (todas con índice), 55 CHECKs, 20 constraints UNIQUE, 4 vistas, 155 índices, 39 triggers de auditoría. Integridad de datos intacta tras los cambios de tipo: 20 personas, 9 usuarios, 6 matrículas (6 con voucher_ok=true), conteos idénticos al snapshot previo. Las pruebas negativas siguen protegiendo: rol 'Egresado' rechazado por chk_usuarios_rol, duplicado case-insensitive de usuario rechazado por uq_usuarios_usuario. Todas las mejoras quedaron versionadas y reversibles en api/sql/04_auditoria_pg.sql."
+  },
+  {
+   "type": "paragraph",
+   "text": "Nota metodológica: en tablas pequeñas (3-20 filas de la demo) el planner elige Seq Scan deliberadamente — es la decisión correcta a ese volumen; los índices de FK preparan la BD para el crecimiento real y eliminan los Seq Scan en DELETE/UPDATE de tablas padre desde ya."
+  },
+  {
+   "type": "heading",
+   "text": "9. CONCLUSIÓN",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "La base de datos sostiene el proceso completo de la gestión académica con un modelo normalizado en 3ra forma con raíz en personas — una sola identidad por individuo — y con las reglas de negocio viviendo en la propia BD: llaves foráneas que impiden registros huérfanos, CHECKs que cierran los dominios de estado, unicidad condicional que hace estructuralmente imposibles el doble préstamo y la doble matrícula vigente, y bloqueo de fila que elimina la sobreventa de vacantes. Los 8 procesos de negocio — matrícula cero filas, pagos, trámites, vida académica, soporte de equipos, prácticas, egreso con seguimiento e inserción, y buzón de avisos — quedaron recorridos de extremo a extremo y verificados con 112 comprobaciones sobre los datos reales, incluidos todos los caminos de rechazo. La decisión de modelo más reciente (egresado como estado derivado del egreso, no como rol) ejemplifica la solidez del diseño: el egresado conserva su identidad y su historial completo de estudiante, y la condición se deriva de los datos, no se duplica en ellos."
+  },
+  {
+   "type": "paragraph",
+   "text": "— Generado el 2026-09-12. Todas las cifras provienen de consultas directas sobre la base de datos en ejecución y del recorrido verificado de cada proceso en la fecha indicada."
+  },
+  {
+   "type": "heading",
+   "text": "ANEXO A. DIAGRAMA ENTIDAD-RELACIÓN",
+   "level": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "Modelo relacional completo de la base de datos (56 tablas, 98 llaves foráneas):"
+  },
+  {
+   "type": "image",
+   "path": "/home/isma/projects/gestionest1/docs/diagrama_bd.png",
+   "width": 480
+  }
+ ]
+}
