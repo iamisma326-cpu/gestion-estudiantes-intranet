@@ -27,11 +27,11 @@
   },
   {
    "type": "paragraph",
-   "text": "Hoy el instituto opera su matrícula y sus pagos sobre dos sistemas que no se hablan entre sí: Jaguar, el sistema de gestión que usa Tesorería, y el sistema de recaudación que entrega la Dirección Regional de Educación de Lima Metropolitana (DRELM), donde la secretaría valida los vouchers. Pero tener sistemas no significa operar en línea: la operación real del instituto es presencial. La matrícula se hace 100 por ciento en ventanilla — el alumno hace cola, entrega su voucher físico y su expediente — y la mayoría de trámites sigue el mismo patrón; solo casos particulares se resuelven a distancia por correo, revisados a mano, uno por uno. El trabajo que rodea a los sistemas es todo manual: colas, carpetas, cotejo de comprobantes y registro duplicado."
+   "text": "Hoy el instituto opera su matrícula y sus pagos sobre dos sistemas que no se hablan entre sí: Jaguar, el sistema de gestión que usa Tesorería, y el sistema de recaudación que entrega la Dirección Regional de Educación de Lima Metropolitana (DRELM), donde la secretaría valida los vouchers. Para los trámites documentarios, el canal que más usan los estudiantes es la Mesa de Partes Virtual publicada en la página web del instituto. Pero tener sistemas no significa operar en línea: la operación real del instituto es presencial. La matrícula se hace 100 por ciento en ventanilla — el alumno hace cola, entrega su voucher físico y su expediente — y solo en ocasiones puntuales se resuelve a distancia por correo, revisado a mano. El trabajo que rodea a los sistemas es todo manual: colas, carpetas, cotejo de comprobantes y registro duplicado."
   },
   {
    "type": "paragraph",
-   "text": "La propuesta es un solo sistema propio del instituto que reemplaza a Jaguar como plataforma de gestión y ordena el canje de vouchers que hoy llega a la oficina por correo o papel: el alumno inicia su matrícula desde su casa y sube una sola vez su voucher y su foto; Tesorería y Secretaría validan en una sola pantalla con los estados que ya conocen; y un asistente automático de WhatsApp lleva cada aviso al celular del personal, que puede resolver desde el propio chat sin entrar al sistema. El trámite documentario — carné de medio pasaje, cambio de turno, constancias, duplicados — pasa del papel y la cola al mismo flujo en línea, requisito por requisito."
+   "text": "La propuesta es un solo sistema propio del instituto que reemplaza a Jaguar como plataforma de gestión, convierte en proceso en línea la matrícula que hoy es 100 por ciento presencial, y une en un solo flujo lo que hoy está repartido entre la ventanilla, el correo de las ocasiones puntuales y los expedientes de la Mesa de Partes: el alumno inicia su matrícula y sus trámites desde su casa y sube una sola vez su voucher, su foto y sus documentos; Tesorería y Secretaría validan en una sola pantalla con los estados que ya conocen; y un asistente automático de WhatsApp lleva cada aviso al celular del personal, que puede resolver desde el propio chat sin entrar al sistema."
   },
   {
    "type": "paragraph",
@@ -47,7 +47,7 @@
   {
    "type": "heading",
    "level": 1,
-   "text": "2. CÓMO OPERA HOY EL INSTITUTO: JAGUAR EN TESORERÍA, DRELM PARA LOS VOUCHERS"
+   "text": "2. CÓMO OPERA HOY EL INSTITUTO: JAGUAR, LA DRELM Y LA MESA DE PARTES VIRTUAL"
   },
   {
    "type": "heading",
@@ -60,7 +60,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los límites de Jaguar para el instituto son de otra naturaleza. Primero, el costo recurrente: según cotización pública de referencia emitida por el proveedor, la licencia anual del software académico cuesta 6,000 soles más impuestos, y ese pago se repite cada año, indefinidamente, por una herramienta que el instituto nunca poseerá. Segundo, la propiedad: el instituto no tiene acceso al código ni a la base de datos; su información vive dentro del sistema del proveedor y cada ajuste a los procesos exactos del instituto depende de terceros. Tercero, y decisivo para esta propuesta: Jaguar es una pantalla que registra, no un proceso que opera. Aunque existe, la mayoría de los trámites del instituto se hace de forma presencial — y la matrícula se hace al 100 por ciento de forma presencial: el alumno hace cola, entrega sus papeles, y el personal vuelve a tipear en el sistema lo que el alumno ya trae escrito. La intranet del alumno de Jaguar existe, pero no es el proceso real de la oficina; nada avisa al personal cuando algo llega, y el canje del voucher — el corazón financiero — ni siquiera pasa por Jaguar. La virtualización del proceso y la notificación proactiva, que son el centro de esta propuesta, no existen hoy."
+   "text": "Los límites de Jaguar para el instituto son de otra naturaleza. Primero, el costo recurrente: según cotización pública de referencia emitida por el proveedor, la licencia anual del software académico cuesta 6,000 soles más impuestos, y ese pago se repite cada año, indefinidamente, por una herramienta que el instituto nunca poseerá. Segundo, la propiedad: el instituto no tiene acceso al código ni a la base de datos; su información vive dentro del sistema del proveedor y cada ajuste a los procesos exactos del instituto depende de terceros. Tercero, y decisivo para esta propuesta: Jaguar es una pantalla que registra, no un proceso que opera. Aunque el sistema existe y la mayoría de los trámites puede iniciarse presencialmente en la oficina, los estudiantes mayormente no usan la intranet del alumno de Jaguar para sus trámites: usan la Mesa de Partes Virtual de la página web (que, como se verá, es en realidad un módulo del propio Jaguar) o van a la ventanilla. Y la matrícula — el proceso de mayor volumen — se hace al 100 por ciento de forma presencial: el alumno hace cola, entrega sus papeles, y el personal vuelve a tipear en el sistema lo que el alumno ya trae escrito. Nada avisa al personal cuando algo llega, y el canje del voucher — el corazón financiero — ni siquiera pasa por Jaguar. La virtualización del proceso y la notificación proactiva, que son el centro de esta propuesta, no existen hoy."
   },
   {
    "type": "heading",
@@ -82,11 +82,24 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.3 Lo que este modo de operar le cuesta al instituto"
+   "text": "2.3 La Mesa de Partes Virtual: el canal que los estudiantes sí usan"
   },
   {
    "type": "paragraph",
-   "text": "Tres fricciones se superponen: (1) la cola presencial — la matrícula completa y la mayoría de trámites exigen que el alumno esté físicamente en la oficina, y el caso particular del correo es tan artesanal que tampoco alivia al personal, que revisa cada correo a mano; (2) la triple captura — el mismo pago se registra a mano en el sistema de la DRELM y en Jaguar, sin que ninguno avise del trabajo nuevo; y (3) la discontinuidad — el historial del alumno queda repartido entre Jaguar, la DRELM y las carpetas físicas, así que responder cuánto debe o en qué va su trámite exige revisar varios lugares."
+   "text": "Para los trámites documentarios (constancias, carné, duplicados y solicitudes administrativas), el canal que la mayoría de estudiantes usa es la Mesa de Partes Virtual, publicada en la propia página web del instituto (istpargentina.edu.pe/mesa-partes). Su funcionamiento, verificado en la plataforma misma: el estudiante entra a Generar Expediente Virtual, se identifica con su perfil (estudiante, docente, administrativo o usuario externo) y su número de documento, completa sus datos y correo, elige el tipo de trámite y el área destino, describe su solicitud y adjunta el archivo de cada requisito pedido; el sistema le genera un número de expediente y le ofrece la página de Seguimiento Expediente Virtual para consultar su estado. El instituto lo acompaña con el TUPA publicado (el arancel oficial de trámites con requisitos y costos) y el formato oficial de solicitud descargable. Es, con claridad, la puerta de entrada más cercana a un trámite en línea que tiene hoy el instituto."
+  },
+  {
+   "type": "paragraph",
+   "text": "Sus límites, también verificados: primero, la Mesa de Partes Virtual no es un sistema propio del instituto sino un módulo del mismo Jaguar — los botones de la página del instituto apuntan al dominio del propio proveedor del sistema. El expediente del alumno inicia en la web del instituto pero vive y se procesa dentro del sistema comercial, con la dependencia y el costo de licencia que eso implica. Segundo, es documental, no financiera: por la Mesa de Partes no pasa el dinero — el voucher se canjea presencialmente en la oficina, como ya se describió. Tercero, y decisivo: es una ventanilla digital que espera a que el personal la mire. El expediente entra, queda en cola dentro del sistema del proveedor, y nada avisa al personal de secretaría que hay un trámite nuevo esperando; el avance depende de que alguien entre a revisar, con la plataforma sin notificación alguna al área destino ni al celular de nadie. Y cuarto: la matrícula — el proceso de mayor volumen y fricción — no pasa por ahí en absoluto: es 100 por ciento presencial en ventanilla."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "2.4 Lo que este modo de operar le cuesta al instituto"
+  },
+  {
+   "type": "paragraph",
+   "text": "Tres fricciones se superponen: (1) la operación presencial — la matrícula completa se hace en ventanilla, y el canal por correo de las ocasiones puntuales es artesanal: revisado a mano, correo por correo; (2) la triple captura — el mismo pago se registra a mano en el sistema de la DRELM y en Jaguar, sin que ninguno avise del trabajo nuevo, y el expediente de la Mesa de Partes espera en silencio a que alguien lo revise; y (3) la discontinuidad — el historial del alumno queda repartido entre Jaguar, la DRELM, los expedientes de Mesa de Partes y las carpetas físicas, así que responder cuánto debe o en qué va su trámite exige revisar varios lugares."
   },
   {
    "type": "pagebreak"
@@ -192,11 +205,11 @@
   },
   {
    "type": "paragraph",
-   "text": "El mismo circuito absorbe los trámites que hoy son papel. El alumno entra a su portal, elige el trámite del catálogo — carné de medio pasaje, cambio de turno, constancia de matrícula, duplicado de carné — y el sistema le muestra exactamente qué documentos debe adjuntar, uno por uno. Cada requisito se sube por separado y el sistema verifica que el archivo corresponda al tipo pedido (un documento de identidad subido como imagen genérica no pasa). El trámite nace con su código (T0008) y su estado visible para el alumno: En proceso mientras Secretaría revisa, Aprobado o Rechazado al resolver, y Listo para recojo cuando el documento físico está preparado — con el aviso automático al alumno en cada avance y la alerta al personal en cada llegada."
+   "text": "El mismo circuito absorbe los trámites que hoy pasan por la Mesa de Partes Virtual o por la ventanilla. El alumno entra a su portal, elige el trámite del catálogo — carné de medio pasaje, cambio de turno, constancia de matrícula, duplicado de carné — y el sistema le muestra exactamente qué documentos debe adjuntar, uno por uno. Cada requisito se sube por separado y el sistema verifica que el archivo corresponda al tipo pedido (un documento de identidad subido como imagen genérica no pasa). El trámite nace con su código (T0008) y su estado visible para el alumno: En proceso mientras Secretaría revisa, Aprobado o Rechazado al resolver, y Listo para recojo cuando el documento físico está preparado — con el aviso automático al alumno en cada avance y la alerta al personal en cada llegada."
   },
   {
    "type": "paragraph",
-   "text": "El detalle importa: Secretaría resuelve requisito por requisito, no el trámite en bloque — puede aprobar el documento de identidad y pedir que el alumno vuelva a subir el recibo, sin perder lo ya aprobado. El cambio de turno aprobado deja registro del turno original, de modo que la decisión siempre es trazable. El carné emitido congela los datos del alumno tal como eran el día de su emisión. Y la fila de la ventanilla queda para lo que realmente la necesita: recoger el carné, no solicitarlo."
+   "text": "El detalle importa: Secretaría resuelve requisito por requisito, no el trámite en bloque — puede aprobar el documento de identidad y pedir que el alumno vuelva a subir el recibo, sin perder lo ya aprobado. El cambio de turno aprobado deja registro del turno original, de modo que la decisión siempre es trazable. El carné emitido congela los datos del alumno tal como eran el día de su emisión. Y la fila de la ventanilla queda para lo que realmente la necesita: recoger el carné, no solicitarlo. La diferencia con la Mesa de Partes actual es el modo de operación, no la pantalla: el expediente ya no espera en silencio dentro del sistema del proveedor a que alguien entre a revisar — el sistema propio avisa solo al personal en su WhatsApp en el momento en que nace el trámite, y el personal puede resolverlo desde el chat o en su bandeja, con todo el expediente a la vista y bitácora de cada paso."
   },
   {
    "type": "heading",
@@ -379,7 +392,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La referencia más directa es el sistema que la propuesta reemplaza: Jaguar. Según la cotización pública de referencia del propio proveedor (2023), la licencia anual del software académico cuesta 6,000 soles más impuestos — unos 7,080 soles cada año, es decir, unos 35,400 soles en cinco años, y el instituto no posee nada al final: el pago se repite mientras use el sistema. La propuesta completa de automatización cuesta, en su escenario más caro, unos 2,900 soles en cinco años, y en su escenario natural con equipo propio, unos 600. La diferencia a favor del instituto supera los 32,000 soles en el primer lustro, y el sistema queda como propiedad intelectual del instituto: sin candados, documentado y transferible a cualquier profesional que contrate en el futuro. Y a eso se suma lo que no tiene precio de lista: la virtualización completa del proceso y la notificación proactiva por WhatsApp — que el alumno se matricule desde su casa y que el personal se entere de cada voucher y cada trámite sin esperar al alumno en ventanilla — no existen hoy en la operación real del instituto, que es presencial; la propuesta no solo reemplaza lo pagado, agrega la pieza que falta."
+   "text": "La referencia más directa es el sistema que la propuesta reemplaza: Jaguar. Según la cotización pública de referencia del propio proveedor (2023), la licencia anual del software académico cuesta 6,000 soles más impuestos — unos 7,080 soles cada año, es decir, unos 35,400 soles en cinco años, y el instituto no posee nada al final: el pago se repite mientras use el sistema. La propuesta completa de automatización cuesta, en su escenario más caro, unos 2,900 soles en cinco años, y en su escenario natural con equipo propio, unos 600. La diferencia a favor del instituto supera los 32,000 soles en el primer lustro, y el sistema queda como propiedad intelectual del instituto: sin candados, documentado y transferible a cualquier profesional que contrate en el futuro. Y a eso se suma lo que no tiene precio de lista: la virtualización completa del proceso y la notificación proactiva por WhatsApp — que el alumno se matricule desde su casa y que el personal se entere de cada voucher y cada trámite sin esperar al alumno en ventanilla ni entrar a revisar expedientes en silencio — no existen hoy en la operación real del instituto; la propuesta no solo reemplaza lo pagado, agrega la pieza que falta."
   },
   {
    "type": "pagebreak"
@@ -455,7 +468,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El instituto ya superó el papel: tiene Jaguar como sistema de gestión y el sistema oficial de la DRELM donde el personal valida los vouchers. Pero la operación real sigue siendo presencial: la matrícula se hace al 100 por ciento en ventanilla, la mayoría de trámites igual, y el canje del voucher es hoy presencial — el comunicado de 2025 que autorizaba el canje virtual por correo está desactualizado, y ese canal, que solo cubría casos particulares, era de revisión manual, correo por correo. Tres piezas que no se hablan, sin aviso de trabajo nuevo para nadie, y con un costo anual de licencia que se paga por algo que el instituto nunca poseerá. La propuesta unifica y automatiza: un solo sistema propio donde el alumno inicia su matrícula y sus trámites desde su casa, el personal valida en una sola pantalla con el trabajo llegándole en bandeja, y un asistente de WhatsApp lleva cada alerta al celular y recibe las órdenes del personal en el propio chat — todo con bitácora, historial y evidencia."
+   "text": "El instituto ya superó el papel: tiene Jaguar como sistema de gestión (con la Mesa de Partes Virtual como módulo de trámites) y el sistema oficial de la DRELM donde el personal valida los vouchers. Pero la operación real sigue siendo presencial: la matrícula se hace al 100 por ciento en ventanilla, el canje del voucher es presencial (el comunicado de 2025 que autorizaba el canje virtual por correo está desactualizado, y ese canal, para las ocasiones puntuales, es de revisión manual), y la Mesa de Partes Virtual, aunque es el canal que los estudiantes más usan, es un módulo del proveedor que espera en silencio a que el personal entre a revisar. Piezas que no se hablan, sin aviso de trabajo nuevo para nadie, y con un costo anual de licencia que se paga por algo que el instituto nunca poseerá. La propuesta unifica y automatiza: un solo sistema propio donde el alumno inicia su matrícula y sus trámites desde su casa, el personal valida en una sola pantalla con el trabajo llegándole en bandeja, y un asistente de WhatsApp lleva cada alerta al celular y recibe las órdenes del personal en el propio chat — todo con bitácora, historial y evidencia."
   },
   {
    "type": "paragraph",
@@ -499,11 +512,15 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>Jaguar (Jaguar EDU).</b> El sistema comercial de gestión académica y financiera que la tesorería del instituto usa hoy, de la empresa peruana Jaguar Soft; la propuesta lo reemplaza."
+   "text": "<b>Jaguar (Jaguar EDU).</b> El sistema comercial de gestión académica y financiera que la tesorería del instituto usa hoy, de la empresa peruana Jaguar Soft; la propuesta lo reemplaza. La Mesa de Partes Virtual de la página web es un módulo de este mismo sistema."
   },
   {
    "type": "paragraph",
    "text": "<b>DRELM.</b> La Dirección Regional de Educación de Lima Metropolitana, cuyo Sistema de Recaudación 2.0 registra los pagos de los alumnos de los institutos de la región; en el instituto lo opera el personal — los alumnos no usan su portal."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Mesa de Partes Virtual.</b> La ventanilla digital de la página web del instituto donde los estudiantes inician trámites y adjuntan requisitos; es un módulo del sistema comercial Jaguar (opera en el dominio del proveedor), sin notificaciones al personal."
   },
   {
    "type": "paragraph",
