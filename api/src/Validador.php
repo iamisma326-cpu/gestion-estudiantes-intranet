@@ -235,6 +235,19 @@ final class Validador
                 ['n' => 'vigenciaHasta', 'tipo' => 'date', 'et' => 'Vigencia hasta'],
                 ['n' => 'destinatarios', 'tipo' => 'array', 'et' => 'Destinatarios'],
             ]],
+            /* expedientes de egresados (2026-09-14) */
+            'expedientes' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'estudiante', 'req' => true, 'et' => 'Estudiante'],
+                ['n' => 'carrera', 'req' => true, 'et' => 'Carrera'],
+                ['n' => 'fechaApertura', 'tipo' => 'date', 'et' => 'Fecha de apertura'],
+            ]],
+            'requisitosCatalogo' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'codigo', 'req' => true, 'pk' => true, 'mayus' => true, 'et' => 'Código'],
+                ['n' => 'categoria', 'req' => true, 'et' => 'Categoría', 'opciones' => ['Documentos administrativos','Documentos académicos','Pagos']],
+                ['n' => 'nombreRequisito', 'req' => true, 'et' => 'Requisito'],
+                ['n' => 'rolAutorizado', 'req' => true, 'et' => 'Rol autorizado', 'opciones' => ['Administrador','Secretaría','Tesorería','Estudiante','Docente','Soporte','Practicante']],
+                ['n' => 'activo', 'req' => true, 'tipo' => 'bool', 'et' => 'Activo'],
+            ]],
         ];
     }
 

@@ -30,6 +30,7 @@ require __DIR__ . '/handlers/ProyectosHandler.php';
 require __DIR__ . '/handlers/PracticasHandler.php';
 require __DIR__ . '/handlers/EgresadosHandler.php';
 require __DIR__ . '/handlers/AvisosHandler.php';
+require __DIR__ . '/handlers/ExpedientesHandler.php';
 require __DIR__ . '/src/WahaNotificador.php';   // automación WhatsApp (2026-09-12, análisis v5)
 
 header('Content-Type: application/json; charset=utf-8');
@@ -93,13 +94,15 @@ try {
     if ($recurso === 'practicas')   { PracticasHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'egresados')   { EgresadosHandler::manejar($metodo, array_slice($partes, 1)); }
     if ($recurso === 'avisos')       { AvisosHandler::manejar($metodo, array_slice($partes, 1)); }
+    if ($recurso === 'expedientes')  { ExpedientesHandler::manejar($metodo, array_slice($partes, 1)); }
 
     /* ---------- CRUD genérico: catálogos y entidades simples ---------- */
     $genericas = ['usuarios','carreras','turnos','ciclos','semestres','conceptosPago','tiposMatricula',
                   'docentes','unidadesDidacticas','horarios','vacantes','encuestas','carnes',
                   'autoAsistenciaVentanas','notas','asistencias','encuestasRespuestas',
                   'tiposEquipo','laboratorios','equipos','practicantes','mantenimientos',
-                  'whatsappPlantillas','whatsappRegistrados','whatsappMensajes','whatsappDespachos'];
+                  'whatsappPlantillas','whatsappRegistrados','whatsappMensajes','whatsappDespachos',
+                  'requisitosCatalogo'];
     if (in_array($recurso, $genericas, true)) {
         EntidadesHandler::manejar($recurso, $metodo, array_slice($partes, 1));
     }

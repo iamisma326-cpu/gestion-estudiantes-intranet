@@ -20,11 +20,13 @@ const Router = {
     practicante: () => VistaPracticante,
     egresados: () => VistaEgresados,
     "mi-egreso": () => VistaMiEgreso,
+    "expediente-detalle": () => VistaExpedienteDetalle,
     "academica": () => VistaAcademica,
     "recursos": () => VistaRecursos,
     "buzon": () => VistaBuzon,
     "avisos": () => VistaAvisos,
-    "whatsapp": () => VistaWhatsApp
+    "whatsapp": () => VistaWhatsApp,
+    "expedientes": () => VistaExpedientes
   },
 
   iniciado: false,
@@ -48,6 +50,8 @@ const Router = {
 
   rutaActual() {
     const partes = (location.hash || "#/dashboard").replace(/^#\//, "").split("/").filter(Boolean);
+    /* #/expedientes/{cod} → detalle (Sec/Admin/Tesorería); la vista lista usa el mismo id de menú */
+    if (partes.length > 1 && partes[0] === "expedientes") return { vista: "expediente-detalle", params: partes.slice(1) };
     const vista = partes[0] || "dashboard";
     return { vista, params: partes.slice(1) };
   },
@@ -55,7 +59,10 @@ const Router = {
   renderizar() {
     const { vista, params } = this.rutaActual();
     const permitidas = Sesion.menuPorRol().map(m => m.id);
-    const destino = permitidas.includes(vista) ? vista : "dashboard";
+    /* #/expedientes/{cod}: la vista de detalle comparte el permiso del menú "expedientes" */
+    const destino = vista === "expediente-detalle"
+      ? (permitidas.includes("expedientes") ? vista : "dashboard")
+      : (permitidas.includes(vista) ? vista : "dashboard");
     const V = this.rutas[destino]();
     const cont = document.getElementById("vista-contenido");
 

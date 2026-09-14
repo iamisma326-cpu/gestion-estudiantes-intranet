@@ -49,6 +49,10 @@ final class Tablas
         'seguimientoEgresados' => 'seguimiento_egresados',
         'avisos'               => 'avisos',
         'avisosDestinatarios'  => 'avisos_destinatarios',
+        /* expedientes de egresados (2026-09-14) */
+        'expedientes'          => 'expedientes',
+        'expedientesDetalle'   => 'expedientes_detalle',
+        'requisitosCatalogo'   => 'requisitos_catalogo',
         /* automatización WhatsApp (2026-09-12, análisis v5) */
         'whatsappPlantillas'   => 'whatsapp_plantillas',
         'whatsappRegistrados'  => 'whatsapp_registrados',

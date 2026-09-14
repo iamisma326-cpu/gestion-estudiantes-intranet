@@ -467,6 +467,27 @@ const ESQUEMA = {
       { n: "estudiosDesc", et: "¿Qué estudia?" },
       { n: "comentario", tipo: "textarea", et: "Comentario" }
     ]
+  },
+
+  /* ===== módulo expedientes de egresados (2026-09-14) ===== */
+  requisitosCatalogo: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, pk: true, mayus: true, et: "Código" },
+      { n: "categoria", req: true, opciones: ["Documentos administrativos", "Documentos académicos", "Pagos"], et: "Categoría" },
+      { n: "nombreRequisito", req: true, et: "Requisito" },
+      { n: "rolAutorizado", req: true, opciones: ["Administrador", "Secretaría", "Tesorería", "Estudiante", "Docente", "Soporte", "Practicante"], et: "Rol autorizado" },
+      { n: "activo", req: true, tipo: "bool", et: "Activo" }
+    ]
+  },
+
+  expediente: {
+    id: "codigo",
+    campos: [
+      { n: "estudiante", req: true, ref: "estudiantes", et: "Estudiante" },
+      { n: "carrera", req: true, ref: "carreras", et: "Carrera" },
+      { n: "fechaApertura", tipo: "date", et: "Fecha de apertura" }
+    ]
   }
 };
 

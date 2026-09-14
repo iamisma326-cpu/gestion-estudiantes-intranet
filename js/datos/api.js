@@ -92,7 +92,7 @@ const Store = {
   _entidades: ["usuarios","carreras","turnos","ciclos","semestres","conceptosPago","tiposMatricula",
                "docentes","unidadesDidacticas","estudiantes","vacantes","matriculas","pagos",
                "laboratorios","tiposEquipo","equipos","practicantes","mantenimientos",
-               "reservasEquipos","incidencias","proyectos",
+               "reservasEquipos","incidencias","proyectos","requisitosCatalogo",
                "tramites","carnes","horarios","notas","asistencias","autoAsistenciaVentanas",
                "encuestas","encuestasRespuestas","evaluaciones","silabos","cursosExternos",
                "certificadosExternos","notificaciones","bitacora"],
@@ -277,5 +277,13 @@ const NegocioRemoto = {
   egresadoMiSituacion: () => Api.get("egresados/mi-situacion"),
   egresadosSeguimiento: () => Api.get("egresados/seguimiento"),
   reportarSeguimiento: datos => Api.post("egresados/seguimiento", datos),
-  egresadosPanel: () => Api.get("egresados/panel")
+  egresadosPanel: () => Api.get("egresados/panel"),
+
+  /* ===== módulo expedientes de egresados (2026-09-14) ===== */
+  expedientesLista: () => Api.get("expedientes"),
+  expedienteDetalle: cod => Api.get("expedientes/" + cod),
+  abrirExpediente: datos => Api.post("expedientes", datos),
+  eliminarExpediente: cod => Api.del("expedientes/" + cod),
+  evaluarRequisito: (cod, rq, datos) => Api.post("expedientes/" + cod + "/requisitos/" + rq + "/evaluar", datos),
+  reabrirRequisito: (cod, rq) => Api.post("expedientes/" + cod + "/requisitos/" + rq + "/pendiente", {})
 };

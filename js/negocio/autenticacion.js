@@ -71,6 +71,7 @@ const Sesion = {
       { id: "soporte",       et: "Soporte Técnico",       roles: ["Administrador", "Soporte"] },
       { id: "egresados",     et: "Egresados",             roles: ["Administrador", "Secretaría"] },
       { id: "avisos",        et: "Avisos",                roles: ["Administrador", "Secretaría"] },
+      { id: "expedientes",   et: "Expedientes",           roles: ["Administrador", "Secretaría", "Tesorería", "Estudiante"] },
       { id: "mi-egreso",     et: "Mi Egreso",             roles: ["Estudiante"], soloEgresado: true }
     ];
     /* "Mi Egreso" se desbloquea por ESTADO (usuario.egresado), no por rol:
