@@ -1,5 +1,5 @@
 {
- "title": "Propuesta de Base de Datos y Proceso de Gestión — Instituto Superior Tecnológico Argentina (con Automatización WhatsApp)",
+ "title": "Propuesta de Base de Datos y Proceso de Gestión — Instituto Superior Tecnológico Argentina (Automatización WhatsApp · TUPA 2026 · PEI 2026-2031)",
  "author": "Desarrollo a medida para el Instituto Superior Tecnológico Argentina",
  "page_size": "A4",
  "page_numbers": true,
@@ -11,7 +11,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Preparado para: Instituto Superior Tecnológico Argentina. Propuesta de diseño de la base de datos completa y del proceso operativo de gestión académica que sobre ella se construirá: la plataforma que soportará la matrícula, los pagos, la vida académica, los trámites, la infraestructura de laboratorios, el egreso y el seguimiento de egresados del instituto. Esta versión incorpora el capítulo nuevo de AUTOMATIZACIÓN POR WHATSAPP: el análisis de opciones, la arquitectura implementada y el plan de adopción para las alertas y consultas de Tesorería sin costo de licencias."
+   "text": "Preparado para: Instituto Superior Tecnológico Argentina. Propuesta de diseño de la base de datos completa y del proceso operativo de gestión académica que sobre ella se construirá: la plataforma que soportará la matrícula, los pagos, la vida académica, los trámites, la infraestructura de laboratorios, el egreso y el seguimiento de egresados del instituto. Esta versión incorpora el capítulo de AUTOMATIZACIÓN POR WHATSAPP y una actualización integral del diseño a la documentación oficial vigente del instituto: el Texto Único de Procedimientos Administrativos (TUPA) 2026, el Plan Estratégico Institucional 2026-2031 y el Reglamento Interno, con sus costos, plazos y reglas incorporados a la base de datos."
   },
   {
    "type": "heading",
@@ -38,7 +38,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Las secciones 1 y 2 explican la tecnología y el modelo de datos en lenguaje para no especialistas: qué se propone y qué garantías trae. La sección 3 detalla las 60 tablas del diseño agrupadas por área del instituto, cada una con su propósito y campos principales — es la sección de referencia para validar que nada falte. La sección 4 presenta los roles del personal y la 5 el proceso operativo completo, paso a paso, tal como funcionará día a día. La sección 6 nueva presenta la automatización por WhatsApp ya implementada: qué se construyó, qué opciones se evaluaron y qué decisión se tomó, con costos y riesgos explícitos. Cierra la sección 7 con las garantías del diseño y el anexo con el diagrama completo. Los términos técnicos se explican la primera vez que aparecen y el glosario final recoge las definiciones."
+   "text": "Las secciones 1 y 2 explican la tecnología y el modelo de datos en lenguaje para no especialistas: qué se propone y qué garantías trae. La sección 3 detalla las 64 tablas del diseño agrupadas por área del instituto, cada una con su propósito y campos principales — es la sección de referencia para validar que nada falte. La sección 4 presenta los roles del personal y la 5 el proceso operativo completo, paso a paso, tal como funcionará día a día. La sección 6 nueva presenta la automatización por WhatsApp ya implementada: qué se construyó, qué opciones se evaluaron y qué decisión se tomó, con costos y riesgos explícitos. Cierra la sección 7 con las garantías del diseño y el anexo con el diagrama completo. Los términos técnicos se explican la primera vez que aparecen y el glosario final recoge las definiciones."
   },
   {
    "type": "heading",
@@ -129,7 +129,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>No se puede exceder la vacante de una carrera-turno (30).</b> El cupo se verifica con bloqueo de fila al dar conformidad: si dos ventanillas confirman al mismo tiempo, la base serializa las operaciones y la que pasa del límite se rechaza. La sobreventa es imposible por diseño."
+   "text": "<b>No se puede exceder la vacante de una carrera-turno (30 por defecto).</b> El cupo se verifica con bloqueo de fila al dar conformidad: si dos ventanillas confirman al mismo tiempo, la base serializa las operaciones y la que pasa del límite se rechaza. La sobreventa es imposible por diseño."
   },
   {
    "type": "paragraph",
@@ -152,6 +152,26 @@
    "text": "<b>Todo queda registrado.</b> Toda tabla operativa guarda automáticamente quién/qué se creó y cuándo se actualizó, y existe una bitácora de acciones con autor y hora: el instituto siempre puede reconstruir quién hizo qué."
   },
   {
+   "type": "paragraph",
+   "text": "<b>El arancel de cada trámite es el oficial y sale de una sola fuente.</b> El costo y el plazo de los 56 procedimientos del TUPA 2026 viven en la base de datos, conectados al catálogo de dinero: no hay montos repetidos en pantallas ni recibos, y una actualización del TUPA se refleja en todo el sistema al instante."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Un trámite vence solo.</b> Cada trámite nace con su fecha límite calculada en días hábiles (sin sábados, domingos ni feriados del calendario oficial, que también vive en la base): el alumno ve siempre cuántos días le quedan y el sistema marca en rojo lo vencido."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>La nota mínima de aprobación es 13 y nadie puede llevar más de 24 créditos.</b> La base rechaza de plano una nota 12 registrada como aprobada (regla académica del instituto) y bloquea cualquier matrícula que exceda el tope de 24 créditos por período, informando el exceso con exactitud."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>La reserva de matrícula tiene límite y memoria.</b> La reserva de vacante (S/30, procedimiento 4.8 del TUPA) no puede exceder cuatro ciclos consecutivos: al quinto intento la base rechaza la reserva y el alumno debe reingresar. Cada reserva queda contada y trazable."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>La vacante del ingresante que no completa su matrícula se libera a los 20 días hábiles.</b> Si un ingresante inicia su trámite y no lo completa ni reserva dentro de los 20 días hábiles, Secretaría ve la vacante en su bandeja y puede liberarla para el siguiente postulante por mérito, con notificación automática al alumno."
+  },
+  {
    "type": "pagebreak"
   },
   {
@@ -161,7 +181,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El diseño completo consta de 60 tablas organizadas en 7 módulos del negocio. Aquí se presenta cada tabla con su propósito y sus campos principales, para que el instituto vea exactamente qué información se gestionará y dónde. Las cifras de ejemplo corresponden a los datos de demostración cargados."
+   "text": "El diseño completo consta de 64 tablas organizadas en 7 módulos del negocio. Aquí se presenta cada tabla con su propósito y sus campos principales, para que el instituto vea exactamente qué información se gestionará y dónde. Las cifras de ejemplo corresponden a los datos de demostración cargados."
   },
   {
    "type": "heading",
@@ -211,7 +231,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>carreras (3).</b> El catálogo de carreras del instituto: Computación e Informática (CEI), Contabilidad (CON), Administración de Empresas (ADM)."
+   "text": "<b>carreras (5).</b> El catálogo de carreras del instituto según el Plan Estratégico Institucional 2026-2031: las mallas vigentes que reciben nuevos ingresantes — Desarrollo de Sistemas de Información (DSI) y Gestión Administrativa (GA) — junto a Contabilidad (CON). Las carreras de la malla anterior (Computación e Informática y Administración de Empresas) siguen existentes para los alumnos activos, su historial y sus certificados, pero ya no reciben postulantes: si alguien intenta ingresar a ellas, el sistema lo orienta a la carrera vigente equivalente. La base guarda además qué carrera sustituye a cuál, de modo que los históricos quedan conectados con el presente."
   },
   {
    "type": "paragraph",
@@ -223,11 +243,11 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>turnos (2).</b> Mañana y Noche."
+   "text": "<b>turnos (2).</b> Diurno (08:10 a 14:10) y Nocturno (16:30 a 22:30), según el Reglamento Interno vigente."
   },
   {
    "type": "paragraph",
-   "text": "<b>tipos_matricula (5).</b> Cómo se matriculó el alumno: ingresante, promovido, promovido con curso a cargo, repitente, reingresante, traslado — catálogo que el instituto puede ampliar sin tocar programas."
+   "text": "<b>tipos_matricula (6).</b> Cómo se matriculó el alumno: ordinaria, extemporánea, extraordinaria, traslado interno, traslado externo y reserva de vacante — catálogo que el instituto puede ampliar sin tocar programas."
   },
   {
    "type": "paragraph",
@@ -235,7 +255,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>matriculas (6).</b> El corazón del proceso de matrícula: alumno, carrera, ciclo, turno, tipo, condición, estado (En trámite/Matriculado/Anulada), etapa documental, voucher aprobado (sí/no), foto aprobada (sí/no), fecha de conformidad y observaciones. Con la garantía de una sola matrícula vigente por alumno-semestre."
+   "text": "<b>matriculas (7).</b> El corazón del proceso de matrícula: alumno, carrera, ciclo, turno, tipo, condición, estado (En trámite/Matriculado/Reservada/Anulada), etapa documental, voucher aprobado (sí/no), foto aprobada (sí/no), fecha de conformidad y observaciones. Con la garantía de una sola matrícula vigente por alumno-semestre."
   },
   {
    "type": "paragraph",
@@ -248,6 +268,10 @@
   {
    "type": "paragraph",
    "text": "<b>unidades_prerequisitos (2).</b> Qué unidad requiere cuál antes de poder llevarla."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>feriados (10).</b> El calendario oficial de feriados del año. La base lo usa para calcular todos los plazos en días hábiles: la fecha límite de cada trámite, los 20 días del ingresante y las ventanas de reserva nunca cuentan sábados, domingos ni feriados."
   },
   {
    "type": "heading",
@@ -297,7 +321,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>tipos_pago (4) y conceptos_pago (5).</b> El catálogo de dinero del instituto: matrícula S/80, mensualidad de laboratorio S/50, carné de medio pasaje S/15, duplicado S/10, matrícula extemporánea S/20. Los montos son exactos y positivos por regla de la base."
+   "text": "<b>tipos_pago (4) y conceptos_pago (58).</b> El catálogo de dinero del instituto, con los importes exactos del TUPA 2026 (Anexo 01): derecho de matrícula de ingresante S/200, reserva de matrícula S/30, carpeta de postulante S/20, examen de admisión ordinario S/130, traslado externo S/250, certificado de estudios S/180, expedición de título S/250 — entre los 53 conceptos del TUPA más los conceptos operativos del instituto. Los montos son exactos y positivos por regla de la base, y cada trámite del catálogo cobra por un único concepto conectado: no hay dinero repetido en dos lados."
   },
   {
    "type": "paragraph",
@@ -305,19 +329,19 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>tipos_tramite (4).</b> Los trámites que el alumno puede solicitar: carné de medio pasaje, cambio de turno, constancia de matrícula, duplicado de carné."
+   "text": "<b>tipos_tramite (59).</b> El catálogo completo de procedimientos del instituto: los 56 del TUPA 2026 (inscripción y examen de admisión, matrícula y ratificaciones, traslados, constancias, certificados, convalidaciones, repitencia y reingreso, titulación, duplicados, prácticas y otros) más los 4 operativos de siempre (carné de medio pasaje, cambio de turno, constancia de matrícula, duplicado de carné). Cada uno con su código TUPA, categoría, plazo oficial en días hábiles, autoridad que lo evalúa, a quién aplica y el derecho de pago asociado."
   },
   {
    "type": "paragraph",
-   "text": "<b>requisitos_tipos_tramite (8).</b> Qué documentos exige cada tipo de trámite (el catálogo que Secretaría define)."
+   "text": "<b>requisitos_tipos_tramite (41).</b> Qué documentos exige cada tipo de trámite según el TUPA (el catálogo que Secretaría define y puede ajustar trámite por trámite)."
   },
   {
    "type": "paragraph",
-   "text": "<b>tramites (6).</b> Cada solicitud del alumno: tipo, estado (Pendiente/En proceso/Aprobado/Rechazado/Listo para recojo), y — para el cambio de turno — el turno de origen queda registrado como trazabilidad."
+   "text": "<b>tramites (7).</b> Cada solicitud del alumno: tipo, estado (Pendiente/En proceso/Aprobado/Rechazado/Listo para recojo), fecha de solicitud y — nuevo — la fecha límite del trámite calculada en días hábiles según el plazo oficial del TUPA, de modo que alumno y Secretaría ven siempre si está vigente o venció. Para el cambio de turno, el turno de origen queda registrado como trazabilidad."
   },
   {
    "type": "paragraph",
-   "text": "<b>tramite_requisitos (14).</b> El estado documental de cada requisito del trámite: entregado (sí/no), validado (sí/no), su archivo y quién validó."
+   "text": "<b>tramite_requisitos (18).</b> El estado documental de cada requisito del trámite: entregado (sí/no), validado (sí/no), su archivo y quién validó."
   },
   {
    "type": "paragraph",
@@ -335,6 +359,14 @@
   {
    "type": "paragraph",
    "text": "<b>seguimiento_egresados (6).</b> El auto-reporte laboral del egresado: situación (Trabajando/Buscando/Estudiando), empresa y cargo (obligatorios si trabaja), fecha de ingreso al empleo, rango salarial, relación con la carrera y nivel de estudios. Cada reporte queda historizado con fecha."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>expedientes (5) y expedientes_detalle (30).</b> La carpeta de graduación del alumno: un expediente por egresado con los requisitos de titulación (partida, certificados, recibo de título, fotos) y el estado de cada uno — pendiente, entregado, validado u observado. El estado general del expediente lo deriva el propio sistema según sus piezas, sin que nadie lo calcule a mano, y cada pieza evaluada queda con su evaluador y fecha."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>requisitos_catalogo (6).</b> El catálogo de requisitos de titulación, con el área del instituto autorizada a evaluar cada uno: Tesorería valida los recibos, Secretaría los documentos académicos."
   },
   {
    "type": "heading",
@@ -473,7 +505,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>2. Pago — Alumno.</b> Abona el derecho de matrícula (S/80) y sube la foto de su voucher desde su casa o celular."
+   "text": "<b>2. Pago — Alumno.</b> Abona el derecho de matrícula de ingresante (S/200, TUPA 4.1) y sube la foto de su voucher desde su casa o celular."
   },
   {
    "type": "paragraph",
@@ -492,6 +524,14 @@
    "text": "<b>Excepción — Secretaría.</b> Si el proceso se anula, el alumno puede volver a intentar sin quedar bloqueado: las matrículas anuladas no ocupan cupo y solo puede existir una vigente por semestre."
   },
   {
+   "type": "paragraph",
+   "text": "<b>Reserva de vacante — Secretaría/Alumno.</b> El alumno que no cursará el ciclo puede reservar su vacante (S/30, TUPA 4.8): la matrícula pasa a estado Reservada y la vacante no se pierde. La reserva tiene límite: el Reglamento Interno permite hasta cuatro ciclos consecutivos de reserva o licencia — al quinto, el sistema rechaza la operación e indica que el alumno debe reingresar."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Vacantes por liberar — Secretaría.</b> El ingresante que inició su trámite y en 20 días hábiles no completó su matrícula ni reservó pierde la vacante: Secretaría lo ve en su bandeja de validación con los días hábiles transcurridos y, con un clic, anula el trámite vencido y libera el cupo para el siguiente postulante por mérito. El alumno recibe la notificación automática correspondiente. El sistema nunca libera una vacante que no haya cumplido los 20 días: esa regla la exige la base."
+  },
+  {
    "type": "heading",
    "text": "5.2 Pagos",
    "level": 2
@@ -507,7 +547,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El alumno solicita carné de medio pasaje, cambio de turno, constancia de matrícula o duplicado, y adjunta cada documento exigido por separado. El sistema verifica que el archivo corresponda al tipo de documento pedido (un DNI subido como imagen genérica se rechaza). Secretaría revisa requisito por requisito hasta aprobar o rechazar el trámite. El cambio de turno aprobado deja registro del turno original — la decisión siempre es trazable. El carné emitido congela los datos del momento (la historia del carné no cambia aunque el alumno cambie después)."
+   "text": "El alumno solicita cualquier procedimiento del TUPA 2026 — desde su portal ve el catálogo completo con el costo y el plazo oficial de cada uno — y adjunta cada documento exigido, por separado. El trámite nace con su fecha límite en días hábiles (feriados incluidos en el cálculo) y el alumno ve siempre cuántos días le quedan. El sistema verifica que el archivo corresponda al tipo de documento pedido (un DNI subido como imagen genérica se rechaza). Secretaría revisa requisito por requisito hasta aprobar o rechazar el trámite; los vencidos se marcan en rojo y Secretaría puede filtrarlos. El cambio de turno aprobado deja registro del turno original — la decisión siempre es trazable. El carné emitido congela los datos del momento (la historia del carné no cambia aunque el alumno cambie después)."
   },
   {
    "type": "heading",
@@ -547,7 +587,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>2. Confirmación — Secretaría.</b> Registra el egreso con fecha, semestre de cierre y el promedio final congelado. El alumno pasa a condición de egresado conservando su cuenta, su historial y su espacio de siempre, que ahora incluye la vista de egreso."
+   "text": "<b>2. Confirmación — Secretaría.</b> Registra el egreso con fecha, semestre de cierre y el promedio final congelado. El alumno pasa a condición de egresado conservando su cuenta, su historial y su espacio de siempre, que ahora incluye la vista de egreso. La carpeta de graduación pasa al sistema: el expediente de titulación del alumno se abre solo, con la lista de requisitos que exige el instituto y el área responsable de validar cada uno — el expediente avanza de Pendiente a En revisión, Observado o Completo sin cálculos manuales."
   },
   {
    "type": "paragraph",
@@ -573,7 +613,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Para ver el proceso como un todo, la vida de un alumno en el instituto con este diseño: se registra UNA vez con su documento (1) → se matricula en línea: voucher validado por Tesorería, foto validada por Secretaría, conformidad con cupo protegido (2) → paga sus conceptos del catálogo durante el semestre (3) → vive su académica: notas con recuperaciones, asistencia justificable, evaluaciones programadas, encuestas (4) → solicita sus trámites documentarios requisito por requisito (5) → usa la infraestructura: reserva equipos, reporta incidencias, publica su proyecto (6) → al aprobar todo su malla, Secretaría confirma su egreso y pasa a la condición de egresado sin perder nada de su historia (7) → reporta su situación laboral que alimenta las estadísticas de inserción del instituto (8). Y durante TODO el ciclo recibió avisos y notificaciones en su buzón, dejó bitácora de cada acción, y su identidad permaneció unida del primer día al último: una sola ficha, una sola historia."
+   "text": "Para ver el proceso como un todo, la vida de un alumno en el instituto con este diseño: se registra UNA vez con su documento (1) ;  se matricula en línea: voucher validado por Tesorería, foto validada por Secretaría, conformidad con cupo protegido (2) ;  paga sus conceptos del catálogo durante el semestre (3) ;  vive su académica: notas con recuperaciones, asistencia justificable, evaluaciones programadas, encuestas (4) ;  solicita sus trámites del TUPA con costo y plazo oficial a la vista, requisito por requisito (5) ;  usa la infraestructura: reserva equipos, reporta incidencias, publica su proyecto (6) ;  al aprobar todo su malla, Secretaría confirma su egreso, su expediente de titulación se abre y avanza solo, y pasa a la condición de egresado sin perder nada de su historia (7) ;  reporta su situación laboral que alimenta las estadísticas de inserción del instituto (8). Y durante TODO el ciclo recibió avisos y notificaciones en su buzón, dejó bitácora de cada acción, y su identidad permaneció unida del primer día al último: una sola ficha, una sola historia."
   },
   {
    "type": "heading",
@@ -664,11 +704,11 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>Integridad de los datos.</b> 103 relaciones protegidas (nada huérfano), 446 reglas de dominio (estados y montos válidos), 23 unicidades (sin duplicados de documento, matrícula, egreso, préstamo)."
+   "text": "<b>Integridad de los datos.</b> 109 relaciones protegidas (nada huérfano), 77 reglas de dominio (estados y montos válidos, nota mínima 13, tope de 24 créditos), 25 unicidades (sin duplicados de documento, matrícula, egreso, préstamo)."
   },
   {
    "type": "paragraph",
-   "text": "<b>Trazabilidad total.</b> Bitácora con autor y hora en cada acción relevante + registro automático de fechas de creación y actualización en las 60 tablas: creado y actualizado siempre presentes."
+   "text": "<b>Trazabilidad total.</b> Bitácora con autor y hora en cada acción relevante + registro automático de fechas de creación y actualización en las 64 tablas: creado y actualizado siempre presentes."
   },
   {
    "type": "paragraph",
@@ -701,7 +741,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>Tabla.</b> Cada bloque de información de un tema: alumnos, pagos, equipos. La base tiene 60 tablas, una por tema."
+   "text": "<b>Tabla.</b> Cada bloque de información de un tema: alumnos, pagos, equipos. La base tiene 64 tablas, una por tema."
   },
   {
    "type": "paragraph",
@@ -713,7 +753,7 @@
   },
   {
    "type": "paragraph",
-   "text": "<b>Relación.</b> El enlace entre tablas: el pago apunta a su alumno. Las 103 relaciones del diseño están protegidas: nada queda huérfano."
+   "text": "<b>Relación.</b> El enlace entre tablas: el pago apunta a su alumno. Las 109 relaciones del diseño están protegidas: nada queda huérfano."
   },
   {
    "type": "paragraph",
@@ -749,6 +789,18 @@
   },
   {
    "type": "paragraph",
+   "text": "<b>TUPA.</b> Texto Único de Procedimientos Administrativos: el documento oficial del instituto que enumera todos los trámites, sus requisitos, plazos y costos. Este diseño lo tiene incorporado: 56 procedimientos con código, plazo y tarifa exactos."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Día hábil.</b> Día de trabajo del instituto: se excluyen sábados, domingos y feriados del calendario oficial. Todos los plazos del sistema (límite de trámite, los 20 días del ingresante) se cuentan así, como en ventanilla."
+  },
+  {
+   "type": "paragraph",
+   "text": "<b>Reserva de vacante.</b> El procedimiento (S/30) con el que un alumno guarda su vacante para un ciclo futuro sin cursar; el reglamento permite hasta 4 ciclos consecutivos."
+  },
+  {
+   "type": "paragraph",
    "text": "Documento de propuesta elaborado para el Instituto Superior Tecnológico Argentina."
   },
   {
@@ -761,7 +813,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El modelo relacional completo: las 60 tablas y sus 103 relaciones."
+   "text": "El modelo relacional completo: las 64 tablas y sus 109 relaciones, agrupadas por colores según los siete módulos del instituto (núcleo de personas, oferta académica y matrícula, vida académica, pagos y trámites, egreso y expedientes, soporte, comunicación y control)."
   },
   {
    "type": "image",
