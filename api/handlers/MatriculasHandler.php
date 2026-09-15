@@ -22,11 +22,13 @@ final class MatriculasHandler
         if ($metodo === 'GET' && $id === 'proponer')    return self::proponer();
         if ($metodo === 'GET' && $id === 'restantes')    return self::restantes();
         if ($metodo === 'GET' && $id === 'en-tramite')  return self::enTramite($resto[1] ?? '', $resto[2] ?? '');
+        if ($metodo === 'GET' && $id === 'por-liberar')  return self::porLiberar();
 
         if ($metodo === 'POST' && $id === 'iniciar-tramite') return self::iniciarTramite();
         if ($metodo === 'POST' && $accion === 'conformidad')  return self::conformidad((string)$id);
-        if ($metodo === 'POST' && $accion === 'reservar')     return self::cambiarEstado((string)$id, 'Reservada');
+        if ($metodo === 'POST' && $accion === 'reservar')     return self::reservar((string)$id);
         if ($metodo === 'POST' && $accion === 'anular')       return self::cambiarEstado((string)$id, 'Anulada');
+        if ($metodo === 'POST' && $accion === 'liberar')      return self::liberar((string)$id);
 
         if ($metodo === 'GET' && $id) return self::obtener((string)$id);
         if ($metodo === 'GET')        return self::listar();
@@ -233,6 +235,29 @@ final class MatriculasHandler
         $semCod = Semestre::activo();
         if (!$semCod) Responder::error(['No hay semestre activo']);
 
+        /* PEI 2026-2031: solo DSI/GA/CON admiten nuevo ingreso. CEI/ADM siguen
+           existiendo (ratificación de alumnos activos, historial, egresados)
+           pero ya no reciben postulantes del próximo proceso de admisión. */
+        $carrera = (string)($cuerpo['carrera'] ?? '');
+        $condicion = (string)($cuerpo['condicion'] ?? 'Ingresante');
+        if ($condicion === 'Ingresante' && $carrera !== '') {
+            $admite = Database::fila(
+                'SELECT admite_ingreso FROM carreras WHERE codigo = ?', [$carrera]
+            );
+            if (!$admite) Responder::error(['La carrera indicada no existe'], 404);
+            if (!(int)$admite['admite_ingreso']) {
+                /* la carrera vigente equivalente es la que la tiene como predecesora */
+                $pre = Database::fila(
+                    'SELECT codigo, nombre FROM carreras WHERE carrera_predecesora = ? LIMIT 1',
+                    [$carrera]
+                );
+                Responder::error([
+                    'La carrera ' . $carrera . ' ya no admite nuevo ingreso (malla antigua, PEI 2026-2031).'
+                    . ($pre ? ' La carrera vigente equivalente es: ' . $pre['nombre'] . '.' : '')
+                ], 409);
+            }
+        }
+
         $existente = Database::fila(
             "SELECT * FROM matriculas WHERE estudiante=? AND semestre=? AND estado <> 'Anulada' LIMIT 1",
             [$codEst, $semCod]
@@ -319,6 +344,116 @@ final class MatriculasHandler
         Database::ejecutar('UPDATE matriculas SET estado = ? WHERE codigo = ?', [$nuevo, $cod]);
         Bitacora::registrar('Actualizar matrícula', $cod . ' → ' . $nuevo);
         Responder::ok();
+    }
+
+    /** POST /{cod}/reservar — TUPA 4.8 (S/30) + RI Art. 38: máximo 4 ciclos
+     *  consecutivos de reserva/licencia; al 5º el sistema rechaza. */
+    private static function reservar(string $cod): void
+    {
+        $u = Auth::requiere();
+        if (!Auth::puedeEditarMatriculas($u)) {
+            Responder::error(['Su rol no permite modificar matrículas (solo Secretaría)'], 403);
+        }
+        $m = Database::fila('SELECT * FROM matriculas WHERE codigo = ?', [$cod]);
+        if (!$m) Responder::error(['Matrícula no encontrada'], 404);
+        if ($m['estado'] === 'Reservada') Responder::error(['La matrícula ya está reservada']);
+
+        /* RI Art. 38: reservas/licencias consecutivas ≤ 4 ciclos */
+        $consecutivas = (int)Database::escalar(
+            "SELECT COUNT(*) FROM matriculas
+              WHERE estudiante = ? AND estado = 'Reservada'
+                AND semestre < ?
+              AND semestre >= (
+                SELECT COALESCE(MAX(x.semestre), '') FROM matriculas x
+                  WHERE x.estudiante = matriculas.estudiante
+                    AND x.estado IN ('Matriculado','Anulada')
+                    AND x.semestre < matriculas.semestre
+              )",
+            [$m['estudiante'], $m['semestre']]
+        );
+        if ($consecutivas >= 4) {
+            Responder::error(['El estudiante ya agotó el máximo de 4 ciclos consecutivos de reserva/licencia (RI Art. 38). Debe reingresar.'], 409);
+        }
+
+        Database::ejecutar("UPDATE matriculas SET estado='Reservada', tipo='TM6' WHERE codigo = ?", [$cod]);
+        Bitacora::registrar('Reservar matrícula', $cod . ' — TUPA 4.8 (reserva ' . ((int)$consecutivas + 1) . '/4)');
+        Notificaciones::crear($m['estudiante'], 'Matrícula reservada',
+            'Su matrícula ' . $cod . ' quedó reservada. La reserva no puede exceder 4 ciclos consecutivos.');
+        Responder::ok(['registro' => ['codigo' => $cod, 'estado' => 'Reservada', 'reservasConsecutivas' => $consecutivas + 1]]);
+    }
+
+    /** GET /matriculas/por-liberar — RI Art. 24 (modif. 2025): ingresantes con
+     *  trámite En trámite > 20 días hábiles sin reserva pierden la vacante. */
+    private static function porLiberar(): void
+    {
+        Auth::requiereRol(['Administrador', 'Secretaría']);
+        $filas = Database::filas(
+            "SELECT m.codigo, m.estudiante, m.semestre, m.carrera, m.turno, m.fecha,
+                    p.apellidos, p.nombres, p.numero_documento AS dni,
+                    GREATEST(0, DATEDIFF(CURDATE(), m.fecha)) AS dias_transcurridos
+             FROM matriculas m
+             JOIN estudiantes e ON e.codigo = m.estudiante
+             JOIN personas p ON p.id = e.persona_id
+             WHERE m.estado = 'En trámite'
+               AND m.condicion = 'Ingresante'
+               AND m.fecha < DATE_SUB(CURDATE(), INTERVAL 28 DAY)
+             ORDER BY m.fecha ASC"
+        );
+        /* filtro fino en PHP: 20 días HÁBILES (sin fines de semana ni feriados) */
+        $salida = [];
+        foreach ($filas as $f) {
+            if (self::diasHabiles((string)$f['fecha'], date('Y-m-d')) > 20) {
+                $f['diasHabiles'] = self::diasHabiles((string)$f['fecha'], date('Y-m-d'));
+                $salida[] = [
+                    'codigo' => $f['codigo'], 'estudiante' => $f['estudiante'],
+                    'nombre' => trim($f['apellidos'] . ', ' . $f['nombres']), 'dni' => $f['dni'],
+                    'semestre' => $f['semestre'], 'carrera' => $f['carrera'], 'turno' => $f['turno'],
+                    'fecha' => $f['fecha'], 'diasHabiles' => $f['diasHabiles'],
+                ];
+            }
+        }
+        Responder::lista($salida);
+    }
+
+    /** POST /{cod}/liberar — Art. 24: anula el trámite vencido y libera la
+     *  vacante para el siguiente postulante por mérito. */
+    private static function liberar(string $cod): void
+    {
+        Auth::requiereRol(['Administrador', 'Secretaría']);
+        $m = Database::fila('SELECT * FROM matriculas WHERE codigo = ?', [$cod]);
+        if (!$m) Responder::error(['Matrícula no encontrada'], 404);
+        if ($m['estado'] !== 'En trámite') Responder::error(['Solo se liberan trámites En trámite']);
+        if (self::diasHabiles((string)$m['fecha'], date('Y-m-d')) <= 20) {
+            Responder::error(['El trámite aún no cumple los 20 días hábiles del RI Art. 24']);
+        }
+        Database::ejecutar(
+            "UPDATE matriculas SET estado='Anulada', etapa=NULL,
+                    observaciones_cursos=CONCAT('Vacante liberada (RI Art. 24): ', COALESCE(observaciones_cursos,''))
+              WHERE codigo = ?", [$cod]
+        );
+        Bitacora::registrar('Liberar vacante', $cod . ' — ingresante sin matricularse en 20 días hábiles (Art. 24)');
+        Notificaciones::crear($m['estudiante'], 'Vacante liberada',
+            'Su trámite de matrícula ' . $cod . ' fue anulado por vencimiento del plazo de 20 días hábiles (RI Art. 24).');
+        Responder::ok();
+    }
+
+    /** días hábiles entre dos fechas (excluye sáb/dom y tabla feriados) —
+     *  misma lógica que fecha_limite_tupa() en la BD. */
+    public static function diasHabiles(string $desde, string $hasta): int
+    {
+        $n = 0;
+        $d = strtotime($desde);
+        $fin = strtotime($hasta);
+        $feriados = [];
+        $filas = Database::filas('SELECT fecha FROM feriados');
+        foreach ($filas as $f) $feriados[date('Y-m-d', strtotime((string)$f['fecha']))] = true;
+        while ($d < $fin) {
+            $dia = (int)date('N', $d);
+            $iso = date('Y-m-d', $d);
+            if ($dia < 6 && !isset($feriados[$iso])) $n++;
+            $d = strtotime('+1 day', $d);
+        }
+        return $n;
     }
 
     /** PUT general (Sec/Admin) — valida vacantes al pasar a Matriculado (matriculas.js:161-178) */

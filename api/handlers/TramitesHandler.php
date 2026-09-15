@@ -39,6 +39,29 @@ final class TramitesHandler
         ) ?: []);
     }
 
+    /** ficha TUPA embebida en cada trámite: precio, plazo, autoridad y estado
+     *  de vencimiento calculado contra fecha_limite (días hábiles). */
+    private static function conFichaTupa(array $reg, array $t): array
+    {
+        $reg['categoria'] = $t['categoria'] ?? 'Otros';
+        $reg['codigoTupa'] = $t['codigo_tupa'] ?? null;
+        $reg['plazoDias'] = $t['plazo_dias'] !== null ? (int)$t['plazo_dias'] : null;
+        $reg['autoridad'] = $t['autoridad'] ?? null;
+        $reg['precio'] = $t['concepto_monto'] !== null ? (float)$t['concepto_monto'] : null;
+        $reg['precioNombre'] = $t['concepto_nombre'] ?? null;
+        if (!empty($reg['fechaLimite'])) {
+            $hoy = date('Y-m-d');
+            $reg['vencido'] = $reg['fechaLimite'] < $hoy;
+            $reg['diasRestantes'] = $reg['fechaLimite'] >= $hoy
+                ? MatriculasHandler::diasHabiles($hoy, $reg['fechaLimite'])
+                : -MatriculasHandler::diasHabiles($reg['fechaLimite'], $hoy);
+        } else {
+            $reg['vencido'] = false;
+            $reg['diasRestantes'] = null;
+        }
+        return $reg;
+    }
+
     /** requisitos de una instancia (con nombre desde el catálogo, orden 0-based para la UI) */
     private static function requisitosDeTramite(string $cod): array
     {
@@ -101,7 +124,11 @@ final class TramitesHandler
                 $params[] = $tt;
             }
         }
-        $sql = 'SELECT t.*, tt.tipo AS tipo_nombre FROM tramites t JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite'
+        $sql = 'SELECT t.*, tt.tipo AS tipo_nombre, tt.categoria, tt.plazo_dias, tt.autoridad,
+                       tt.codigo_tupa, cp.nombre AS concepto_nombre, cp.monto AS concepto_monto
+                  FROM tramites t
+                  JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite
+                  LEFT JOIN conceptos_pago cp ON cp.codigo = tt.concepto_pago'
             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
             . ' ORDER BY t.fecha_solicitud DESC, t.codigo';
         $filas = Database::filas($sql, $params);
@@ -112,6 +139,7 @@ final class TramitesHandler
             $reg['tipo'] = $t['tipo_nombre'];
             $reg['datos'] = json_decode((string)$t['datos'], true) ?? [];
             $reg['requisitos'] = self::requisitosDeTramite($t['codigo']);
+            $reg = self::conFichaTupa($reg, $t);
             $salida[] = $reg;
         }
         Responder::lista($salida);
@@ -121,7 +149,12 @@ final class TramitesHandler
     {
         Auth::requiere();
         $t = Database::fila(
-            'SELECT t.*, tt.tipo AS tipo_nombre FROM tramites t JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite WHERE t.codigo = ?',
+            'SELECT t.*, tt.tipo AS tipo_nombre, tt.categoria, tt.plazo_dias, tt.autoridad,
+                    tt.codigo_tupa, cp.nombre AS concepto_nombre, cp.monto AS concepto_monto
+               FROM tramites t
+               JOIN tipos_tramite tt ON tt.codigo = t.tipo_tramite
+               LEFT JOIN conceptos_pago cp ON cp.codigo = tt.concepto_pago
+              WHERE t.codigo = ?',
             [$cod]
         );
         if (!$t) Responder::error(['Trámite no encontrado'], 404);
@@ -129,6 +162,7 @@ final class TramitesHandler
         $reg['tipo'] = $t['tipo_nombre'];
         $reg['datos'] = json_decode((string)$t['datos'], true) ?? new stdClass();
         $reg['requisitos'] = self::requisitosDeTramite($cod);
+        $reg = self::conFichaTupa($reg, $t);
         /* archivos de cada requisito (para mostrar dataURL) */
         foreach ($reg['requisitos'] as $i => &$req) {
             $f = Database::fila(
@@ -198,9 +232,28 @@ final class TramitesHandler
         $pdo->beginTransaction();
         try {
             $codigo = Codigos::siguiente('tramites');
+            /* fecha límite TUPA: fecha_solicitud + plazo_dias hábiles (feriados
+               registrados en la tabla feriados) */
+            $plazo = (int)(Database::escalar(
+                'SELECT plazo_dias FROM tipos_tramite WHERE codigo = ?', [$tt]
+            ) ?? 0);
+            $limite = null;
+            if ($plazo > 0) {
+                $d = strtotime(date('Y-m-d'));
+                $n = 0;
+                $feriados = [];
+                foreach (Database::filas('SELECT fecha FROM feriados') as $f) {
+                    $feriados[date('Y-m-d', strtotime((string)$f['fecha']))] = true;
+                }
+                while ($n < $plazo) {
+                    $d = strtotime('+1 day', $d);
+                    if ((int)date('N', $d) < 6 && !isset($feriados[date('Y-m-d', $d)])) $n++;
+                }
+                $limite = date('Y-m-d', $d);
+            }
             $pdo->prepare(
-                'INSERT INTO tramites (codigo, tipo_tramite, estudiante, semestre, fecha_solicitud, estado, datos) VALUES (?,?,?,?,?,?,?)'
-            )->execute([$codigo, $tt, $codEst, $sem, date('Y-m-d'), 'Pendiente', json_encode($datos, JSON_UNESCAPED_UNICODE)]);
+                'INSERT INTO tramites (codigo, tipo_tramite, estudiante, semestre, fecha_solicitud, estado, datos, fecha_limite) VALUES (?,?,?,?,?,?,?,?)'
+            )->execute([$codigo, $tt, $codEst, $sem, date('Y-m-d'), 'Pendiente', json_encode($datos, JSON_UNESCAPED_UNICODE), $limite]);
             /* requisitos inicializados desde el catálogo (RequisitoDocs.inicializar) */
             foreach (self::requisitosDe($tipo) as $i => $nombre) {
                 $pdo->prepare('INSERT INTO tramite_requisitos (tramite, requisito_cat, orden_cat, entregado, validado) VALUES (?,?,?,0,0)')
@@ -214,6 +267,15 @@ final class TramitesHandler
             $t = Database::fila('SELECT * FROM tramites WHERE codigo = ?', [$codigo]);
             $reg = Tablas::filaAJs($t ?? [], 'tramites');
             $reg['tipo'] = $tipo;
+            /* ficha TUPA del tipo (precio/plazo/autoridad) en la respuesta */
+            $ficha = Database::fila(
+                'SELECT tt.categoria, tt.plazo_dias, tt.autoridad, tt.codigo_tupa,
+                        cp.nombre AS concepto_nombre, cp.monto AS concepto_monto
+                   FROM tipos_tramite tt
+                   LEFT JOIN conceptos_pago cp ON cp.codigo = tt.concepto_pago
+                  WHERE tt.codigo = ?', [$tt]
+            );
+            if ($ficha) $reg = self::conFichaTupa($reg, array_merge($t ?? [], $ficha));
             Responder::ok(['registro' => $reg]);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();

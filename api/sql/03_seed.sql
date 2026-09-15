@@ -195,8 +195,8 @@ INSERT INTO carnes (codigo, tramite, estudiante, semestre, tipo_emision, fecha_e
 INSERT INTO notas (codigo, estudiante, unidad, semestre, nota, estado, veces) VALUES
 ('N0001','E0001','MAT01','2025-II',16.00,'Aprobado',1),
 ('N0002','E0001','COM01','2025-II',15.00,'Aprobado',1),
-('N0003','E0001','ING01','2025-II',11.00,'Aprobado',1),
-('N0004','E0001','CFD01','2025-II',10.00,'Aprobado',1),
+('N0003','E0001','ING01','2025-II',14.00,'Aprobado',1),
+('N0004','E0001','CFD01','2025-II',12.00,'Desaprobado',1),
 ('N0005','E0002','MAT01','2025-II',9.00,'Desaprobado',2),
 ('N0006','E0002','COM01','2025-II',14.00,'Aprobado',1),
 ('N0007','E0003','MAT01','2025-II',13.00,'Aprobado',1);

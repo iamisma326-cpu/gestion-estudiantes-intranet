@@ -135,7 +135,9 @@ final class AcademicoHandler
             Responder::error(['La nota debe estar entre 0 y 20']);
         }
         $nota = (float)$nota;
-        $estado = $nota >= 10.5 ? 'Aprobado' : 'Desaprobado';
+        /* RI Art. 83: la nota mínima de aprobación de UD es 13 (igual que el
+           CHECK chk_notas_aprobado de la BD — la BD es la última línea) */
+        $estado = $nota >= 13 ? 'Aprobado' : 'Desaprobado';
 
         /* docente: solo sus cursos (cursosDelDocente) */
         if ($u['rol'] === 'Docente') {

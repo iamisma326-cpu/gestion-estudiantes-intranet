@@ -36,7 +36,7 @@ ADMIN, SEC, TES, EST, DOC = (tok(*c) for c in
 check("login 5 roles", all([ADMIN, SEC, TES, EST, DOC]))
 
 print("== FLUJO CERO FILAS E0004 ==")
-r = req("POST", "/matriculas/iniciar-tramite", SEC, {"estudiante":"E0004","carrera":"CEI","ciclo":"C1","turno":"M"})
+r = req("POST", "/matriculas/iniciar-tramite", SEC, {"estudiante":"E0004","carrera":"DSI","ciclo":"C1","turno":"M"})
 MAT = r.get("registro", {}).get("codigo", "")
 check("1. iniciar tramite", r.get("ok") and MAT.startswith("MAT-"), MAT)
 
@@ -56,10 +56,10 @@ check("4. secretaría aprueba foto", r.get("ok"))
 r = req("POST", f"/matriculas/{MAT}/conformidad", SEC)
 check("5. conformidad final", r.get("ok"), str(r.get("errores")))
 
-r = req("GET", "/matriculas/restantes?semestre=2026-I&carrera=CEI&turno=M", SEC)
-check("   vacante consumida (2/30)", r["registro"]["ocupadas"] == 2, str(r["registro"]))
+r = req("GET", "/matriculas/restantes?semestre=2026-I&carrera=DSI&turno=M", SEC)
+check("   vacante consumida (1/24)", r["registro"]["ocupadas"] == 1, str(r["registro"]))
 
-r = req("POST", "/matriculas/iniciar-tramite", SEC, {"estudiante":"E0004","carrera":"CEI","ciclo":"C1","turno":"M"})
+r = req("POST", "/matriculas/iniciar-tramite", SEC, {"estudiante":"E0004","carrera":"DSI","ciclo":"C1","turno":"M"})
 check("6. trámite duplicado bloqueado", not r.get("ok"), str(r.get("errores")))
 
 r = req("GET", "/bitacora", SEC)
@@ -138,7 +138,7 @@ r = req("GET", "/recursos/certificados", EST)
 check("certificados del estudiante vacíos", r.get("ok"))
 
 print("== REPORTES ==")
-r = req("GET", "/reportes/nomina?semestre=2026-I&carrera=CEI&ciclo=C1&turno=M", SEC)
+r = req("GET", "/reportes/nomina?semestre=2026-I&carrera=DSI&ciclo=C1&turno=M", SEC)
 check("nomina MINEDU", r.get("ok") and any(x["estudiante"]["codigo"] == "E0004" for x in r["registros"]))
 r = req("GET", "/reportes/dashboard", ADMIN)
 check("dashboard admin", r.get("ok") and r["registro"]["matriculas"]["total"] >= 4)
@@ -441,3 +441,73 @@ r = req("POST","/expedientes",EG,{"estudiante":"E0002","carrera":"CON"})
 check("estudiante NO abre expedientes", not r.get("ok"))
 r = req("DELETE",f"/expedientes/{EXP}",EG)
 check("estudiante NO elimina expedientes", not r.get("ok"))
+
+print("== ALINEACIÓN TUPA 2026 / PEI 2026-2031 / RI ==")
+# --- carreras: malla nueva vigente, antigua sin ingreso ---
+r = req("GET","/carreras",SEC)
+regs = r.get("registros",[]) if r.get("ok") else []
+d = {c["codigo"]: c for c in regs}
+check("carreras DSI y GA creadas (PEI 1.4)", "DSI" in d and "GA" in d, regs)
+check("CEI/ADM ya no admiten ingreso", d.get("CEI",{}).get("admiteIngreso") in (False,0,"0") and d.get("ADM",{}).get("admiteIngreso") in (False,0,"0"), d.get("CEI"))
+check("CON sigue admitiendo ingreso", d.get("CON",{}).get("admiteIngreso") in (True,1,"1"), d.get("CON"))
+check("DSI declara su predecesora CEI", d.get("DSI",{}).get("carreraPredecesora")=="CEI", d.get("DSI"))
+check("GA declara su predecesora ADM", d.get("GA",{}).get("carreraPredecesora")=="ADM", d.get("GA"))
+
+# --- gate de admisión en iniciar-tramite ---
+r = req("POST","/matriculas/iniciar-tramite",SEC,{"estudiante":"E0009","carrera":"CEI","ciclo":"C1","turno":"M"})
+check("nuevo ingreso en CEI RECHAZADO (malla antigua)", not r.get("ok") and "PEI" in str(r.get("errores",[])), r)
+r = req("POST","/matriculas/iniciar-tramite",SEC,{"estudiante":"E0009","carrera":"ADM","ciclo":"C1","turno":"M"})
+check("nuevo ingreso en ADM RECHAZADO (malla antigua)", not r.get("ok"), r)
+
+# --- turnos reales del RI ---
+r = req("GET","/turnos",SEC)
+tts = {t["codigo"]: t for t in (r.get("registros",[]) if r.get("ok") else [])}
+check("turnos Diurno/Nocturno con horario del RI", tts.get("M",{}).get("nombre")=="Diurno" and "08:10" in str(tts.get("M",{}).get("horario")), tts.get("M"))
+
+# --- TUPA: precios y plazos oficiales ---
+r = req("GET","/conceptosPago",SEC)
+cps = {c["codigo"]: c for c in (r.get("registros",[]) if r.get("ok") else [])}
+check("matrícula ingresante S/200 (TUPA 4.1)", float(cps.get("CT07",{}).get("monto",0))==200.0, cps.get("CT07"))
+check("reserva de matrícula S/30 (TUPA 4.8)", float(cps.get("CT13",{}).get("monto",0))==30.0, cps.get("CT13"))
+check("traslado externo S/250 (TUPA 3.3)", float(cps.get("CT06",{}).get("monto",0))==250.0, cps.get("CT06"))
+check("expedición de título S/250 (TUPA 17.1)", float(cps.get("CT42",{}).get("monto",0))==250.0, cps.get("CT42"))
+check("certificado 6 semestres 2ª vez S/180 (TUPA 12.3)", float(cps.get("CT30",{}).get("monto",0))==180.0, cps.get("CT30"))
+check("CP01 actualizado a S/200 (TUPA real, no S/80)", float(cps.get("CP01",{}).get("monto",0))==200.0, cps.get("CP01"))
+
+# --- trámite TUPA con ficha completa (precio + fecha límite) ---
+r = req("POST","/tramites",SEC,{"estudiante":"E0005","tipo":"Constancia de egresado"})
+TR = r.get("registro",{}) if r.get("ok") else {}
+check("trámite TUPA creado (Constancia de egresado)", r.get("ok") and TR.get("codigo","").startswith("T"), r)
+check("trámite trae precio TUPA S/60", TR.get("precio")==60.0, TR)
+check("trámite trae código TUPA 11.5", TR.get("codigoTupa")=="11.5", TR)
+check("trámite trae autoridad TUPA", TR.get("autoridad")=="Secretaría Académica", TR)
+check("trámite trae fecha límite (15 días hábiles)", TR.get("fechaLimite") is not None, TR)
+check("trámite muestra días restantes", isinstance(TR.get("diasRestantes"), int) and TR.get("diasRestantes",0)>=0, TR)
+if TR.get("codigo"):
+    req("DELETE","/tramites/"+TR["codigo"],SEC) if False else None
+
+# --- RI Art. 83: nota mínima 13 para aprobar (por API, curso del docente ADS01) ---
+r = req("POST","/academico/notas-lote",DOC,{"unidad":"ADS01","notas":[{"estudiante":"E0002","nota":12},{"estudiante":"E0002","nota":15}]})
+check("docente guarda notas 12 y 15", r.get("ok"), r)
+import subprocess as _sp
+chk = _sp.run(["mariadb","-u","root","gestion_estudiantes","-e",
+  "SELECT COUNT(*) AS malos FROM notas WHERE nota < 13 AND estado='Aprobado'; SELECT estado FROM notas WHERE estudiante='E0002' AND unidad='ADS01' AND nota=15;"],
+  capture_output=True, text=True).stdout
+malos = chk.splitlines()[1].strip() if len(chk.splitlines()) > 1 else "x"
+check("ninguna nota <13 queda Aprobado (Art. 83)", malos == "0", chk)
+check("nota 15 queda Aprobado (Art. 83)", "Aprobado" in chk, chk)
+
+# --- reserva TUPA 4.8 + RI Art. 38 (máx 4 consecutivas) sobre trámite nuevo ---
+r = req("POST","/matriculas/iniciar-tramite",SEC,{"estudiante":"E0009","carrera":"DSI","ciclo":"C1","turno":"M"})
+MATLIB = r.get("registro",{}).get("codigo","") if r.get("ok") else ""
+check("trámite nuevo en DSI para reserva", MATLIB.startswith("MAT-"), r)
+r = req("POST",f"/matriculas/{MATLIB}/reservar",SEC,{})
+check("reserva de matrícula (TUPA 4.8)", r.get("ok") and r.get("registro",{}).get("estado")=="Reservada", r)
+r = req("POST",f"/matriculas/{MATLIB}/reservar",SEC,{})
+check("reserva duplicada rechazada", not r.get("ok"))
+
+# --- bandeja por-liberar (RI Art. 24) ---
+r = req("GET","/matriculas/por-liberar",SEC)
+check("bandeja de vacantes por liberar accesible", r.get("ok"), r)
+r = req("GET","/matriculas/por-liberar",EST)
+check("estudiante NO ve bandeja por-liberar", not r.get("ok"))
