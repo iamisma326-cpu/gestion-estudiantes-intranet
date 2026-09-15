@@ -14,3 +14,4 @@ node_modules/
 .venv/
 Archivador.zip
 api/docs/backups/
+api/tests/__pycache__/
