@@ -1,5 +1,5 @@
 {
- "title": "Propuesta de Base de Datos y Proceso de Gestión — Instituto Superior Tecnológico Argentina (Automatización WhatsApp · TUPA 2026 · PEI 2026-2031)",
+ "title": "Propuesta de Base de Datos y Proceso de Gestión — Instituto Superior Tecnológico Argentina (TUPA 2026 · PEI 2026-2031 · Reglamento Interno)",
  "author": "Desarrollo a medida para el Instituto Superior Tecnológico Argentina",
  "page_size": "A4",
  "page_numbers": true,
@@ -38,7 +38,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Las secciones 1 y 2 explican la tecnología y el modelo de datos en lenguaje para no especialistas: qué se propone y qué garantías trae. La sección 3 detalla las 64 tablas del diseño agrupadas por área del instituto, cada una con su propósito y campos principales — es la sección de referencia para validar que nada falte. La sección 4 presenta los roles del personal y la 5 el proceso operativo completo, paso a paso, tal como funcionará día a día. La sección 6 nueva presenta la automatización por WhatsApp ya implementada: qué se construyó, qué opciones se evaluaron y qué decisión se tomó, con costos y riesgos explícitos. Cierra la sección 7 con las garantías del diseño y el anexo con el diagrama completo. Los términos técnicos se explican la primera vez que aparecen y el glosario final recoge las definiciones."
+   "text": "Las secciones 1 y 2 explican la tecnología y el modelo de datos en lenguaje para no especialistas: qué se propone y qué garantías trae. La sección 3 detalla las 64 tablas del diseño agrupadas por área del instituto, cada una con su propósito y campos principales — es la sección de referencia para validar que nada falte. La sección 4 presenta los roles del personal y la 5 el proceso operativo completo, paso a paso, tal como funcionará día a día, incluida la automatización de alertas y consultas por WhatsApp que ya forma parte de la operación. Cierra la sección 6 con las garantías del diseño y el anexo con el diagrama completo. Los términos técnicos se explican la primera vez que aparecen y el glosario final recoge las definiciones."
   },
   {
    "type": "heading",
@@ -176,7 +176,7 @@
   },
   {
    "type": "heading",
-   "text": "3. LAS 60 TABLAS DEL DISEÑO, POR MÓDULO",
+   "text": "3. LAS 64 TABLAS DEL DISEÑO, POR MÓDULO",
    "level": 1
   },
   {
@@ -547,7 +547,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El alumno solicita cualquier procedimiento del TUPA 2026 — desde su portal ve el catálogo completo con el costo y el plazo oficial de cada uno — y adjunta cada documento exigido, por separado. El trámite nace con su fecha límite en días hábiles (feriados incluidos en el cálculo) y el alumno ve siempre cuántos días le quedan. El sistema verifica que el archivo corresponda al tipo de documento pedido (un DNI subido como imagen genérica se rechaza). Secretaría revisa requisito por requisito hasta aprobar o rechazar el trámite; los vencidos se marcan en rojo y Secretaría puede filtrarlos. El cambio de turno aprobado deja registro del turno original — la decisión siempre es trazable. El carné emitido congela los datos del momento (la historia del carné no cambia aunque el alumno cambie después)."
+   "text": "El alumno solicita cualquier procedimiento del TUPA 2026 — desde su portal ve el catálogo completo con el costo y el plazo oficial de cada uno — y adjunta cada documento exigido, por separado. El trámite nace con su fecha límite en días hábiles (feriados incluidos en el cálculo) y el alumno ve siempre cuántos días le quedan. El sistema verifica que el archivo corresponda al tipo de documento pedido (un DNI subido como imagen genérica se rechaza). Secretaría revisa requisito por requisito hasta aprobar o rechazar el trámite; los vencidos se marcan en rojo y Secretaría puede filtrarlos. El cambio de turno aprobado deja registro del turno original — la decisión siempre es trazable. El carné emitido congela los datos del momento (la historia del carné no cambia aunque el alumno cambie después). Como apoyo operativo, cada trámite nuevo dispara una alerta automática en el WhatsApp de Tesorería, que puede consultarlo y validarlo desde el propio chat, sin entrar al sistema."
   },
   {
    "type": "heading",
@@ -617,89 +617,7 @@
   },
   {
    "type": "heading",
-   "level": 1,
-   "text": "6. AUTOMATIZACIÓN POR WHATSAPP: YA CONSTRUIDA, DECIDIDA Y PROBADA"
-  },
-  {
-   "type": "paragraph",
-   "text": "Este capítulo presenta el resultado del análisis completo de automatización de la matrícula y los trámites por WhatsApp: qué se evaluó, qué se construyó y qué decisión se tomó. La automatización tiene un objetivo concreto: que Tesorería no revise colas de trámites en pantalla, sino que reciba cada alerta en su propio WhatsApp y pueda actuar desde ahí mismo, sin entrar al sistema. Todo lo descrito aquí está ya implementado, integrado y probado en la plataforma del instituto."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.1 Por qué WhatsApp y no otra cosa"
-  },
-  {
-   "type": "paragraph",
-   "text": "WhatsApp es donde el personal del instituto ya vive: no exige instalar nada nuevo, no exige aprender un sistema nuevo y las notificaciones llegan solas. La clave económica que hace viable la automatización a costo cero es una asimetría del propio WhatsApp: los mensajes que una persona RECIBE son siempre gratis para quien los recibe. El costo (y el riesgo) está únicamente en quien envía. Por eso el diseño separa ambos papeles: los números del personal del instituto solo reciben; el único emisor es un número nuevo dedicado al bot."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.2 Las opciones evaluadas"
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>OPCIÓN A — Bot propio con servidor de mensajería (WAHA) en Docker. Costo: S/0.00 en software y mensajes.</b> Un software libre de mensajería (WAHA, licencia Apache) corre en un contenedor Docker en el servidor del instituto y maneja la sesión de WhatsApp de un número nuevo: una SIM prepagada adicional (~S/5-10 una vez) escaneada una sola vez. El sistema del instituto le entrega las alertas por una interfaz web interna y él las envía como mensajes de WhatsApp comunes. El personal responde a ese número y el sistema procesa la respuesta: la conversación es de dos vías. El riesgo documentado de toda herramienta no oficial (que el número emisor puede ser suspendido por WhatsApp) queda aislado por diseño: el número del bot NO es ningún número oficial del instituto, solo escribe a 2-3 números guardados del personal y con volumen mínimo (10-30 mensajes al día). Si el número muriera, se activa otra SIM, se escanea el QR y en 30 minutos vuelve a operar sin perder nada: los números oficiales del instituto ni se enteran."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>OPCIÓN B — API oficial de WhatsApp Cloud con coexistencia. Costo: ~US$6 por semestre.</b> La alternativa institucional: conectar un número de la app WhatsApp Business del instituto a la API oficial de Meta SIN perder la app ni el historial (modalidad Coexistence, disponible desde mayo de 2025). Las alertas llegarían al mismo número que el personal ya monitorea, por el canal oficial y sin riesgo de suspensión, a ~US$0.02 por mensaje de plantilla en Perú (~300 trámites por semestre ≈ US$6) y con 1,000 respuestas gratuitas al mes por número desde octubre de 2026. Requiere el registro único de Meta Business (verificación de la empresa, un trámite de papeleo). Se presenta como la alternativa cuando el instituto quiera cero riesgo documental: mismo sistema, solo cambia el motor de envío."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Decisión.</b> El MVP es la Opción A: cero costo, cero papeleo, reversible y aislada del riesgo. La Opción B queda documentada como camino de upgrade institucional cuando el volumen lo justifique o si la dirección prefiere el canal oficial: la arquitectura de la plataforma ya está preparada para cambiar de motor sin tocar el proceso."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.3 Lo que la plataforma ya hace hoy (implementado y probado)"
-  },
-  {
-   "type": "paragraph",
-   "text": "El módulo completo de WhatsApp está integrado en la base de datos y en la operación de la plataforma, con 4 tablas nuevas (plantillas, números registrados, mensajes y cola de envíos) y una suite de 112 verificaciones de extremo a extremo que pasa en su totalidad con el módulo activo. Las 4 tablas nuevas ya están incluidas en las 60 del diseño."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Alertas automáticas.</b> Cuando un alumno solicita un trámite, Tesorería recibe en su WhatsApp la alerta del trámite nuevo con su código legible (T0008) y el tipo. Cuando el trámite queda listo para recojo, llega la alerta de listo. Cada plantilla es editable por el propio instituto en su catálogo, sin programadores."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Consulta desde el chat: comandos de texto.</b> El personal de Tesorería escribe pendientes y el bot responde el listado de trámites pendientes con sus códigos. Escribe resumen y recibe el semáforo del semestre. Escribe validar T-0008 (o T0008) y el trámite pasa a En proceso en el sistema, con confirmación inmediata en el chat. La reacción ✅ a una alerta también avanza el trámite. Todo queda registrado en la bitácora con autor y hora, igual que cualquier acción hecha en pantalla."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Cola a prueba de fallos.</b> Las alertas no se pierden si el servidor de mensajería está apagado: quedan en cola en la base de datos y se envían al reactivarlo, con hasta 20 reintentos por alerta y registro de errores. La vista WhatsApp del sistema muestra el estado del servidor, la cola, lo enviado y los errores, en vivo."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Seguridad.</b> Solo los números registrados en el catálogo (rol Tesorería) pueden conversar con el bot; mensajes de números desconocidos se ignoran. El canal del bot tiene su propia clave de acceso separada de las cuentas del sistema."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.4 El plan de adopción (cómo se activa en el instituto)"
-  },
-  {
-   "type": "paragraph",
-   "text": "El día 1 se activa el servidor de mensajería en Docker (docker compose up), se escanea el QR con la SIM nueva del bot y se registran los números del personal de Tesorería en el catálogo. El día 2 el personal prueba los comandos (pendientes, validar, resumen) con trámites reales de demostración y se ajusta la redacción de las plantillas. A partir de ahí la operación es autónoma: las alertas llegan solas y Tesorería opera desde su WhatsApp. Todo el intercambio queda auditado en la bitácora del sistema, con observabilidad completa de la cola de envíos."
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "6.5 Inteligencia artificial opcional: la capa que no hace falta para arrancar"
-  },
-  {
-   "type": "paragraph",
-   "text": "Los comandos de texto cubren el 90% del valor sin inteligencia artificial alguna: alertar, listar, validar, resumir son operaciones deterministas que la plataforma ya resuelve. La capa de IA es opcional y sirve para el lenguaje libre: que el personal escriba ¿cuánto debe el alumno Pérez? y reciba la respuesta. Para eso se diseñó una cadena de proveedores de IA gratuitos con relevo automático: si el primero falla o se satura, el segundo toma la petición; si ese cae, el tercero, y así sucesivamente hasta una respuesta de cortesía que nunca deja al usuario sin contestación. La cadena fue probada en vivo con proveedores reales el 12/09/2026: TokenRouter, TokenHarbor, UNORouter y NVIDIA respondieron correctamente con latencias de 3 a 8 segundos. La recomendación técnica es explícita: arrancar sin IA (comandos) y activar la capa de lenguaje libre cuando la operación con comandos ya esté dominada. Si toda la cadena cayera, el bot sigue respondiendo los comandos: la automatización nunca muere con la IA."
-  },
-  {
-   "type": "paragraph",
-   "text": "<b>Para el equipo técnico: arquitectura del relevo.</b> El relevo de proveedores funciona en 3 capas: corte de circuito por proveedor (tras errores consecutivos se excluye 5 minutos y se rerutea), pausa de recuperación por clave (backoff exponencial que respeta los tiempos de espera indicados por el proveedor saturado) y bloqueo por modelo (si un modelo desaparece, se bloquea solo ese modelo, no el proveedor completo). Es la arquitectura de resiliencia de los enrutadores de IA de código abierto, reducida a las ~80 líneas que necesita el volumen del instituto."
-  },
-  {
-   "type": "heading",
-   "text": "7. GARANTÍAS DEL DISEÑO PARA EL INSTITUTO",
+   "text": "6. GARANTÍAS DEL DISEÑO PARA EL INSTITUTO",
    "level": 1
   },
   {
