@@ -13,7 +13,8 @@ const VistaTramites = {
     const filtroEstado = this._fEstado || "";
     const filtroTipo = this._fTipo || "";
     let lista = Store.leer("tramites").sort((a, b) => (b.fechaSolicitud || "").localeCompare(a.fechaSolicitud || ""));
-    if (filtroEstado) lista = lista.filter(t => t.estado === filtroEstado);
+    if (filtroEstado === "Vencidos") lista = lista.filter(t => t.vencido);
+    else if (filtroEstado) lista = lista.filter(t => t.estado === filtroEstado);
     if (filtroTipo) lista = lista.filter(t => t.tipo === filtroTipo);
 
     const pendientes = Store.leer("tramites").filter(t => t.estado === "Pendiente").length;
@@ -24,7 +25,9 @@ const VistaTramites = {
       { et: "Estudiante", val: f => UI.esc(Documentos.nombreEstudiante(f.estudiante)) },
       { et: "Semestre", val: f => UI.esc(f.semestre) },
       { et: "Detalle", val: f => this.detalleCorto(f) },
+      { et: "TUPA", val: f => this.fichaCorta(f) },
       { et: "Fecha", val: f => UI.esc(f.fechaSolicitud) },
+      { et: "Plazo", val: f => this.plazoChip(f) },
       { et: "Estado", val: f => UI.chipEstado(f.estado) },
       { et: "Acciones", cls: "acciones", val: f => this.acciones(f) }
     ];
@@ -37,7 +40,7 @@ const VistaTramites = {
       (pendientes ? '<div class="alerta alerta-info">' + pendientes + " trámite(s) pendiente(s) de revisión</div>" : "") +
       '<div class="filtros">' +
       '<div class="campo"><label>Estado</label><select id="f-estado"><option value="">Todos</option>' +
-      UI.opcionesLista(Object.keys(ESTADOS_TRAMITE_COLOR), filtroEstado) + "</select></div>" +
+      UI.opcionesLista(Object.keys(ESTADOS_TRAMITE_COLOR).concat(filtroEstado === "Vencidos" ? ["Vencidos"] : []), filtroEstado === "Vencidos" ? "Vencidos" : filtroEstado) + "</select></div>" +
       '<div class="campo"><label>Tipo</label><select id="f-tipo"><option value="">Todos</option>' +
       UI.opcionesLista(Object.keys(REQUISITOS_TRAMITE), filtroTipo) + "</select></div>" +
       "</div>" +
@@ -71,6 +74,38 @@ const VistaTramites = {
     if (t.tipo === "Cambio de Turno") return UI.ref("turnos", d.turnoActual) + " → " + UI.ref("turnos", d.turnoDeseado);
     if (t.tipo === "Carné de Medio Pasaje") return d.tipoEmision || "Nueva";
     return d.detalle || "—";
+  },
+
+  /* ficha TUPA compacta: código TUPA + precio del derecho de pago */
+  fichaCorta(t) {
+    const parts = [];
+    if (t.codigoTupa) parts.push(UI.esc(t.codigoTupa));
+    if (t.precio != null) parts.push("S/ " + Number(t.precio).toFixed(2));
+    return parts.length ? parts.join(" · ") : "—";
+  },
+
+  /* ficha TUPA completa para el modal de detalle */
+  fichaTUPA(t) {
+    const filas = [];
+    if (t.codigoTupa) filas.push("Cód. TUPA " + UI.esc(t.codigoTupa));
+    if (t.categoria) filas.push(UI.esc(t.categoria));
+    if (t.precio != null) filas.push("<strong>S/ " + Number(t.precio).toFixed(2) + "</strong>" + (t.precioNombre ? " — " + UI.esc(t.precioNombre) : ""));
+    if (t.plazoDias) filas.push(UI.esc(t.plazoDias + " días hábiles"));
+    if (t.autoridad) filas.push(UI.esc(t.autoridad));
+    if (t.fechaLimite) filas.push("Límite " + UI.esc(t.fechaLimite));
+    return filas.length ? filas.join(" · ") : "—";
+  },
+
+  /* plazo TUPA: fecha límite con días hábiles restantes; rojo si venció */
+  plazoChip(t) {
+    if (!t.fechaLimite) return t.plazoDias ? UI.esc(t.plazoDias + " días") : "—";
+    const vencio = t.vencido;
+    const dias = t.diasRestantes;
+    const texto = vencio
+      ? "Venció hace " + Math.abs(dias || 0) + " d"
+      : (dias === 0 ? "Vence hoy" : "Quedan " + dias + " d");
+    const chip = vencio ? "chip-rojo" : (dias !== null && dias <= 5 ? "chip-ambar" : "chip-azul");
+    return '<span class="chip ' + chip + '">' + UI.esc(UI.esc(t.fechaLimite) + " · " + texto) + "</span>";
   },
 
   acciones(t) {
@@ -184,6 +219,7 @@ const VistaTramites = {
       '<div class="doc-fila"><b>Solicitud:</b><span>' + UI.esc(t.fechaSolicitud) + "</span></div>" +
       (t.tipo === "Cambio de Turno" ? '<div class="doc-fila"><b>Cambio:</b><span>' + UI.esc(UI.ref("turnos", d.turnoActual) + " → " + UI.ref("turnos", d.turnoDeseado)) + "</span></div>" : "") +
       '<div class="doc-fila"><b>Estado:</b><span>' + UI.chipEstado(t.estado) + "</span></div>" +
+      '<div class="doc-fila"><b>Ficha TUPA:</b><span>' + this.fichaTUPA(t) + "</span></div>" +
       (t.resolucion ? '<div class="doc-fila"><b>Resolución:</b><span>' + UI.esc(t.resolucion) + "</span></div>" : "") +
       (t.fechaResolucion ? '<div class="doc-fila"><b>Fecha resolución:</b><span>' + UI.esc(t.fechaResolucion) + "</span></div>" : "") +
       tablaReq,
@@ -343,17 +379,24 @@ const VistaTramites = {
     const semCod = sem ? sem.codigo : "";
     const codEst = VistaDashboard._estudianteDelUsuario();
     const mis = codEst ? Tramites.porEstudiante(codEst) : [];
+    const vencidos = mis.filter(t => t.vencido && ["Pendiente", "En proceso"].includes(t.estado));
 
     cont.innerHTML =
       '<div class="tarjeta"><div class="fila"><h3>Mis trámites</h3>' +
       '<span class="lado-derecho"><button class="btn btn-primario" id="btn-solicitar">+ Solicitar trámite</button></span></div>' +
       '<div class="alerta alerta-info">Trámites disponibles: <strong>Carné de Medio Pasaje</strong> (requiere matrícula vigente), <strong>Cambio de Turno</strong> (sujeto a vacantes), <strong>Constancia de Matrícula</strong> y <strong>Duplicado de Carné</strong>.</div>' +
+      (vencidos.length
+        ? '<div class="alerta alerta-error">Tiene ' + vencidos.length + " trámite(s) con plazo TUPA vencido: " +
+          vencidos.map(v => UI.esc(v.codigo)).join(", ") + ". Acérquese a Secretaría Académica.</div>"
+        : "") +
       UI.tabla({
         columnas: [
           { et: "N°", val: f => UI.esc(f.codigo) },
           { et: "Tipo", val: f => UI.esc(f.tipo) },
           { et: "Detalle", val: f => this.detalleCorto(f) },
+          { et: "Costo (TUPA)", val: f => f.precio != null ? "S/ " + Number(f.precio).toFixed(2) : "—" },
           { et: "Fecha", val: f => UI.esc(f.fechaSolicitud) },
+          { et: "Plazo", val: f => this.plazoChip(f) },
           { et: "Estado", val: f => UI.chipEstado(f.estado) },
           { et: "Resolución", val: f => UI.esc(f.resolucion || "—") },
           { et: "Acciones", cls: "acciones", val: f => {

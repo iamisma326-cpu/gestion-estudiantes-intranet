@@ -98,7 +98,19 @@ const Matriculas = {
     return r;
   },
 
-  async reservar(codigo) { return this.actualizar(codigo, { estado: "Reservada" }); },
+  async reservar(codigo) {
+    /* TUPA 4.8 + RI Art. 38: el backend valida máx. 4 ciclos consecutivos,
+       fija tipo TM6 y registra la bitácora — el PUT genérico lo saltaría. */
+    const r = await NegocioRemoto.reservarMatricula(codigo);
+    if (r.ok) await Store.recargar(["matriculas", "bitacora"]);
+    return r;
+  },
+  async liberar(codigo) {
+    /* RI Art. 24: anula el trámite vencido (>20 días hábiles) del ingresante. */
+    const r = await NegocioRemoto.liberarMatricula(codigo);
+    if (r.ok) await Store.recargar(["matriculas", "notificaciones", "bitacora"]);
+    return r;
+  },
   async anular(codigo)   { return this.actualizar(codigo, { estado: "Anulada" }); },
 
   porSemestre(semestre) {

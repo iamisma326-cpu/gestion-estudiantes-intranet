@@ -52,6 +52,14 @@ final class Validador
                 ['n' => 'nombre', 'req' => true, 'et' => 'Tipo'],
                 ['n' => 'recargo', 'req' => true, 'tipo' => 'number', 'min' => 0, 'et' => 'Recargo %'],
             ]],
+            'tiposTramite' => ['id' => 'codigo', 'campos' => [
+                ['n' => 'codigo', 'req' => true, 'pk' => true, 'et' => 'Código'],
+                ['n' => 'tipo', 'req' => true, 'et' => 'Procedimiento'],
+                ['n' => 'codigo_tupa', 'et' => 'Cód. TUPA'],
+                ['n' => 'categoria', 'req' => true, 'et' => 'Categoría'],
+                ['n' => 'plazo_dias', 'tipo' => 'number', 'min' => 0, 'et' => 'Plazo (días hábiles)'],
+                ['n' => 'concepto_pago', 'ref' => 'conceptosPago', 'et' => 'Derecho de pago'],
+            ]],
             'docentes' => ['id' => 'codigo', 'campos' => [
                 ['n' => 'usuario', 'et' => 'Usuario', 'ref' => 'usuarios'],
                 ['n' => 'nombre', 'req' => true, 'et' => 'Nombres'],

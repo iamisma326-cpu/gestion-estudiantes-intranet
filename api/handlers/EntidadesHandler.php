@@ -86,6 +86,10 @@ final class EntidadesHandler
         } elseif ($entidad === 'conceptosPago') {
             $select = "cp.*, tp.nombre AS tipo";
             $from = "conceptos_pago cp JOIN tipos_pago tp ON tp.codigo = cp.tipo_pago";
+        } elseif ($entidad === 'tiposTramite') {
+            /* ficha TUPA aplanada: precio del concepto + requisitos embebidos */
+            $select = "tt.*, cp.nombre AS concepto_nombre, cp.monto AS concepto_monto";
+            $from = "tipos_tramite tt LEFT JOIN conceptos_pago cp ON cp.codigo = tt.concepto_pago";
         } elseif ($entidad === 'evaluaciones') {
             $select = "ev.*, u.usuario AS creado_por";
             $from = "evaluaciones ev LEFT JOIN usuarios u ON u.codigo = ev.creado_por_cod";

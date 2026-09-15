@@ -20,7 +20,7 @@ const VistaMatriculas = {
       { et: "Carrera", val: f => UI.esc(UI.ref("carreras", f.carrera)) },
       { et: "Ciclo", val: f => UI.esc(UI.ref("ciclos", f.ciclo)) },
       { et: "Turno", val: f => UI.esc(UI.ref("turnos", f.turno)) },
-      { et: "Tipo", val: f => UI.esc(f.tipo) },
+      { et: "Tipo", val: f => f.tipo === "TM6" ? UI.esc(UI.ref("tiposMatricula", f.tipo)) + ' <span class="chip chip-ambar">Reserva ' + this.reservasConsecutivas(f) + "/4</span>" : UI.esc(UI.ref("tiposMatricula", f.tipo)) },
       { et: "Condición", val: f => UI.esc(f.condicion) },
       { et: "Estado", val: f => UI.chipEstado(f.estado) },
       { et: "Etapa", val: f => UI.esc(f.etapa || "—") },
@@ -80,6 +80,21 @@ const VistaMatriculas = {
   },
 
   /* ===== formulario nueva matrícula ===== */
+
+  /* RI Art. 38: reservas/licencias consecutivas que arrastra el estudiante
+     (misma lógica que el backend — informativo, el gate real está en /reservar) */
+  reservasConsecutivas(m) {
+    const todas = Store.buscar("matriculas", x => x.estudiante === m.estudiante);
+    const ordenadas = todas.sort((a, b) => (a.semestre || "").localeCompare(b.semestre || ""));
+    let n = 0;
+    for (let i = ordenadas.length - 1; i >= 0; i--) {
+      const x = ordenadas[i];
+      if (x.estado === "Reservada") n++;
+      else if (x.estado === "Matriculado" || x.estado === "Anulada") break;
+    }
+    return n;
+  },
+
   formularioNueva() {
     const sem = Pagos.semestreActivo();
     if (!sem) { UI.toast("No hay semestre activo. Configúrelo en Catálogos.", "error"); return; }

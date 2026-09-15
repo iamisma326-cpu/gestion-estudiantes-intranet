@@ -102,7 +102,7 @@ try {
                   'autoAsistenciaVentanas','notas','asistencias','encuestasRespuestas',
                   'tiposEquipo','laboratorios','equipos','practicantes','mantenimientos',
                   'whatsappPlantillas','whatsappRegistrados','whatsappMensajes','whatsappDespachos',
-                  'requisitosCatalogo'];
+                  'requisitosCatalogo','tiposTramite'];
     if (in_array($recurso, $genericas, true)) {
         EntidadesHandler::manejar($recurso, $metodo, array_slice($partes, 1));
     }

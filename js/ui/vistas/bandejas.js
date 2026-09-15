@@ -4,18 +4,26 @@
 "use strict";
 
 const VistaBandejas = {
-  render(cont, params) {
+  /* vacantes por liberar (RI Art. 24): cacheada por render, solo Sec/Admin */
+  _porLiberar: null,
+
+  async render(cont, params) {
     const pestana = params[0] || "vouchers";
+    const esGestion = Sesion.esRol("Administrador", "Secretaría");
     const pestanas = [
       ["vouchers", "Vouchers (Tesorería)"],
       ["fotos", "Fotos (Secretaría)"]
-    ].map(([id, et]) => '<a class="btn ' + (id === pestana ? "btn-primario" : "btn-fantasma") + ' btn-chico" href="#/bandejas/' + id + '">' + UI.esc(et) + "</a>").join("");
+    ];
+    if (esGestion) pestanas.push(["por-liberar", "Vacantes por liberar (Art. 24)"]);
+    const tabsHtml = pestanas
+      .map(([id, et]) => '<a class="btn ' + (id === pestana ? "btn-primario" : "btn-fantasma") + ' btn-chico" href="#/bandejas/' + id + '">' + UI.esc(et) + "</a>").join("");
 
     let cuerpo = "";
     if (pestana === "vouchers") cuerpo = this._vouchers();
-    else cuerpo = this._fotos();
+    else if (pestana === "fotos") cuerpo = this._fotos();
+    else if (pestana === "por-liberar" && esGestion) cuerpo = await this._porLiberarBandeja();
 
-    cont.innerHTML = '<div class="fila esp-mb">' + pestanas + "</div>" + cuerpo;
+    cont.innerHTML = '<div class="fila esp-mb">' + tabsHtml + "</div>" + cuerpo;
     this._bind();
   },
 
@@ -54,6 +62,31 @@ const VistaBandejas = {
     return '<div class="tarjeta"><h3>Bandeja de fotos</h3>' +
       '<p class="mudo">Revise la calidad de la fotografía (fondo blanco, rostro visible). Si la rechaza, el estudiante podrá reintentar (máx. 3).</p>' +
       UI.tabla({ columnas, filas: pendientes, vacio: "No hay fotos pendientes de revisión" }) +
+      "</div>";
+  },
+
+  /* RI Art. 24 (modif. 2025): ingresantes con trámite En trámite que superaron
+     20 días hábiles sin matricularse pierden la vacante. */
+  async _porLiberarBandeja() {
+    const r = await NegocioRemoto.matriculasPorLiberar();
+    if (!r.ok) return '<div class="tarjeta"><h3>Vacantes por liberar</h3>' +
+      '<p class="error">' + UI.esc((r.errores || ["No se pudo consultar la bandeja"]).join("; ")) + "</p></div>";
+    this._porLiberar = r.registros || [];
+    const columnas = [
+      { et: "Trámite", val: f => UI.esc(f.codigo) },
+      { et: "Estudiante", val: f => UI.esc(f.nombre) },
+      { et: "DNI", val: f => UI.esc(f.dni) },
+      { et: "Carrera", val: f => UI.esc(UI.ref("carreras", f.carrera)) },
+      { et: "Turno", val: f => UI.esc(UI.ref("turnos", f.turno)) },
+      { et: "Iniciado", val: f => UI.esc(f.fecha) },
+      { et: "Días hábiles", val: f => '<span class="chip chip-rojo">' + UI.esc(f.diasHabiles) + "</span>" },
+      { et: "Acciones", cls: "acciones", val: f =>
+        '<button class="btn btn-chico btn-peligro" data-liberar="' + UI.esc(f.codigo) + '">Liberar vacante</button>' }
+    ];
+    return '<div class="tarjeta"><h3>Vacantes por liberar — RI Art. 24</h3>' +
+      '<p class="mudo">Ingresantes cuyo trámite superó los <strong>20 días hábiles</strong> sin completar la matrícula ' +
+      "ni reserva. Al liberar, el trámite queda anulado y la vacante pasa al siguiente postulante por mérito.</p>" +
+      UI.tabla({ columnas, filas: this._porLiberar, vacio: "Sin trámites vencidos — nada por liberar" }) +
       "</div>";
   },
 
@@ -116,6 +149,20 @@ const VistaBandejas = {
               else UI.toast(res.errores.join("; "), "error");
             }]
           ]
+        });
+    });
+    /* RI Art. 24: liberar la vacante del ingresante vencido */
+    document.querySelectorAll("[data-liberar]").forEach(b => b.onclick = () => {
+      const cod = b.dataset.liberar;
+      const fila = (this._porLiberar || []).find(x => x.codigo === cod);
+      UI.confirmar("Liberar vacante (RI Art. 24)",
+        "¿Confirma anular el trámite <strong>" + UI.esc(cod) + "</strong> de <strong>" +
+        (fila ? UI.esc(fila.nombre) : "el ingresante") + "</strong>?<br>El trámite queda <strong>Anulado</strong> y la vacante " +
+        "pasa al siguiente postulante por mérito. El estudiante recibirá una notificación. Acción irreversible.",
+        async () => {
+          const res = await Matriculas.liberar(cod);
+          if (res.ok) { UI.toast("Vacante liberada: " + cod, "ok"); Router.refrescar(); }
+          else UI.toast(res.errores.join("; "), "error");
         });
     });
   }

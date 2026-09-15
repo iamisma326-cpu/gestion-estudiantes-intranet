@@ -69,6 +69,17 @@ const ESQUEMA = {
       { n: "recargo", req: true, tipo: "number", min: 0, et: "Recargo %" }
     ]
   },
+  tiposTramite: {
+    id: "codigo",
+    campos: [
+      { n: "codigo", req: true, pk: true, et: "Código" },
+      { n: "tipo", req: true, et: "Procedimiento" },
+      { n: "codigoTupa", et: "Cód. TUPA" },
+      { n: "categoria", req: true, et: "Categoría" },
+      { n: "plazoDias", tipo: "number", min: 0, et: "Plazo (días hábiles)" },
+      { n: "conceptoPago", ref: "conceptosPago", et: "Derecho de pago" }
+    ]
+  },
   estudiantes: {
     id: "codigo",
     campos: [

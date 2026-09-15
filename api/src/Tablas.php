@@ -12,6 +12,7 @@ final class Tablas
         'semestres'           => 'semestres',
         'conceptosPago'        => 'conceptos_pago',
         'tiposMatricula'       => 'tipos_matricula',
+        'tiposTramite'         => 'tipos_tramite',
         'docentes'            => 'docentes',
         'unidadesDidacticas'  => 'unidades_didacticas',
         'estudiantes'         => 'estudiantes',
