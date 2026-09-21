@@ -252,7 +252,8 @@ CREATE TABLE matriculas (
   fecha               DATE NULL,
   observaciones_cursos VARCHAR(500) NULL,
   turno_origen        VARCHAR(10)  NULL,
-  estado_vigente      VARCHAR(20) GENERATED ALWAYS AS (CASE WHEN estado = 'Anulada' THEN NULL ELSE estado END) STORED,
+  -- 2026-09-16: estado_vigente (generada, patrón MySQL) eliminada — la unicidad
+  -- "máx 1 matrícula vigente" vive en el índice PARCIAL uq_matricula_vigente (más abajo).
   creado              TIMESTAMPTZ NULL DEFAULT now(),
   actualizado         TIMESTAMPTZ NULL DEFAULT now(),
   PRIMARY KEY (codigo),   -- máx 1 matrícula no-anulada por est+sem (cubre FK estudiante)
@@ -985,7 +986,11 @@ ALTER TABLE tipos_tramite ADD CONSTRAINT uq_tipos_tramite_tipo UNIQUE (tipo);
 CREATE INDEX idx_docentes_persona ON docentes (persona_id);
 CREATE INDEX idx_estudiantes_persona ON estudiantes (persona_id);
 ALTER TABLE vacantes ADD CONSTRAINT uq_vacantes_sct UNIQUE (semestre, carrera, turno);
-ALTER TABLE matriculas ADD CONSTRAINT uq_mat_vigente UNIQUE (estudiante, semestre, estado_vigente);
+-- 2026-09-16: reemplaza uq_mat_vigente (UNIQUE sobre columna generada estado_vigente).
+-- Idiomático en PG: índice parcial — solo indexa filas no anuladas.
+CREATE UNIQUE INDEX uq_matricula_vigente
+  ON matriculas (estudiante, semestre)
+  WHERE estado <> 'Anulada';
 CREATE INDEX idx_mc_unidad ON matricula_cursos (unidad);
 CREATE INDEX idx_pagos_estudiante_sem ON pagos (estudiante, semestre, tipo_pago);
 CREATE INDEX idx_pagos_voucher_pend ON pagos (voucher_estado);
