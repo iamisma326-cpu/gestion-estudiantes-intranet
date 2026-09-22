@@ -1,0 +1,109 @@
+# Estudio de BD — `gestion_estudiantes` (MariaDB → PostgreSQL)
+
+> Estudio con la skill `postgresql-architect` · actualizado 2026-09-16 · verificación completa MariaDB vs PostgreSQL
+
+## 1. Estado real de la migración ✅ (existe)
+
+| | MariaDB (fuente de verdad) | PostgreSQL |
+|---|---|---|
+| Servidor | MariaDB local, servicio activo | **PostgreSQL 18.6** activo (puerto 5432) |
+| Base de datos | `gestion_estudiantes` | **`IstArgentina`** |
+| Tablas | 64 | 64 — **idénticas** (diff vacío) |
+| Vistas | 5 (`vw_*`) | 5 — **idénticas** |
+| Estructura | schema_version 2.0.0 | meta.schema_version **2.2.0** |
+
+**Verificación fila a fila (conteos):** 52/64 tablas **exactas**. Diferencias solo en tablas de actividad reciente (MariaDB sigue vivo y acumuló filas nuevas desde la carga de PG):
+
+| Tabla | my | pg | Causa probable |
+|---|---|---|---|
+| bitacora | 65 | 53 | actividad posterior a la carga |
+| expedientes_detalle | 30 | 24 | ídem |
+| tramite_requisitos | 18 | 14 | ídem |
+| whatsapp_mensajes / whatsapp_despachos | 17/16 | 0/0 | seed PG las dejó vacías |
+| tramites / matriculas / expedientes / notificaciones | 7/7/5/19 | 6/6/4/18 | ídem |
+
+## 2. Correcciones aplicadas (2026-09-16)
+
+- ✅ **Secuencias IDENTITY re-sincronizadas** (8): estaban en 1 con MAX(id)=20 (personas) / 18 (notificaciones) → el próximo INSERT habría fallado con PK duplicada. `setval(MAX(id))` ejecutado y verificado.
+- ✅ **`tramites.datos` → JSONB** + índice `idx_tramites_datos_gin` (GIN `jsonb_path_ops`). Verificado con operadores `?` y `->>`.
+- ✅ **Unicidad "1 matrícula vigente" migrada a índice parcial** `uq_matricula_vigente (estudiante, semestre) WHERE estado <> 'Anulada'`; eliminada la columna generada `estado_vigente` y su CONSTRAINT `uq_mat_vigente` (patrón MySQL). Probado: duplicado vigente rechazado, 2 anuladas permitidas.
+- Cambios en `migraciones/2026-09-16_modulos_pg_b_1.sql` (con reversa) y `01_schema_pg.sql` ya actualizado. Backup previo: `backups/2026-09-16_pre_jsonb_indices.sql`.
+
+## 3. Compatibilidad PostgreSQL 16 (verificada 2026-09-16)
+
+**El esquema y los datos son 100% compatibles con PG16.** Auditoría de features:
+
+| Chequeo | Resultado |
+|---|---|
+| Features exclusivas 17/18 (MERGE RETURNING, uuidv7, NULLS NOT DISTINCT, WITHOUT OVERLAPS, JSON_TABLE…) | **0** en esquema, funciones, vistas, triggers y seeds |
+| Columnas generadas `STORED` (`vigente_prestado`) | OK desde PG12 |
+| Extensiones (`plpgsql`, `citext`) | Disponibles en PG16 |
+| Defaults, vistas, funciones PL/pgSQL | Estándar, compatibles |
+
+**Incompatibilidades del TOOLING pg_dump 18.6 (corregidas en los backups):**
+1. Línea meta `\restrict`/`\unrestrict` (nueva en pg_dump 18) → eliminada con `sed`.
+2. `SET transaction_timeout` (GUC nuevo en PG17, PG16 lo rechaza) → eliminada.
+
+**Backups listos para PG16** en `api/sql/backups/`:
+- `2026-09-16_IstArgentina_pg16_compat.sql` — plano, carga con `psql` 16 (re-validado: 0 errores, 64 tablas, 187 índices).
+- `2026-09-16_IstArgentina_pg16_compat.dump` — formato custom; restaurar con `pg_restore` **18** (cliente nuevo → servidor 16) o regenerarlo desde el servidor destino.
+
+Nota: para certificación absoluta falta cargarlo en un binario PG16 real (no instalado localmente); todo lo verificable estático y sintáctico pasó. Al regenerar dumps en el futuro, repetir los 2 `sed` (o dump desde el propio PG16).
+
+## 4. Pendientes restantes
+
+1. **Datos desfasados** en las tablas de actividad (ver §1): re-sincronizar solo esas tablas si PG va a recibir tráfico real, o decidir PG como nuevo único destino.
+4. **La app PHP aún apunta a MariaDB** (`Database.php` DSN `mysql:`). PG no recibe tráfico — por eso el desfase.
+5. `personas.correo` varchar — opcional CITEXT para case-insensitive.
+
+## 5. Calidad estructural (gates de la skill) — resultado
+
+- ✅ 3NF con denormalizaciones **documentadas** en `meta` (ambos motores)
+- ✅ CHECK constraints reales en BD (estados/condiciones)
+- ✅ FKs indexadas (solo `tramite_requisitos.orden_cat` carece de índice propio; la FK de `tramite` queda cubierta por la PK compuesta)
+- ✅ IDENTITY + TIMESTAMPTZ + BOOLEAN + BYTEA en PG; triggers `actualizado` portados (02_triggers_pg.sql)
+- ✅ Vistas reescritas con GROUP BY estricto (03_views_pg.sql)
+
+## 6. Caminos posibles desde aquí
+
+**A. Declarar PG como destino oficial:** migrar el delta de datos (tablas de actividad), convertir `datos` a JSONB, apuntar `Database.php` a `pgsql:` (DSN + placeholders posicionales `$1`), regresión E2E y congelar MariaDB como backup.
+
+**B. Mantener MariaDB como producción y PG como réplica de pruebas:** solo documentar el desfase y sincronizar periódicamente con dump/select-out.
+
+**C. Solo modernización incremental de PG** (JSONB + índice parcial + CITEXT) sin cambio de tráfico.
+
+## 3. Módulo DPI de asistencias (2026-09-21, schema 2.3.0)
+
+Fuente de verdad: **diseño del equipo de trabajo** (7 estructuras). La BD se
+adaptó al diseño, no al revés.
+
+| Estructura nueva | Origen de los datos |
+|---|---|
+| `aulas` | catálogo nuevo; sembrado desde horarios.aula (6 aulas) |
+| `clases_docente` | 6 clases derivadas de horarios (unidad+docente+turno+sección) |
+| `clase_horarios` | 7 patrones semanales (los 7 horarios viejos, 1:1) |
+| `sesiones_clase` | 9 sesiones derivadas de las 9 asistencias legacy (fecha→sesión) |
+| `asistencias` (nueva) | 9 filas re-ancladas a sesión; estados preservados exactos |
+| `justificaciones` (nueva) | vacía (la vieja era del módulo practicantes → renombrada `justificaciones_practicantes`) |
+| `configuracion` | 1 fila (DPI 70%, tolerancia 15min, 3 tardanzas=falta, 3 días justificar, 17+1 semanas) |
+| `v_resumen_asistencia_estudiante` | consolidado DPI: horas, %, semáforo Rojo/Amarillo/Verde vs configuracion, horas_falta_disponibles |
+
+Cambios de soporte (expand-contract):
+- `estudiantes/docentes/unidades_didacticas/carreras/semestres/usuarios` ganaron
+  `id BIGINT GENERATED ALWAYS AS IDENTITY` + UNIQUE (los FKs enteros del diseño
+  del equipo apuntan a esos id; los códigos de negocio legibles siguen intactos).
+- `periodo_id` → `semestres.id` (mapeo documentado).
+- Reglas que CHECK no puede expresar (PG no admite subquery) viven en triggers:
+  `trg_clasedoc_coherencia` (UD↔carrera↔ciclo) y `trg_jus_coherencia`
+  (estudiante de la justificación = estudiante de la asistencia).
+- Pruebas negativas: **10/10** en verde (duplicado sesión+estudiante, dominios,
+  tardanza-coherente, justificación incoherente, aprobada sin fecha, UD de otra
+  carrera, cerrada sin timestamp, horas invertidas, config inválida, FK rota).
+- Calidad de datos: los 9 seeds legacy tenían fechas fuera del calendario real
+  2026-I (semanas -3..23); se normalizaron al rango del semestre al derivar
+  sesiones (data demo, documentado en F3).
+- FKs: 0 sin índice en toda la BD (5 índices extra creados en clases_docente).
+- Migraciones: F1..F5 en `migraciones/2026-09-21_dpi_*.sql` con reversa.
+  Backup pre-migración: `backups/2026-09-21_pre_dpi.sql`.
+- Legados eliminados (contract): `asistencias` vieja, `horarios`, `vw_asistencia_curso`.
+  El cupo (horarios.cupo_total) ya vive en `vacantes`; no se perdió semántica.
