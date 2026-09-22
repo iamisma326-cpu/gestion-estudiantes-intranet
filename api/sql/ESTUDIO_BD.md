@@ -137,3 +137,31 @@ doble asignación vigente, responsable inexistente, bien inexistente, inventario
 duplicado, año inválido, y texto libre aceptado en origen/destino como se decidió).
 Migraciones F1-F5 en `migraciones/2026-09-22_inv_*.sql` con reversa.
 Backup: `backups/2026-09-21_pre_inventario.sql`.
+
+## 5. Módulo Tópico y Psicología (2026-09-22, schema 2.5.0)
+
+Fuente de verdad: **diseño del equipo** (atenciones_topico, atenciones_psicologia).
+Alcance DECIDIDO por el usuario: SIN requerimientos_ti y SIN rol 'Técnico TI'
+(el flujo TI sigue cubierto por incidencias + rol Soporte existentes).
+
+| Estructura | Decisión |
+|---|---|
+| `personas`/`usuarios`/`equipos`/`incidencias` del equipo | NO se duplican: las existentes (3NF, catálogos, CHECKs) son superiores; los FKs del diseño apuntan a personas.id y usuarios.id reales |
+| `atenciones_topico` | Columnas EXACTAS del equipo; persona_id→personas.id, atendido_por_id→usuarios.id |
+| `atenciones_psicologia` | Columnas EXACTAS del equipo; psicologo_id→usuarios.id; estado En espera/En atención/Completada/Cancelada |
+| `datos_salud_persona` (mejora 3NF aprobada) | es_alergico/detalle_alergia/seguro_salud viven UNA vez por persona (1:1 UNIQUE) en vez de repetirse en cada atención |
+| `v_atenciones_topico_completa` | Recompone el diseño original del equipo: atención + ficha de salud en una fila |
+| `v_atenciones_psicologia` | Vista general SIN notas clínicas (confidencialidad: el detalle queda para el registro individual con rol Psicología) |
+| `usuarios.rol` | Dominio ampliado: + Enfermería, + Psicología (9 roles; 'Técnico TI' explícitamente NO agregado por decisión del usuario) |
+
+Protecciones nuevas (la BD es la última línea de defensa):
+- trg_atent_rol: solo Enfermería/Administrador puede atender tópico.
+- trg_psico_rol: solo Psicología/Administrador puede registrar atención psicológica.
+- chk_salud_coherencia: alérgico=true exige detalle; false lo prohíbe.
+- chk_atent_motivo: motivo con contenido real (>= 3 chars).
+
+Pruebas negativas: **11/11** (roles cruzados rechazados en ambas atenciones,
+ficha duplicada, alergia sin detalle, estados inválidos, FK a persona inexistente,
+dominio de rol: Enfermería aceptado / Técnico TI rechazado).
+Migraciones F1/F2/F5 en `migraciones/2026-09-22_top_*.sql` con reversa.
+Backup: `backups/2026-09-22_pre_topico.sql`.
