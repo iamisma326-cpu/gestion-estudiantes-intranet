@@ -107,3 +107,33 @@ Cambios de soporte (expand-contract):
   Backup pre-migración: `backups/2026-09-21_pre_dpi.sql`.
 - Legados eliminados (contract): `asistencias` vieja, `horarios`, `vw_asistencia_curso`.
   El cupo (horarios.cupo_total) ya vive en `vacantes`; no se perdió semántica.
+
+## 4. Módulo Inventario y Equipos (2026-09-22, schema 2.4.0)
+
+Fuente de verdad: **diseño del equipo Inventario y Equipos** (6 tablas + proceso
+Ingreso→Registro→Asignación→Movimiento→Estado→Inventario→Reportes). Convive con
+equipos/tipos_equipo (módulo operación intacto): BIEN = activo patrimonial,
+EQUIPOS = equipo de cómputo prestable; una misma máquina puede existir en ambos.
+
+| Tabla nueva | Columnas del equipo | Adaptaciones PG |
+|---|---|---|
+| `especialidades` | id, nombre, estado | TINYINT→BOOLEAN, UNIQUE(nombre) |
+| `ambientes` | id, nombre, id_especialidad, estado | FK+índice, UNIQUE(nombre) |
+| `bienes` | CBI UNIQUE, descripcion, tipo RAE/Mobiliario, marca/modelo/serie, procedencia, estado, observacion, fecha_registro | UNIQUE(serie) añadido; dominio exacto Operativo/Inoperativo/Mantenimiento/Baja |
+| `asignaciones` | id_bien, id_ambiente, responsable, fecha_asignacion, fecha_fin, observacion | responsable → FK usuarios.id (decisión usuario); índice parcial uq_asig_vigente = 1 asignación vigente por bien; CHECK fecha_fin>=inicio |
+| `movimientos_bien` | id_bien, tipo_movimiento, origen, destino, fecha_movimiento, documento, observacion | origen/destino texto libre SIN FK (decisión usuario) |
+| `inventarios` | id_bien, anio, fecha_verificacion, resultado, observacion | YEAR→SMALLINT CHECK 2000-2100; UNIQUE(bien,año): 1 verificación por año |
+
+Datos migrados y verificados: 6 especialidades (de tipos_equipo + genérica),
+9 ambientes (3 laboratorios + 6 aulas), 12 bienes (CBI=código del equipo,
+series preservadas checksum), 9 asignaciones vigentes (responsable = del lab),
+12 verificaciones inventario base 2026 (Físico).
+
+Vista de reportes: `v_bienes_situacion` (una fila por bien: ambiente actual,
+responsable, especialidad, último inventario, último movimiento y alerta).
+
+Pruebas negativas: **11/11** (CBI/serie duplicados, dominios, fechas invertidas,
+doble asignación vigente, responsable inexistente, bien inexistente, inventario
+duplicado, año inválido, y texto libre aceptado en origen/destino como se decidió).
+Migraciones F1-F5 en `migraciones/2026-09-22_inv_*.sql` con reversa.
+Backup: `backups/2026-09-21_pre_inventario.sql`.
