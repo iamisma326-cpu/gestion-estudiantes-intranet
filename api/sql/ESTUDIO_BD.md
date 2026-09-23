@@ -165,3 +165,47 @@ ficha duplicada, alergia sin detalle, estados inválidos, FK a persona inexisten
 dominio de rol: Enfermería aceptado / Técnico TI rechazado).
 Migraciones F1/F2/F5 en `migraciones/2026-09-22_top_*.sql` con reversa.
 Backup: `backups/2026-09-22_pre_topico.sql`.
+
+## 6. Arquitectura Modular Soberana (2026-09-23, schema 3.0.0)
+
+La BD `db_intranet_iestp` adoptó la estructura del proyecto de referencia
+(intranet-institucional-modular de Felipe): esquemas `core` + `mod01..mod10`
+soberanos, FKs por id hacia core, roles M:N, periodos_academicos. **Toda la
+semántica propia se CONSERVÓ** (distrito, tipo_documento, ciclos, turnos,
+instalación deportiva, tipo_ud, nombres de columnas propios).
+
+### Mapa esquema → dueño → tablas
+| Esquema | Dueño | Tablas | Contenido |
+|---|---|---|---|
+| core | (solo lectura) | 14 | personas, usuarios, roles, usuario_roles, estudiantes, docentes, practicantes, carreras, ciclos, turnos, aulas (absorbió laboratorios), unidades_didacticas, periodos_academicos (ex-semestres), auditoria_logs (ex-bitacora) |
+| mod01 | Ismael | 5 | matriculas, matricula_cursos, vacantes, tipos_matricula, carnes |
+| academico | (sin dueño — pregunta jueves) | 7 | notas, evaluaciones, silabos, unidades_prerequisitos, cursos_externos, certificados_externos, datos_remitente + vistas vw_ocupadas, vw_promedio_ponderado |
+| mod02 | Sheyla | 10 | clases_docente, clase_horarios, sesiones_clase, asistencias, justificaciones, configuracion, auto_asistencia_ventanas, asistencias_practicantes, justificaciones_practicantes, asistencia_emergencia + v_resumen |
+| mod03 | Brenda | 6 | especialidades, ambientes, bienes, asignaciones, movimientos_bien, inventarios + v_bienes_situacion |
+| mod04 | Morales | 0 | (arranca su diseño: horarios) |
+| mod05 | Oliva | 9 | incidencias, equipos, tipos_equipo, prestamos/reservas/mantenimientos, atenciones_topico, atenciones_psicologia, datos_salud_persona + 2 vistas |
+| mod06 | Sandra | 5 | egresos, seguimiento_egresados, expedientes, expedientes_detalle, requisitos_catalogo + vw_expedientes |
+| mod07 | Brayan | 2 | encuestas, encuestas_respuestas + vw_encuesta_participacion |
+| mod08 | Toro | 1 | sesiones |
+| mod09 | Ismael | 14 | pagos, conceptos_pago, tipos_pago, tipos_tramite, tramites, tramite_requisitos, requisitos_tipos_tramite, feriados, whatsapp_*, avisos, avisos_destinatarios |
+| mod10 | Jimmy | 2 | proyectos, proyectos_categorias |
+| public | infra | 4 | meta, secuencias_codigo, archivos, notificaciones |
+
+### Cambios estructurales aplicados (estructura de Felipe, semántica nuestra)
+- `semestres` → `core.periodos_academicos` (+ permite_matricula, es_activo generada de 'activo')
+- `bitacora` → `core.auditoria_logs`
+- `laboratorios` absorbida por `core.aulas` (3 filas Laboratorio_Computo; dominio extendido + Taller; ubicacion y responsable_cod como extensiones)
+- `core.roles` + `core.usuario_roles` (M:N, 9 roles migrados)
+- FKs texto→real: equipos/incidencias.laboratorio→core.aulas(codigo); archivos.subido_cod, practicantes.supervisor_cod, docentes.usuario_cod → core.usuarios(codigo)
+- Soberanía por GRANTs: documentada para el provision de user_equipoXX (no aplicada localmente — el DDL local es superusuario)
+
+### Bug latente encontrado y corregido
+trg_aulas_actualizado llamaba set_actualizado_en() pero aulas tiene columna
+'actualizado' (no 'actualizado_en'): nunca había disparado hasta el primer
+UPDATE real. Corregido a set_actualizado().
+
+### Verificación F5
+134 FKs totales, 0 rotas; 79 tablas + 8 vistas; 0 huérfanos (estudiantes,
+equipos, incidencias, roles M:N); reglas de negocio vivas (CBI único, rol
+tópico, DPI 70%). Migraciones F1-F5 con reversa en `migraciones/2026-09-22_arq_*.sql`.
+Backup pre-arquitectura: `backups/2026-09-22_pre_arquitectura_modular.sql`.
