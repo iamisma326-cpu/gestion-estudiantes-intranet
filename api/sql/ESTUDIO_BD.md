@@ -209,3 +209,30 @@ UPDATE real. Corregido a set_actualizado().
 equipos, incidencias, roles M:N); reglas de negocio vivas (CBI único, rol
 tópico, DPI 70%). Migraciones F1-F5 con reversa en `migraciones/2026-09-22_arq_*.sql`.
 Backup pre-arquitectura: `backups/2026-09-22_pre_arquitectura_modular.sql`.
+
+## 7. Módulo 03: Jefes de especialidad y OTIS (2026-09-23, schema 3.1.0)
+
+Requisito del equipo (entrevista a Eduardo):
+- Jefe de especialidad: UNO por cada carrera técnica, 3 en total
+  (Computación e Informática, Contabilidad, Administración — los nombres de
+  la nueva malla no cambian el número).
+- Jefe General → asignaciones, transferencias y control del inventario.
+- OTIS → mantenimiento, reparación y estado técnico (rol del sistema,
+  NO responsable por bien, según decisión del equipo).
+
+Implementado:
+- mod03.especialidades: reparado el mapeo erróneo de la migración original
+  (tenía tipos_equipo como filas: Impresora, Laptop...). Ahora = las 3
+  carreras reales con FK a core.carreras + UNIQUE (1 especialidad por
+  carrera) + jefe_persona_id (FK a core.personas, jefe ACTUAL).
+- mod03.jefaturas (nueva): histórico de jefaturas con fecha_inicio/fin;
+  índice parcial UNIQUE garantiza 1 jefe VIGENTE por especialidad (mismo
+  patrón probado de asignaciones). El jefe cambia, la historia queda.
+- Rol 'OTIS' agregado al dominio (usuarios.rol + core.roles M:N).
+- Ambientes re-mapeados a especialidades reales: labs→CEI, A-102/103→CON,
+  A-201/A-104/B-101→ADM, Cancha sin especialidad (uso general).
+
+Negativas verificadas: N1 dos jefaturas vigentes rechazadas (23505),
+N2 especialidad duplicada por carrera rechazada (23505), N3 rol OTIS
+aceptado (regresión del dominio), asignaciones/bienes/ambientes intactos
+(9/12/9). Jefes actuales son dato demo (el instituto asigna los reales).

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict oNYooG6ezpUDFbQkrqyD6hcTQccUY1gKVVf9ohgeeVCpZbaHkx3d6tfUrYRCdUm
+\restrict 81V0qfOOTvLL9e8oKhylC09ghXxpb4krgH3RaaH1LuBtQQsgVorgXoD6u10P6ah
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -1014,7 +1014,7 @@ CREATE TABLE core.usuarios (
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
     id bigint NOT NULL,
     CONSTRAINT chk_usuarios_estado CHECK (((estado)::text = ANY (ARRAY[('Activo'::character varying)::text, ('Inactivo'::character varying)::text]))),
-    CONSTRAINT chk_usuarios_rol CHECK (((rol)::text = ANY (ARRAY[('Administrador'::character varying)::text, ('Secretaría'::character varying)::text, ('Tesorería'::character varying)::text, ('Estudiante'::character varying)::text, ('Docente'::character varying)::text, ('Soporte'::character varying)::text, ('Practicante'::character varying)::text, ('Enfermería'::character varying)::text, ('Psicología'::character varying)::text])))
+    CONSTRAINT chk_usuarios_rol CHECK (((rol)::text = ANY ((ARRAY['Administrador'::character varying, 'Secretaría'::character varying, 'Tesorería'::character varying, 'Estudiante'::character varying, 'Docente'::character varying, 'Soporte'::character varying, 'Practicante'::character varying, 'Enfermería'::character varying, 'Psicología'::character varying, 'OTIS'::character varying])::text[])))
 );
 
 
@@ -1604,7 +1604,11 @@ ALTER TABLE mod03.bienes ALTER COLUMN id_bien ADD GENERATED ALWAYS AS IDENTITY (
 CREATE TABLE mod03.especialidades (
     id_especialidad bigint NOT NULL,
     nombre character varying(100) NOT NULL,
-    estado boolean DEFAULT true NOT NULL
+    estado boolean DEFAULT true NOT NULL,
+    carrera_id bigint,
+    jefe_persona_id bigint,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    actualizado timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -1650,6 +1654,38 @@ ALTER TABLE mod03.inventarios OWNER TO postgres;
 
 ALTER TABLE mod03.inventarios ALTER COLUMN id_inventario ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME mod03.inventarios_id_inventario_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: jefaturas; Type: TABLE; Schema: mod03; Owner: postgres
+--
+
+CREATE TABLE mod03.jefaturas (
+    id_jefatura bigint NOT NULL,
+    id_especialidad bigint NOT NULL,
+    jefe_persona_id bigint NOT NULL,
+    fecha_inicio date DEFAULT CURRENT_DATE NOT NULL,
+    fecha_fin date,
+    observacion text,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_jef_fechas CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio)))
+);
+
+
+ALTER TABLE mod03.jefaturas OWNER TO postgres;
+
+--
+-- Name: jefaturas_id_jefatura_seq; Type: SEQUENCE; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE mod03.jefaturas ALTER COLUMN id_jefatura ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME mod03.jefaturas_id_jefatura_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -3061,6 +3097,7 @@ COPY core.roles (id, nombre, descripcion) FROM stdin;
 7	Practicante	Practicante de soporte
 8	Enfermería	Atención en tópico
 9	Psicología	Atención psicológica
+14	OTIS	Área técnica: mantenimiento, reparación y estado de equipos
 \.
 
 
@@ -3328,15 +3365,15 @@ COPY mod02.sesiones_clase (id, clase_docente_id, unidad_didactica_id, docente_id
 --
 
 COPY mod03.ambientes (id_ambiente, nombre, id_especialidad, estado) FROM stdin;
-1	Laboratorio de Cómputo 1	6	t
-2	Laboratorio de Cómputo 2	6	t
-3	Laboratorio de Cómputo 5	6	t
-4	A-102	6	t
-5	A-103	6	t
-6	A-201	6	t
-7	A-104	6	t
-8	B-101	6	t
 9	Cancha	6	t
+1	Laboratorio de Cómputo 1	1	t
+2	Laboratorio de Cómputo 2	1	t
+3	Laboratorio de Cómputo 5	1	t
+4	A-102	2	t
+5	A-103	2	t
+6	A-201	3	t
+7	A-104	3	t
+8	B-101	3	t
 \.
 
 
@@ -3381,13 +3418,10 @@ COPY mod03.bienes (id_bien, cbi, descripcion, tipo, marca, modelo, serie, proced
 -- Data for Name: especialidades; Type: TABLE DATA; Schema: mod03; Owner: postgres
 --
 
-COPY mod03.especialidades (id_especialidad, nombre, estado) FROM stdin;
-1	Impresora	t
-2	Laptop	t
-3	PC de escritorio	t
-4	Proyector	t
-5	Tipo de equipo genérico	t
-6	Ambientes generales	t
+COPY mod03.especialidades (id_especialidad, nombre, estado, carrera_id, jefe_persona_id, creado, actualizado) FROM stdin;
+1	Computación e Informática	t	4	13	2026-09-23 15:48:47.683164-05	2026-09-23 15:48:47.683164-05
+2	Contabilidad	t	5	14	2026-09-23 15:48:47.683164-05	2026-09-23 15:48:47.683164-05
+3	Administración	t	3	18	2026-09-23 15:48:47.683164-05	2026-09-23 15:48:47.683164-05
 \.
 
 
@@ -3408,6 +3442,17 @@ COPY mod03.inventarios (id_inventario, id_bien, anio, fecha_verificacion, result
 10	10	2026	2026-09-22	Físico	Inventario base 2026 derivado del módulo equipos (migración)	2026-09-22 10:16:55.119236-05	2026-09-22 10:16:55.119236-05
 11	11	2026	2026-09-22	Físico	Inventario base 2026 derivado del módulo equipos (migración)	2026-09-22 10:16:55.119236-05	2026-09-22 10:16:55.119236-05
 12	12	2026	2026-09-22	Físico	Inventario base 2026 derivado del módulo equipos (migración)	2026-09-22 10:16:55.119236-05	2026-09-22 10:16:55.119236-05
+\.
+
+
+--
+-- Data for Name: jefaturas; Type: TABLE DATA; Schema: mod03; Owner: postgres
+--
+
+COPY mod03.jefaturas (id_jefatura, id_especialidad, jefe_persona_id, fecha_inicio, fecha_fin, observacion, creado) FROM stdin;
+1	1	13	2026-09-23	\N	Jefatura inicial (siembra)	2026-09-23 15:48:47.683164-05
+2	2	14	2026-09-23	\N	Jefatura inicial (siembra)	2026-09-23 15:48:47.683164-05
+3	3	18	2026-09-23	\N	Jefatura inicial (siembra)	2026-09-23 15:48:47.683164-05
 \.
 
 
@@ -4011,8 +4056,8 @@ COPY public.archivos (id, entidad, registro, tipo_documento, mime, nombre_archiv
 
 COPY public.meta (clave, valor) FROM stdin;
 seed_version	2.1.0
-schema_version	2.5.0
 denormalizaciones_aceptadas	carnes.estudiante+semestre<-tramites | horarios.carrera+ciclo<-unidades_didacticas | asistencias.semestre<-dimension_corte | usuarios.nombre<-personas (lectura auth) | bitacora.usuario forense\n- sesiones_clase.ud/docente/periodo/aula <- clases_docente (redundancia del diseño del equipo; coherencia no forzada, fuente: especificación 2026-09-21)\n- justificaciones.estudiante_id <- asistencias (diseño del equipo; consistencia exigida por trg_jus_coherencia)\n- clases_docente.carrera/ciclo <- unidades_didacticas (diseño del equipo; coherencia exigida por trg_clasedoc_coherencia)\n- asignaciones.responsable → usuarios.id (decisión 2026-09-22, equipo inventario: FK elegida por integridad)\n- movimientos_bien.origen/destino texto libre SIN FK (decisión del usuario: áreas/personas externas al sistema)\n- atenciones_topico: es_alergico/detalle_alergia/seguro_salud del diseño del equipo viven en datos_salud_persona (1:1, mejora 3NF aprobada 2026-09-22); v_atenciones_topico_completa recompone la vista original
+schema_version	3.1.0
 \.
 
 
@@ -4128,7 +4173,7 @@ SELECT pg_catalog.setval('core.personas_id_seq', 22, true);
 -- Name: roles_id_seq; Type: SEQUENCE SET; Schema: core; Owner: postgres
 --
 
-SELECT pg_catalog.setval('core.roles_id_seq', 9, true);
+SELECT pg_catalog.setval('core.roles_id_seq', 14, true);
 
 
 --
@@ -4156,7 +4201,7 @@ SELECT pg_catalog.setval('core.usuario_roles_id_seq', 9, true);
 -- Name: usuarios_id_seq; Type: SEQUENCE SET; Schema: core; Owner: postgres
 --
 
-SELECT pg_catalog.setval('core.usuarios_id_seq', 13, true);
+SELECT pg_catalog.setval('core.usuarios_id_seq', 14, true);
 
 
 --
@@ -4226,7 +4271,7 @@ SELECT pg_catalog.setval('mod03.bienes_id_bien_seq', 21, true);
 -- Name: especialidades_id_especialidad_seq; Type: SEQUENCE SET; Schema: mod03; Owner: postgres
 --
 
-SELECT pg_catalog.setval('mod03.especialidades_id_especialidad_seq', 6, true);
+SELECT pg_catalog.setval('mod03.especialidades_id_especialidad_seq', 7, true);
 
 
 --
@@ -4234,6 +4279,13 @@ SELECT pg_catalog.setval('mod03.especialidades_id_especialidad_seq', 6, true);
 --
 
 SELECT pg_catalog.setval('mod03.inventarios_id_inventario_seq', 16, true);
+
+
+--
+-- Name: jefaturas_id_jefatura_seq; Type: SEQUENCE SET; Schema: mod03; Owner: postgres
+--
+
+SELECT pg_catalog.setval('mod03.jefaturas_id_jefatura_seq', 4, true);
 
 
 --
@@ -4827,6 +4879,14 @@ ALTER TABLE ONLY mod03.inventarios
 
 
 --
+-- Name: jefaturas jefaturas_pkey; Type: CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.jefaturas
+    ADD CONSTRAINT jefaturas_pkey PRIMARY KEY (id_jefatura);
+
+
+--
 -- Name: movimientos_bien movimientos_bien_pkey; Type: CONSTRAINT; Schema: mod03; Owner: postgres
 --
 
@@ -4859,6 +4919,14 @@ ALTER TABLE ONLY mod03.bienes
 
 
 --
+-- Name: especialidades uq_esp_carrera; Type: CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.especialidades
+    ADD CONSTRAINT uq_esp_carrera UNIQUE (carrera_id);
+
+
+--
 -- Name: especialidades uq_especialidades_nombre; Type: CONSTRAINT; Schema: mod03; Owner: postgres
 --
 
@@ -4872,6 +4940,14 @@ ALTER TABLE ONLY mod03.especialidades
 
 ALTER TABLE ONLY mod03.inventarios
     ADD CONSTRAINT uq_inv_bien_anio UNIQUE (id_bien, anio);
+
+
+--
+-- Name: jefaturas uq_jef_vigente; Type: CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.jefaturas
+    ADD CONSTRAINT uq_jef_vigente UNIQUE (id_especialidad, fecha_inicio);
 
 
 --
@@ -5681,6 +5757,13 @@ CREATE INDEX idx_inv_bien ON mod03.inventarios USING btree (id_bien);
 
 
 --
+-- Name: idx_jef_jefe; Type: INDEX; Schema: mod03; Owner: postgres
+--
+
+CREATE INDEX idx_jef_jefe ON mod03.jefaturas USING btree (jefe_persona_id);
+
+
+--
 -- Name: idx_mov_bien; Type: INDEX; Schema: mod03; Owner: postgres
 --
 
@@ -5699,6 +5782,13 @@ CREATE INDEX idx_mov_fecha ON mod03.movimientos_bien USING btree (fecha_movimien
 --
 
 CREATE UNIQUE INDEX uq_asig_vigente ON mod03.asignaciones USING btree (id_bien) WHERE (fecha_fin IS NULL);
+
+
+--
+-- Name: uq_jef_vigente_idx; Type: INDEX; Schema: mod03; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_jef_vigente_idx ON mod03.jefaturas USING btree (id_especialidad) WHERE (fecha_fin IS NULL);
 
 
 --
@@ -7158,11 +7248,43 @@ ALTER TABLE ONLY mod03.asignaciones
 
 
 --
+-- Name: especialidades fk_esp_carrera; Type: FK CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.especialidades
+    ADD CONSTRAINT fk_esp_carrera FOREIGN KEY (carrera_id) REFERENCES core.carreras(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: especialidades fk_esp_jefe; Type: FK CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.especialidades
+    ADD CONSTRAINT fk_esp_jefe FOREIGN KEY (jefe_persona_id) REFERENCES core.personas(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: inventarios fk_inv_bien; Type: FK CONSTRAINT; Schema: mod03; Owner: postgres
 --
 
 ALTER TABLE ONLY mod03.inventarios
     ADD CONSTRAINT fk_inv_bien FOREIGN KEY (id_bien) REFERENCES mod03.bienes(id_bien) ON DELETE CASCADE;
+
+
+--
+-- Name: jefaturas fk_jef_esp; Type: FK CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.jefaturas
+    ADD CONSTRAINT fk_jef_esp FOREIGN KEY (id_especialidad) REFERENCES mod03.especialidades(id_especialidad) ON DELETE CASCADE;
+
+
+--
+-- Name: jefaturas fk_jef_jefe; Type: FK CONSTRAINT; Schema: mod03; Owner: postgres
+--
+
+ALTER TABLE ONLY mod03.jefaturas
+    ADD CONSTRAINT fk_jef_jefe FOREIGN KEY (jefe_persona_id) REFERENCES core.personas(id) ON DELETE RESTRICT;
 
 
 --
@@ -7680,5 +7802,5 @@ REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict oNYooG6ezpUDFbQkrqyD6hcTQccUY1gKVVf9ohgeeVCpZbaHkx3d6tfUrYRCdUm
+\unrestrict 81V0qfOOTvLL9e8oKhylC09ghXxpb4krgH3RaaH1LuBtQQsgVorgXoD6u10P6ah
 
