@@ -236,3 +236,60 @@ Negativas verificadas: N1 dos jefaturas vigentes rechazadas (23505),
 N2 especialidad duplicada por carrera rechazada (23505), N3 rol OTIS
 aceptado (regresión del dominio), asignaciones/bienes/ambientes intactos
 (9/12/9). Jefes actuales son dato demo (el instituto asigna los reales).
+
+## 8. Adopción de la semántica core de Felipe (2026-09-23, schema 3.2.0)
+
+Objetivo: que esta BD sea la propuesta formal para el proyecto
+intranet-institucional-modular — "mi BD es tu BD + todo lo que falta".
+El core local adopta la semántica y los nombres del core_schema.sql de Felipe
+donde su app los toca, conservando lo superior propio.
+
+### ADOPTADO de Felipe (Fase A, migración 2026-09-23_adopt_felipe_a_core.sql)
+- personas: CHECK sexo M/F/Otro; columna generada dni (=numero_documento,
+  VARCHAR(50): nuestros documentos incluyen Email/Usuario); correo→email_personal
+- usuarios: clave_hash→password_hash; codigo→codigo_institucional; usuario→username;
+  email NOT NULL UNIQUE (backfill desde personas, sintético si faltaba);
+  estado VARCHAR→BOOLEAN; +ultimo_acceso
+- estudiantes: codigo→codigo_estudiante; +periodo_ingreso_id FK (backfill
+  desde primera matrícula real); +condicion CHECK (Regular/Irregular/Egresado/
+  Titulado) — los 3 egresados reales quedaron marcados
+- docentes: +profesion (desde especialidad), grado_academico, condicion
+  (Nombrado/Contratado), carrera_principal_id FK
+- NUEVA core.administrativos (cargo, área) con 3 sembrados desde usuarios staff
+- unidades_didacticas: carrera texto→carrera_id FK REAL (deuda técnica pagada);
+  +horas_semanales; ciclo C1..C6→I..VI (catálogo y matriculas en cascada);
+  tipo_ud→dominio de Felipe (Formativa/Transversal/Empleabilidad)
+- aulas: +aforo (INT, default 35)
+- roles: +Director, +Coordinador (12 totales)
+- auditoria_logs: +usuario_id FK (36 registros vinculados), modulo, entidad,
+  detalle_json JSONB, ip — los 53 históricos preservados
+
+### CONSERVADO nuestro (lo superior)
+- tipo_documento+numero_documento (el dni es columna GENERADA, no reemplazo)
+- BIGINT IDENTITY (serial es tipo deprecado), creado/actualizado con triggers
+- carrera/ciclo/turno en matriculas (3NF: el ciclo cambia por semestre)
+- turnos/ciclos como CATÁLOGOS con FK (vs columnas sueltas)
+- practicantes (EFSRT real), flujo de foto completo, distrito
+- password_hash SIN default '123456' (su default es mala práctica)
+- roles operativos: Soporte, Practicante, Enfermería, Psicología, OTIS
+
+### Fase B (2026-09-23_adopt_felipe_b_seguridad.sql)
+- mod08 adopta el mod00 de Felipe: logs_acceso (probado con intento fallido),
+  tokens_recuperacion, politicas_seguridad (1 fila activa). mod08 queda con
+  4 tablas: sesiones + las 3 de seguridad operativa.
+- esquema `academico` FORMALIZADO como módulo compartido de largo plazo
+  (Opción 2, decisión del usuario): notas/evaluaciones/silabos/prerrequisitos/
+  cursos externos/certificados. COMMENT ON SCHEMA como manifiesto. Los módulos
+  consumen por nombre (mod02 lee academico.notas si lo necesita).
+
+### Verificación (ambas fases)
+5/5 negativas: sexo fuera de dominio, email duplicado, condicion inválida,
+carrera_id inexistente, login fallido registrado. 17 columnas de Felipe
+presentes. 84 tablas totales. Acentos de roles pendientes de negociación con
+Felipe (su app filtra 'Secretaria'/'Tesoreria' sin acentos).
+
+### Posición para la propuesta (jueves)
+Esta BD = core de Felipe + todo lo que su proyecto aún no tiene (68 tablas de
+módulos con diseños de 3 equipos integrados, whatsapp, DPI, inventario,
+tópico). Su seed corre encima sin cambios. Staging separado para subir a su
+servidor cuando se coordine.

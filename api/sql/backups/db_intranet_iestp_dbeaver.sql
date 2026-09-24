@@ -26,6 +26,16 @@ CREATE SCHEMA academico;
 
 
 --
+-- Name: SCHEMA academico; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA academico IS 'Módulo compartido de registro académico transversal: notas, evaluaciones,
+silabos, prerrequisitos de malla, cursos y certificados externos. Sin dueño
+único de equipo: cada módulo consume por nombre (academico.notas, ...).
+Decisión: reunión 2026-09-23 (Opción 2 — módulo formal de largo plazo).';
+
+
+--
 -- Name: core; Type: SCHEMA; Schema: -; Owner: -
 --
 
@@ -520,9 +530,12 @@ CREATE TABLE core.unidades_didacticas (
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
     tipo_ud character varying(25) DEFAULT 'Técnico Profesional'::character varying,
     id bigint NOT NULL,
+    carrera_id bigint,
+    horas_semanales integer DEFAULT 4 NOT NULL,
+    CONSTRAINT chk_ud_ciclo CHECK (((ciclo)::text = ANY ((ARRAY['I'::character varying, 'II'::character varying, 'III'::character varying, 'IV'::character varying, 'V'::character varying, 'VI'::character varying])::text[]))),
     CONSTRAINT chk_ud_creditos CHECK ((creditos >= 0)),
     CONSTRAINT chk_ud_estado CHECK (((estado)::text = ANY (ARRAY[('Activo'::character varying)::text, ('Inactivo'::character varying)::text]))),
-    CONSTRAINT chk_ud_tipo CHECK (((tipo_ud)::text = ANY (ARRAY[('Transversal'::character varying)::text, ('Técnico Profesional'::character varying)::text])))
+    CONSTRAINT chk_ud_tipo CHECK (((tipo_ud)::text = ANY ((ARRAY['Formativa'::character varying, 'Transversal'::character varying, 'Empleabilidad'::character varying])::text[])))
 );
 
 
@@ -541,6 +554,35 @@ CREATE VIEW academico.vw_promedio_ponderado AS
 
 
 --
+-- Name: administrativos; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.administrativos (
+    id bigint NOT NULL,
+    persona_id bigint NOT NULL,
+    codigo_staff character varying(30) NOT NULL,
+    cargo character varying(100) NOT NULL,
+    area character varying(100) NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    actualizado timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: administrativos_id_seq; Type: SEQUENCE; Schema: core; Owner: -
+--
+
+ALTER TABLE core.administrativos ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME core.administrativos_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: auditoria_logs; Type: TABLE; Schema: core; Owner: -
 --
 
@@ -551,7 +593,12 @@ CREATE TABLE core.auditoria_logs (
     usuario_cod character varying(20),
     rol character varying(20),
     accion character varying(120) CONSTRAINT bitacora_accion_not_null NOT NULL,
-    detalle character varying(500)
+    detalle character varying(500),
+    usuario_id bigint,
+    modulo character varying(50),
+    entidad character varying(50),
+    detalle_json jsonb,
+    ip character varying(45)
 );
 
 
@@ -575,7 +622,8 @@ CREATE TABLE core.aulas (
     creado timestamp with time zone DEFAULT now() NOT NULL,
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
     ubicacion character varying(100),
-    responsable_cod character varying(20)
+    responsable_cod character varying(20),
+    aforo integer DEFAULT 35 NOT NULL
 );
 
 
@@ -660,7 +708,12 @@ CREATE TABLE core.docentes (
     especialidad character varying(120),
     creado timestamp with time zone DEFAULT now() NOT NULL,
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
-    id bigint NOT NULL
+    id bigint NOT NULL,
+    profesion character varying(150),
+    grado_academico character varying(100) DEFAULT 'Licenciado / Ingeniero'::character varying NOT NULL,
+    condicion character varying(15) DEFAULT 'Contratado'::character varying NOT NULL,
+    carrera_principal_id bigint,
+    CONSTRAINT chk_doc_condicion CHECK (((condicion)::text = ANY ((ARRAY['Nombrado'::character varying, 'Contratado'::character varying])::text[])))
 );
 
 
@@ -683,7 +736,7 @@ ALTER TABLE core.docentes ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 --
 
 CREATE TABLE core.estudiantes (
-    codigo character varying(20) NOT NULL,
+    codigo_estudiante character varying(20) CONSTRAINT estudiantes_codigo_not_null NOT NULL,
     persona_id bigint NOT NULL,
     estado_civil character varying(20),
     ocupacion character varying(100),
@@ -694,6 +747,9 @@ CREATE TABLE core.estudiantes (
     creado timestamp with time zone DEFAULT now() NOT NULL,
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
     id bigint NOT NULL,
+    periodo_ingreso_id bigint,
+    condicion character varying(15) DEFAULT 'Regular'::character varying NOT NULL,
+    CONSTRAINT chk_est_condicion CHECK (((condicion)::text = ANY ((ARRAY['Regular'::character varying, 'Irregular'::character varying, 'Egresado'::character varying, 'Titulado'::character varying])::text[]))),
     CONSTRAINT chk_estudiantes_fotoestado CHECK (((foto_estado)::text = ANY (ARRAY[('Sin foto'::character varying)::text, ('Pendiente'::character varying)::text, ('Aprobada'::character varying)::text, ('Rechazada'::character varying)::text]))),
     CONSTRAINT chk_estudiantes_reintentos CHECK (((reintentos_foto >= 0) AND (reintentos_foto <= 3)))
 );
@@ -747,10 +803,11 @@ CREATE TABLE core.personas (
     direccion character varying(255),
     distrito character varying(100),
     telefono character varying(30),
-    correo character varying(120),
+    email_personal character varying(120),
     creado timestamp with time zone DEFAULT now() NOT NULL,
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT chk_personas_sexo CHECK (((sexo IS NULL) OR (sexo = ANY (ARRAY[('M'::bpchar)::text, ('F'::bpchar)::text]))))
+    dni character varying(50) GENERATED ALWAYS AS (numero_documento) STORED,
+    CONSTRAINT chk_personas_sexo CHECK ((sexo = ANY (ARRAY['M'::text, 'F'::text, 'Otro'::text])))
 );
 
 
@@ -904,17 +961,18 @@ ALTER SEQUENCE core.usuario_roles_id_seq OWNED BY core.usuario_roles.id;
 --
 
 CREATE TABLE core.usuarios (
-    codigo character varying(20) NOT NULL,
+    codigo_institucional character varying(20) CONSTRAINT usuarios_codigo_not_null NOT NULL,
     persona_id bigint NOT NULL,
-    usuario public.citext NOT NULL,
-    clave_hash character varying(255) NOT NULL,
+    username public.citext CONSTRAINT usuarios_usuario_not_null NOT NULL,
+    password_hash character varying(255) CONSTRAINT usuarios_clave_hash_not_null NOT NULL,
     rol character varying(20) NOT NULL,
     nombre character varying(120) NOT NULL,
-    estado character varying(20) DEFAULT 'Activo'::character varying NOT NULL,
     creado timestamp with time zone DEFAULT now() NOT NULL,
     actualizado timestamp with time zone DEFAULT now() NOT NULL,
     id bigint NOT NULL,
-    CONSTRAINT chk_usuarios_estado CHECK (((estado)::text = ANY (ARRAY[('Activo'::character varying)::text, ('Inactivo'::character varying)::text]))),
+    email character varying(150) NOT NULL,
+    estado boolean DEFAULT true NOT NULL,
+    ultimo_acceso timestamp with time zone,
     CONSTRAINT chk_usuarios_rol CHECK (((rol)::text = ANY ((ARRAY['Administrador'::character varying, 'Secretaría'::character varying, 'Tesorería'::character varying, 'Estudiante'::character varying, 'Docente'::character varying, 'Soporte'::character varying, 'Practicante'::character varying, 'Enfermería'::character varying, 'Psicología'::character varying, 'OTIS'::character varying])::text[])))
 );
 
@@ -2085,7 +2143,7 @@ CREATE VIEW mod06.vw_expedientes AS
            FROM mod06.expedientes_detalle d
           WHERE (((d.expediente)::text = (e.codigo)::text) AND ((d.estado)::text <> 'Validado'::text))) AS pendientes
    FROM (((mod06.expedientes e
-     JOIN core.estudiantes es ON (((es.codigo)::text = (e.estudiante)::text)))
+     JOIN core.estudiantes es ON (((es.codigo_estudiante)::text = (e.estudiante)::text)))
      JOIN core.personas p ON ((p.id = es.persona_id)))
      JOIN core.carreras c ON (((c.codigo)::text = (e.carrera)::text)));
 
@@ -2141,6 +2199,65 @@ CREATE VIEW mod07.vw_encuesta_participacion AS
 
 
 --
+-- Name: logs_acceso; Type: TABLE; Schema: mod08; Owner: -
+--
+
+CREATE TABLE mod08.logs_acceso (
+    id bigint NOT NULL,
+    usuario_id bigint,
+    identificador character varying(50) NOT NULL,
+    ip_origen character varying(45) NOT NULL,
+    user_agent text,
+    exitoso boolean DEFAULT true NOT NULL,
+    motivo_fallo character varying(100),
+    fecha_acceso timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: logs_acceso_id_seq; Type: SEQUENCE; Schema: mod08; Owner: -
+--
+
+ALTER TABLE mod08.logs_acceso ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME mod08.logs_acceso_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: politicas_seguridad; Type: TABLE; Schema: mod08; Owner: -
+--
+
+CREATE TABLE mod08.politicas_seguridad (
+    id bigint NOT NULL,
+    max_intentos_fallidos integer DEFAULT 5 NOT NULL,
+    tiempo_bloqueo_minutos integer DEFAULT 15 NOT NULL,
+    longitud_minima_password integer DEFAULT 8 NOT NULL,
+    requiere_caracter_especial boolean DEFAULT false NOT NULL,
+    dias_expiracion_password integer DEFAULT 90 NOT NULL,
+    actualizado_en timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: politicas_seguridad_id_seq; Type: SEQUENCE; Schema: mod08; Owner: -
+--
+
+ALTER TABLE mod08.politicas_seguridad ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME mod08.politicas_seguridad_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: sesiones; Type: TABLE; Schema: mod08; Owner: -
 --
 
@@ -2149,6 +2266,34 @@ CREATE TABLE mod08.sesiones (
     usuario_cod character varying(20) NOT NULL,
     creado timestamp with time zone DEFAULT now() NOT NULL,
     expira timestamp with time zone NOT NULL
+);
+
+
+--
+-- Name: tokens_recuperacion; Type: TABLE; Schema: mod08; Owner: -
+--
+
+CREATE TABLE mod08.tokens_recuperacion (
+    id bigint NOT NULL,
+    usuario_id bigint NOT NULL,
+    token_hash character varying(128) NOT NULL,
+    expira_en timestamp with time zone NOT NULL,
+    usado boolean DEFAULT false NOT NULL,
+    creado_en timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: tokens_recuperacion_id_seq; Type: SEQUENCE; Schema: mod08; Owner: -
+--
+
+ALTER TABLE mod08.tokens_recuperacion ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME mod08.tokens_recuperacion_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -2657,77 +2802,86 @@ INSERT INTO academico.unidades_prerequisitos VALUES ('ADS01', 'MAT01');
 
 
 --
+-- Data for Name: administrativos; Type: TABLE DATA; Schema: core; Owner: -
+--
+
+INSERT INTO core.administrativos OVERRIDING SYSTEM VALUE VALUES (1, 16, 'ADM-U002', 'Staff Secretaría', 'Administración', '2026-09-23 23:54:19.293014-05', '2026-09-23 23:54:19.293014-05');
+INSERT INTO core.administrativos OVERRIDING SYSTEM VALUE VALUES (2, 17, 'ADM-U003', 'Staff Tesorería', 'Administración', '2026-09-23 23:54:19.293014-05', '2026-09-23 23:54:19.293014-05');
+INSERT INTO core.administrativos OVERRIDING SYSTEM VALUE VALUES (3, 18, 'ADM-U006', 'Staff Soporte', 'Administración', '2026-09-23 23:54:19.293014-05', '2026-09-23 23:54:19.293014-05');
+
+
+--
 -- Data for Name: auditoria_logs; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (1, '2026-09-12 09:07:27-05', 'sistema', NULL, '—', 'Instalación', 'Datos iniciales cargados (seed v2.1.0 — 3NF personas)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (2, '2026-09-12 09:07:29-05', 'admin', NULL, 'Administrador', 'Iniciar sesión', 'Rol: Administrador');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (3, '2026-09-12 09:07:29-05', 'secretaria', NULL, 'Secretaría', 'Iniciar sesión', 'Rol: Secretaría');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (4, '2026-09-12 09:07:29-05', 'tesoreria', NULL, 'Tesorería', 'Iniciar sesión', 'Rol: Tesorería');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (5, '2026-09-12 09:07:29-05', '74296138', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (6, '2026-09-12 09:07:30-05', 'docente', NULL, 'Docente', 'Iniciar sesión', 'Rol: Docente');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (7, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Iniciar trámite de matrícula', 'MAT-2026I-004 — E0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (8, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Subir voucher', 'R0007 — E0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (9, '2026-09-12 09:07:30-05', 'tesoreria', 'U003', 'Tesorería', 'Aprobar voucher', 'R0007 — E0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (10, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Aprobar foto', 'E0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (11, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Conformidad final de matrícula', 'MAT-2026I-004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (12, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Cambio de turno aplicado', 'MAT-2026I-003: N → M');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (13, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Actualizar trámite', 'T0003 → Aprobado');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (14, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Solicitar trámite', 'T0006 — Carné de Medio Pasaje (E0001)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (15, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Emitir carné de medio pasaje', 'CMP-002 — E0001 (Renovación)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (16, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Actualizar trámite', 'T0006 → Aprobado');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (17, '2026-09-12 09:07:30-05', 'docente', 'U005', 'Docente', 'Guardar nota', 'N0008 E0001 ADS01 15');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (18, '2026-09-12 09:07:30-05', 'docente', 'U005', 'Docente', 'Guardar nota', 'N0009 E0002 ADS01 9');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (19, '2026-09-12 09:07:30-05', '74296138', 'U004', 'Estudiante', 'Responder encuesta', 'ENC01');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (20, '2026-09-12 09:07:31-05', 'docente', 'U005', 'Docente', 'Actualizar evaluación', 'EV0001 Parcial 1 2026-05-20');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (21, '2026-09-12 09:07:31-05', 'soporte', NULL, 'Soporte', 'Iniciar sesión', 'Rol: Soporte');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (22, '2026-09-12 09:07:31-05', '71112233', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (23, '2026-09-12 09:07:31-05', '74296138', 'U004', 'Estudiante', 'Registrar reserva equipo', 'RES-0004 — LAP-0001 2026-12-01');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (24, '2026-09-12 09:07:31-05', '71112233', 'U007', 'Practicante', 'Actualizar reserva', 'RES-0004 → Aprobada');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (25, '2026-09-12 09:07:31-05', '71112233', 'U007', 'Practicante', 'Actualizar reserva', 'RES-0004 → Devuelta');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (26, '2026-09-12 09:07:32-05', 'docente', 'U005', 'Docente', 'Reportar incidencia', 'INC-0004 — EQ-0001 (Software)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (27, '2026-09-12 09:07:32-05', '71112233', 'U007', 'Practicante', 'Tomar incidencia', 'INC-0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (28, '2026-09-12 09:07:32-05', '71112233', 'U007', 'Practicante', 'Resolver incidencia', 'INC-0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (29, '2026-09-12 09:07:32-05', '74296138', 'U004', 'Estudiante', 'Publicar proyecto', 'PRJ-0004 — Proyecto E2E');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (30, '2026-09-12 09:07:32-05', 'secretaria', 'U002', 'Secretaría', 'Aprobar proyecto', 'PRJ-0004');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (31, '2026-09-12 09:07:32-05', 'soporte', 'U006', 'Soporte', 'Registrar practicante', 'P002');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (32, '2026-09-12 09:07:32-05', '71234599', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (33, '2026-09-12 09:07:33-05', '71112233', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (34, '2026-09-12 09:07:33-05', 'soporte', NULL, 'Soporte', 'Iniciar sesión', 'Rol: Soporte');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (35, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Marcar asistencia', 'ASP-0004 salida 09:07:33 (Salida)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (36, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar justificación', 'JUS-0004 — P001 2026-09-02');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (37, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Revisar justificación', 'JUS-0004 → Aprobada');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (38, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Validar emergencia', 'AEM-0003 → Validada');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (39, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar préstamo', 'PRE-0005 — LAP-0002 a E0001');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (40, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Devolver préstamo', 'PRE-0005 — LAP-0002');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (41, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar préstamo', 'PRE-0006 — PRO-0001 a E0001');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (42, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Devolver préstamo', 'PRE-0006 — PRO-0001');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (43, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Confirmar egreso', 'EGR-0003 — E0012 CON prom 16.00 (estado → egresado, sin cambio de rol)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (44, '2026-09-12 09:07:34-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (45, '2026-09-12 09:07:34-05', '71893456', 'U008', 'Estudiante', 'Reportar seguimiento', 'SEG-0005 — EGR-0001 Trabajando');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (46, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Enviar aviso', 'AVI-0005 — Docente (1 entregas)');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (47, '2026-09-12 09:07:34-05', 'docente', 'U005', 'Docente', 'Leer aviso', 'AVI-0005');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (48, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Retirar aviso', 'AVI-0005');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (49, '2026-09-12 09:17:37-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (50, '2026-09-12 09:17:37-05', '71893456', NULL, 'Estudiante', 'Cerrar sesión', '');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (51, '2026-09-12 09:26:05-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (52, '2026-09-12 09:28:03-05', '71893456', NULL, 'Estudiante', 'Cerrar sesión', '');
-INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (53, '2026-09-12 09:28:08-05', 'secretaria', NULL, 'Secretaría', 'Iniciar sesión', 'Rol: Secretaría');
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (1, '2026-09-12 09:07:27-05', 'sistema', NULL, '—', 'Instalación', 'Datos iniciales cargados (seed v2.1.0 — 3NF personas)', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (2, '2026-09-12 09:07:29-05', 'admin', NULL, 'Administrador', 'Iniciar sesión', 'Rol: Administrador', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (3, '2026-09-12 09:07:29-05', 'secretaria', NULL, 'Secretaría', 'Iniciar sesión', 'Rol: Secretaría', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (4, '2026-09-12 09:07:29-05', 'tesoreria', NULL, 'Tesorería', 'Iniciar sesión', 'Rol: Tesorería', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (5, '2026-09-12 09:07:29-05', '74296138', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (6, '2026-09-12 09:07:30-05', 'docente', NULL, 'Docente', 'Iniciar sesión', 'Rol: Docente', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (7, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Iniciar trámite de matrícula', 'MAT-2026I-004 — E0004', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (8, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Subir voucher', 'R0007 — E0004', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (9, '2026-09-12 09:07:30-05', 'tesoreria', 'U003', 'Tesorería', 'Aprobar voucher', 'R0007 — E0004', 3, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (10, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Aprobar foto', 'E0004', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (11, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Conformidad final de matrícula', 'MAT-2026I-004', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (12, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Cambio de turno aplicado', 'MAT-2026I-003: N → M', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (13, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Actualizar trámite', 'T0003 → Aprobado', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (14, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Solicitar trámite', 'T0006 — Carné de Medio Pasaje (E0001)', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (15, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Emitir carné de medio pasaje', 'CMP-002 — E0001 (Renovación)', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (16, '2026-09-12 09:07:30-05', 'secretaria', 'U002', 'Secretaría', 'Actualizar trámite', 'T0006 → Aprobado', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (17, '2026-09-12 09:07:30-05', 'docente', 'U005', 'Docente', 'Guardar nota', 'N0008 E0001 ADS01 15', 5, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (18, '2026-09-12 09:07:30-05', 'docente', 'U005', 'Docente', 'Guardar nota', 'N0009 E0002 ADS01 9', 5, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (50, '2026-09-12 09:17:37-05', '71893456', NULL, 'Estudiante', 'Cerrar sesión', '', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (19, '2026-09-12 09:07:30-05', '74296138', 'U004', 'Estudiante', 'Responder encuesta', 'ENC01', 4, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (20, '2026-09-12 09:07:31-05', 'docente', 'U005', 'Docente', 'Actualizar evaluación', 'EV0001 Parcial 1 2026-05-20', 5, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (21, '2026-09-12 09:07:31-05', 'soporte', NULL, 'Soporte', 'Iniciar sesión', 'Rol: Soporte', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (22, '2026-09-12 09:07:31-05', '71112233', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (23, '2026-09-12 09:07:31-05', '74296138', 'U004', 'Estudiante', 'Registrar reserva equipo', 'RES-0004 — LAP-0001 2026-12-01', 4, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (24, '2026-09-12 09:07:31-05', '71112233', 'U007', 'Practicante', 'Actualizar reserva', 'RES-0004 → Aprobada', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (25, '2026-09-12 09:07:31-05', '71112233', 'U007', 'Practicante', 'Actualizar reserva', 'RES-0004 → Devuelta', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (26, '2026-09-12 09:07:32-05', 'docente', 'U005', 'Docente', 'Reportar incidencia', 'INC-0004 — EQ-0001 (Software)', 5, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (27, '2026-09-12 09:07:32-05', '71112233', 'U007', 'Practicante', 'Tomar incidencia', 'INC-0004', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (28, '2026-09-12 09:07:32-05', '71112233', 'U007', 'Practicante', 'Resolver incidencia', 'INC-0004', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (29, '2026-09-12 09:07:32-05', '74296138', 'U004', 'Estudiante', 'Publicar proyecto', 'PRJ-0004 — Proyecto E2E', 4, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (30, '2026-09-12 09:07:32-05', 'secretaria', 'U002', 'Secretaría', 'Aprobar proyecto', 'PRJ-0004', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (31, '2026-09-12 09:07:32-05', 'soporte', 'U006', 'Soporte', 'Registrar practicante', 'P002', 6, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (32, '2026-09-12 09:07:32-05', '71234599', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (33, '2026-09-12 09:07:33-05', '71112233', NULL, 'Practicante', 'Iniciar sesión', 'Rol: Practicante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (34, '2026-09-12 09:07:33-05', 'soporte', NULL, 'Soporte', 'Iniciar sesión', 'Rol: Soporte', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (35, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Marcar asistencia', 'ASP-0004 salida 09:07:33 (Salida)', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (36, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar justificación', 'JUS-0004 — P001 2026-09-02', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (37, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Revisar justificación', 'JUS-0004 → Aprobada', 6, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (38, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Validar emergencia', 'AEM-0003 → Validada', 6, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (39, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar préstamo', 'PRE-0005 — LAP-0002 a E0001', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (40, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Devolver préstamo', 'PRE-0005 — LAP-0002', 6, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (41, '2026-09-12 09:07:33-05', '71112233', 'U007', 'Practicante', 'Registrar préstamo', 'PRE-0006 — PRO-0001 a E0001', 7, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (42, '2026-09-12 09:07:33-05', 'soporte', 'U006', 'Soporte', 'Devolver préstamo', 'PRE-0006 — PRO-0001', 6, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (43, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Confirmar egreso', 'EGR-0003 — E0012 CON prom 16.00 (estado → egresado, sin cambio de rol)', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (44, '2026-09-12 09:07:34-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (45, '2026-09-12 09:07:34-05', '71893456', 'U008', 'Estudiante', 'Reportar seguimiento', 'SEG-0005 — EGR-0001 Trabajando', 8, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (46, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Enviar aviso', 'AVI-0005 — Docente (1 entregas)', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (47, '2026-09-12 09:07:34-05', 'docente', 'U005', 'Docente', 'Leer aviso', 'AVI-0005', 5, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (48, '2026-09-12 09:07:34-05', 'secretaria', 'U002', 'Secretaría', 'Retirar aviso', 'AVI-0005', 2, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (49, '2026-09-12 09:17:37-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (51, '2026-09-12 09:26:05-05', '71893456', NULL, 'Estudiante', 'Iniciar sesión', 'Rol: Estudiante', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (52, '2026-09-12 09:28:03-05', '71893456', NULL, 'Estudiante', 'Cerrar sesión', '', NULL, NULL, NULL, NULL, NULL);
+INSERT INTO core.auditoria_logs OVERRIDING SYSTEM VALUE VALUES (53, '2026-09-12 09:28:08-05', 'secretaria', NULL, 'Secretaría', 'Iniciar sesión', 'Rol: Secretaría', NULL, NULL, NULL, NULL, NULL);
 
 
 --
 -- Data for Name: aulas; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (25, 'A-102', 'A-102', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (26, 'A-103', 'A-103', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (27, 'A-201', 'A-201', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (28, 'A-104', 'A-104', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (29, 'B-101', 'B-101', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (30, 'Cancha', 'Cancha', 'Instalación deportiva', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL);
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (37, 'LB1', 'Laboratorio de Cómputo 1', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón A - 1er piso', 'U006');
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (38, 'LB2', 'Laboratorio de Cómputo 2', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón A - 2do piso', 'U006');
-INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (39, 'LB5', 'Laboratorio de Cómputo 5', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón B - 1er piso', 'U006');
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (25, 'A-102', 'A-102', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (26, 'A-103', 'A-103', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (27, 'A-201', 'A-201', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (28, 'A-104', 'A-104', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (29, 'B-101', 'B-101', 'Aula', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (30, 'Cancha', 'Cancha', 'Instalación deportiva', true, '2026-09-21 21:30:55.305218-05', '2026-09-21 21:30:55.305218-05', NULL, NULL, 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (37, 'LB1', 'Laboratorio de Cómputo 1', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón A - 1er piso', 'U006', 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (38, 'LB2', 'Laboratorio de Cómputo 2', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón A - 2do piso', 'U006', 35);
+INSERT INTO core.aulas OVERRIDING SYSTEM VALUE VALUES (39, 'LB5', 'Laboratorio de Cómputo 5', 'Laboratorio_Computo', true, '2026-09-23 15:08:15.628755-05', '2026-09-23 15:08:15.628755-05', 'Pabellón B - 1er piso', 'U006', 35);
 
 
 --
@@ -2745,38 +2899,38 @@ INSERT INTO core.carreras OVERRIDING SYSTEM VALUE VALUES ('CON', 'Contabilidad',
 -- Data for Name: ciclos; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.ciclos VALUES ('C1', '1° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.ciclos VALUES ('C2', '2° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.ciclos VALUES ('C3', '3° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.ciclos VALUES ('C4', '4° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.ciclos VALUES ('C5', '5° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.ciclos VALUES ('C6', '6° ciclo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('I', 'Ciclo I', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('II', 'Ciclo II', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('III', 'Ciclo III', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('IV', 'Ciclo IV', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('V', 'Ciclo V', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO core.ciclos VALUES ('VI', 'Ciclo VI', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
 
 
 --
 -- Data for Name: docentes; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.docentes OVERRIDING SYSTEM VALUE VALUES ('D001', 13, 'U005', 'Desarrollo de Software', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 1);
-INSERT INTO core.docentes OVERRIDING SYSTEM VALUE VALUES ('D002', 14, NULL, 'Matemática', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 2);
+INSERT INTO core.docentes OVERRIDING SYSTEM VALUE VALUES ('D001', 13, 'U005', 'Desarrollo de Software', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 1, 'Desarrollo de Software', 'Licenciado / Ingeniero', 'Contratado', NULL);
+INSERT INTO core.docentes OVERRIDING SYSTEM VALUE VALUES ('D002', 14, NULL, 'Matemática', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 2, 'Matemática', 'Licenciado / Ingeniero', 'Contratado', NULL);
 
 
 --
 -- Data for Name: estudiantes; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0001', 1, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 1);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0002', 2, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 2);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0003', 3, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 3);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0004', 4, 'Soltero(a)', 'Estudiante', 'Aprobada', NULL, 0, '2026-09-12', '2026-09-12 09:07:26-05', '2026-09-12 09:07:30-05', 4);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0005', 5, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 5);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0006', 6, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 6);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0007', 7, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 7);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0008', 8, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 8);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0009', 9, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 9);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0010', 10, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 10);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0011', 11, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 11);
-INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0012', 12, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 12);
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0002', 2, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 2, 2, 'Egresado');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0012', 12, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 12, 2, 'Egresado');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0005', 5, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 5, 2, 'Egresado');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0007', 7, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 7, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0008', 8, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 8, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0009', 9, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 9, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0010', 10, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 10, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0011', 11, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 11, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0001', 1, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 1, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0003', 3, 'Soltero(a)', 'Trabaja', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 3, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0004', 4, 'Soltero(a)', 'Estudiante', 'Aprobada', NULL, 0, '2026-09-12', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 4, 2, 'Regular');
+INSERT INTO core.estudiantes OVERRIDING SYSTEM VALUE VALUES ('E0006', 6, 'Soltero(a)', 'Estudiante', 'Sin foto', NULL, 0, NULL, '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 6, 2, 'Regular');
 
 
 --
@@ -2792,26 +2946,26 @@ INSERT INTO core.periodos_academicos OVERRIDING SYSTEM VALUE VALUES ('2026-II', 
 -- Data for Name: personas; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (1, 'DNI', '74296138', 'Espinoza', 'Carlos Ismael', 'M', '1998-03-15', 'Av. Los Próceres 1250', 'San Juan de Lurigancho', '97429613', 'carlosismael.espinoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (2, 'DNI', '71893456', 'Flores Soto', 'María', 'F', '1999-07-22', 'Jr. Lima 455', 'Cercado de Lima', '97189345', 'maria.flores@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (3, 'DNI', '70456123', 'Rojas Vega', 'Carlos', 'M', '2000-11-02', 'Av. Brasil 2100', 'Magdalena del Mar', '97045612', 'carlos.rojas@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (4, 'DNI', '73451209', 'Huamán Ccahuana', 'Rosa', 'F', '1997-01-30', 'Calle Las Begonias 320', 'Jesús María', '97345120', 'rosa.huaman@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (5, 'DNI', '74567890', 'Torres Apaza', 'Luis', 'M', '2001-05-18', 'Av. Aviación 3500', 'San Borja', '97456789', 'luis.torres@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (6, 'DNI', '75678901', 'Mendoza Ríos', 'Ana', 'F', '2000-09-09', 'Jr. Huancavelica 210', 'Cercado de Lima', '97567890', 'ana.mendoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (7, 'DNI', '76789012', 'Cruz Ramos', 'Diego', 'M', '1999-12-25', 'Av. Túpac Amaru 890', 'Comas', '97678901', 'diego.cruz@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (8, 'DNI', '77890123', 'Paredes Linares', 'Gabriela', 'F', '2002-02-14', 'Av. Universitaria 1500', 'San Miguel', '97789012', 'gabriela.paredes@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (9, 'DNI', '78901234', 'Salazar Choque', 'Pedro', 'M', '1998-08-08', 'Av. Del Aire 445', 'San Luis', '97890123', 'pedro.salazar@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (10, 'DNI', '79012345', 'Ramírez Nina', 'Sofía', 'F', '2001-06-21', 'Jr. Lampa 780', 'Cercado de Lima', '97901234', 'sofia.ramirez@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (11, 'DNI', '70123456', 'Castillo Tello', 'Marco', 'M', '2000-04-03', 'Av. Sucre 560', 'Los Olivos', '97012345', 'marco.castillo@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (12, 'DNI', '71234590', 'Espinoza Cueto', 'Valeria', 'F', '2002-10-17', 'Av. Bolívar 1215', 'Pueblo Libre', '97123459', 'valeria.espinoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (13, 'Email', 'rquispe@istpargentina.edu.pe', 'Quispe Mamani', 'Roberto', NULL, NULL, NULL, NULL, '987654321', 'rquispe@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (14, 'Email', 'evargas@istpargentina.edu.pe', 'Vargas Ccama', 'Elena', NULL, NULL, NULL, NULL, '987654322', 'evargas@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (15, 'Usuario', 'admin', 'Ramírez Soto', 'Carlos', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (16, 'Usuario', 'secretaria', 'Fernández Rojas', 'Lucía', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (17, 'Usuario', 'tesoreria', 'Quispe Alanoca', 'Marta', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (18, 'DNI', '74561111', 'Ríos Torres', 'Javier', 'M', NULL, NULL, NULL, '94561111', 'jrios@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (19, 'DNI', '71112233', 'García Torres', 'Ana María', 'F', '2004-05-12', 'Av. Argentina 123', 'Cercado de Lima', '91112233', 'agarcia@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (20, 'DNI', '71234599', 'E2E Prac', 'Test', NULL, NULL, NULL, NULL, NULL, 'e2e@t.pe', '2026-09-12 09:07:32-05', '2026-09-12 09:07:32-05');
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (1, 'DNI', '74296138', 'Espinoza', 'Carlos Ismael', 'M', '1998-03-15', 'Av. Los Próceres 1250', 'San Juan de Lurigancho', '97429613', 'carlosismael.espinoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (2, 'DNI', '71893456', 'Flores Soto', 'María', 'F', '1999-07-22', 'Jr. Lima 455', 'Cercado de Lima', '97189345', 'maria.flores@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (3, 'DNI', '70456123', 'Rojas Vega', 'Carlos', 'M', '2000-11-02', 'Av. Brasil 2100', 'Magdalena del Mar', '97045612', 'carlos.rojas@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (4, 'DNI', '73451209', 'Huamán Ccahuana', 'Rosa', 'F', '1997-01-30', 'Calle Las Begonias 320', 'Jesús María', '97345120', 'rosa.huaman@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (5, 'DNI', '74567890', 'Torres Apaza', 'Luis', 'M', '2001-05-18', 'Av. Aviación 3500', 'San Borja', '97456789', 'luis.torres@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (6, 'DNI', '75678901', 'Mendoza Ríos', 'Ana', 'F', '2000-09-09', 'Jr. Huancavelica 210', 'Cercado de Lima', '97567890', 'ana.mendoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (7, 'DNI', '76789012', 'Cruz Ramos', 'Diego', 'M', '1999-12-25', 'Av. Túpac Amaru 890', 'Comas', '97678901', 'diego.cruz@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (8, 'DNI', '77890123', 'Paredes Linares', 'Gabriela', 'F', '2002-02-14', 'Av. Universitaria 1500', 'San Miguel', '97789012', 'gabriela.paredes@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (9, 'DNI', '78901234', 'Salazar Choque', 'Pedro', 'M', '1998-08-08', 'Av. Del Aire 445', 'San Luis', '97890123', 'pedro.salazar@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (10, 'DNI', '79012345', 'Ramírez Nina', 'Sofía', 'F', '2001-06-21', 'Jr. Lampa 780', 'Cercado de Lima', '97901234', 'sofia.ramirez@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (11, 'DNI', '70123456', 'Castillo Tello', 'Marco', 'M', '2000-04-03', 'Av. Sucre 560', 'Los Olivos', '97012345', 'marco.castillo@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (12, 'DNI', '71234590', 'Espinoza Cueto', 'Valeria', 'F', '2002-10-17', 'Av. Bolívar 1215', 'Pueblo Libre', '97123459', 'valeria.espinoza@gmail.com', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (13, 'Email', 'rquispe@istpargentina.edu.pe', 'Quispe Mamani', 'Roberto', NULL, NULL, NULL, NULL, '987654321', 'rquispe@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (14, 'Email', 'evargas@istpargentina.edu.pe', 'Vargas Ccama', 'Elena', NULL, NULL, NULL, NULL, '987654322', 'evargas@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (15, 'Usuario', 'admin', 'Ramírez Soto', 'Carlos', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (16, 'Usuario', 'secretaria', 'Fernández Rojas', 'Lucía', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (17, 'Usuario', 'tesoreria', 'Quispe Alanoca', 'Marta', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (18, 'DNI', '74561111', 'Ríos Torres', 'Javier', 'M', NULL, NULL, NULL, '94561111', 'jrios@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (19, 'DNI', '71112233', 'García Torres', 'Ana María', 'F', '2004-05-12', 'Av. Argentina 123', 'Cercado de Lima', '91112233', 'agarcia@istpargentina.edu.pe', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', DEFAULT);
+INSERT INTO core.personas OVERRIDING SYSTEM VALUE VALUES (20, 'DNI', '71234599', 'E2E Prac', 'Test', NULL, NULL, NULL, NULL, NULL, 'e2e@t.pe', '2026-09-12 09:07:32-05', '2026-09-12 09:07:32-05', DEFAULT);
 
 
 --
@@ -2836,6 +2990,8 @@ INSERT INTO core.roles VALUES (7, 'Practicante', 'Practicante de soporte');
 INSERT INTO core.roles VALUES (8, 'Enfermería', 'Atención en tópico');
 INSERT INTO core.roles VALUES (9, 'Psicología', 'Atención psicológica');
 INSERT INTO core.roles VALUES (14, 'OTIS', 'Área técnica: mantenimiento, reparación y estado de equipos');
+INSERT INTO core.roles VALUES (15, 'Director', 'Dirección General Institucional');
+INSERT INTO core.roles VALUES (16, 'Coordinador', 'Coordinación Académica de Área / Carrera');
 
 
 --
@@ -2850,25 +3006,25 @@ INSERT INTO core.turnos VALUES ('N', 'Nocturno', '16:30 - 22:30', '2026-09-12 09
 -- Data for Name: unidades_didacticas; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('CFD01', 'Cultura Física y Deportes', 'CEI', 'C1', 2, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Transversal', 1);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('COM01', 'Comunicación', 'CEI', 'C1', 3, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Transversal', 2);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('ING01', 'Inglés I', 'CEI', 'C1', 2, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Transversal', 3);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('MAT01', 'Matemática Básica', 'CEI', 'C1', 3, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Transversal', 4);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('ADS01', 'Algorítmica y Estructura de Datos', 'CEI', 'C2', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 5);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('CON01', 'Contabilidad General', 'CON', 'C1', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 6);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('PR02', 'Programación II', 'CEI', 'C2', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 7);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI01', 'Fundamentos de Programación', 'DSI', 'C1', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 8);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI02', 'Bases de Datos Relacionales', 'DSI', 'C2', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 9);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI03', 'Desarrollo Web Full Stack', 'DSI', 'C3', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 10);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI04', 'Desarrollo de Aplicaciones Móviles', 'DSI', 'C4', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 11);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI05', 'Ciberseguridad y Redes', 'DSI', 'C5', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 12);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI06', 'Proyecto de Investigación Aplicada', 'DSI', 'C6', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 13);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA01', 'Gestión Empresarial', 'GA', 'C1', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 14);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA02', 'Logística Integral', 'GA', 'C2', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 15);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA03', 'Gestión de Recursos Humanos', 'GA', 'C3', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 16);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA04', 'Analítica de Datos para la Gestión', 'GA', 'C4', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 17);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA05', 'Transformación Digital Organizacional', 'GA', 'C5', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 18);
-INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA06', 'Proyecto de Emprendimiento', 'GA', 'C6', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-14 17:52:51.713797-05', 'Técnico Profesional', 19);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('CFD01', 'Cultura Física y Deportes', 'CEI', 'I', 2, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Transversal', 1, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('COM01', 'Comunicación', 'CEI', 'I', 3, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Transversal', 2, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('ING01', 'Inglés I', 'CEI', 'I', 2, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Transversal', 3, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('MAT01', 'Matemática Básica', 'CEI', 'I', 3, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Transversal', 4, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('ADS01', 'Algorítmica y Estructura de Datos', 'CEI', 'II', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 5, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('CON01', 'Contabilidad General', 'CON', 'I', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 6, 5, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('PR02', 'Programación II', 'CEI', 'II', 4, 'Activo', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 7, 4, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI01', 'Fundamentos de Programación', 'DSI', 'I', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 8, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI02', 'Bases de Datos Relacionales', 'DSI', 'II', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 9, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI03', 'Desarrollo Web Full Stack', 'DSI', 'III', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 10, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI04', 'Desarrollo de Aplicaciones Móviles', 'DSI', 'IV', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 11, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI05', 'Ciberseguridad y Redes', 'DSI', 'V', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 12, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('DSI06', 'Proyecto de Investigación Aplicada', 'DSI', 'VI', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 13, 1, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA01', 'Gestión Empresarial', 'GA', 'I', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 14, 2, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA02', 'Logística Integral', 'GA', 'II', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 15, 2, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA03', 'Gestión de Recursos Humanos', 'GA', 'III', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 16, 2, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA04', 'Analítica de Datos para la Gestión', 'GA', 'IV', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 17, 2, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA05', 'Transformación Digital Organizacional', 'GA', 'V', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 18, 2, 4);
+INSERT INTO core.unidades_didacticas OVERRIDING SYSTEM VALUE VALUES ('GA06', 'Proyecto de Emprendimiento', 'GA', 'VI', 4, 'Activo', '2026-09-14 17:52:51.588208-05', '2026-09-23 23:54:19.293014-05', 'Formativa', 19, 2, 4);
 
 
 --
@@ -2890,15 +3046,15 @@ INSERT INTO core.usuario_roles VALUES (9, 4, 4, '2026-09-23 15:08:15.628755-05',
 -- Data for Name: usuarios; Type: TABLE DATA; Schema: core; Owner: -
 --
 
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U001', 15, 'admin', '$2y$12$PjsqPfxJvw9B8tlzO6Sxs.03vfHslRhHW36z02FWT5kXKNfXrWAk.', 'Administrador', 'Carlos Ramírez Soto', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 1);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U002', 16, 'secretaria', '$2y$12$7C5v5qUWFjaijLZGWIlIUuqMwZyXPpoF3S5M4yaqsFQ3Y5txb5Bxu', 'Secretaría', 'Lucía Fernández Rojas', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 2);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U003', 17, 'tesoreria', '$2y$12$HUI2cMjNmcwJc3sqYPvnI.q15n8nONtBM8o1gUDmxTXR5/Wvf7K/2', 'Tesorería', 'Marta Quispe Alanoca', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 3);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U005', 13, 'docente', '$2y$12$Dbww0dgEUBB0xPQBYv99ZOTaR048z82jUVDfKT1ayZ4/jLShvCqcq', 'Docente', 'Roberto Quispe Mamani', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 5);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U006', 18, 'soporte', '$2y$12$8TD9ybMv2vNc1tDxm622yuIjaMNhP7Hlp.iqKYPaW26t0NkYCtB/W', 'Soporte', 'Javier Ríos Torres', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 6);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U007', 19, '71112233', '$2y$12$mJx3esWB9CdSESm4qRGaE.Tex7q8uN2M0JLnXMRnZbYqvHQ5yOqWa', 'Practicante', 'Ana María García Torres', 'Activo', '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05', 7);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U008', 2, '71893456', '$2y$12$VZLcla2e/NXKtVW0gapTM.xSB9C8Q4blULR7DXHAiXxs/cwkYBcja', 'Estudiante', 'María Flores Soto', 'Activo', '2026-09-12 09:07:28-05', '2026-09-12 09:07:28-05', 8);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U009', 20, '71234599', '$2y$12$zAiqO7XNUEZLUsbBOGVlF.8DnhVf0sfI6Ad7wA6d51CUvnHIH4z5y', 'Practicante', 'Test E2E Prac', 'Activo', '2026-09-12 09:07:32-05', '2026-09-12 09:07:32-05', 9);
-INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U004', 1, '74296138', '$2y$12$ymET3IOXZ6so4JHx4HBYS.PPSg6zoSGCkBliev3IEDxc9nnEQmRpu', 'Estudiante', 'Carlos Ismael Espinoza', 'Activo', '2026-09-12 09:07:26-05', '2026-09-22 14:41:36.26004-05', 4);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U004', 1, '74296138', '$2y$12$ymET3IOXZ6so4JHx4HBYS.PPSg6zoSGCkBliev3IEDxc9nnEQmRpu', 'Estudiante', 'Carlos Ismael Espinoza', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 4, 'carlosismael.espinoza@gmail.com', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U008', 2, '71893456', '$2y$12$VZLcla2e/NXKtVW0gapTM.xSB9C8Q4blULR7DXHAiXxs/cwkYBcja', 'Estudiante', 'María Flores Soto', '2026-09-12 09:07:28-05', '2026-09-23 23:54:19.293014-05', 8, 'maria.flores@gmail.com', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U005', 13, 'docente', '$2y$12$Dbww0dgEUBB0xPQBYv99ZOTaR048z82jUVDfKT1ayZ4/jLShvCqcq', 'Docente', 'Roberto Quispe Mamani', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 5, 'rquispe@istpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U001', 15, 'admin', '$2y$12$PjsqPfxJvw9B8tlzO6Sxs.03vfHslRhHW36z02FWT5kXKNfXrWAk.', 'Administrador', 'Carlos Ramírez Soto', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 1, 'u001@iestpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U002', 16, 'secretaria', '$2y$12$7C5v5qUWFjaijLZGWIlIUuqMwZyXPpoF3S5M4yaqsFQ3Y5txb5Bxu', 'Secretaría', 'Lucía Fernández Rojas', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 2, 'u002@iestpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U003', 17, 'tesoreria', '$2y$12$HUI2cMjNmcwJc3sqYPvnI.q15n8nONtBM8o1gUDmxTXR5/Wvf7K/2', 'Tesorería', 'Marta Quispe Alanoca', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 3, 'u003@iestpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U006', 18, 'soporte', '$2y$12$8TD9ybMv2vNc1tDxm622yuIjaMNhP7Hlp.iqKYPaW26t0NkYCtB/W', 'Soporte', 'Javier Ríos Torres', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 6, 'jrios@istpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U007', 19, '71112233', '$2y$12$mJx3esWB9CdSESm4qRGaE.Tex7q8uN2M0JLnXMRnZbYqvHQ5yOqWa', 'Practicante', 'Ana María García Torres', '2026-09-12 09:07:26-05', '2026-09-23 23:54:19.293014-05', 7, 'agarcia@istpargentina.edu.pe', true, NULL);
+INSERT INTO core.usuarios OVERRIDING SYSTEM VALUE VALUES ('U009', 20, '71234599', '$2y$12$zAiqO7XNUEZLUsbBOGVlF.8DnhVf0sfI6Ad7wA6d51CUvnHIH4z5y', 'Practicante', 'Test E2E Prac', '2026-09-12 09:07:32-05', '2026-09-23 23:54:19.293014-05', 9, 'e2e@t.pe', true, NULL);
 
 
 --
@@ -2919,12 +3075,12 @@ INSERT INTO mod01.carnes VALUES ('CMP-2026I-001', 'T0001', 'E0001', '2026-I', 'N
 -- Data for Name: matriculas; Type: TABLE DATA; Schema: mod01; Owner: -
 --
 
-INSERT INTO mod01.matriculas VALUES ('MAT-2026I-001', '2026-I', 'E0001', 'CEI', 'C1', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-11', 'U002', '2026-03-11', '', NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO mod01.matriculas VALUES ('MAT-2026I-002', '2026-I', 'E0002', 'CON', 'C1', 'N', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-12', 'U002', '2026-03-12', '', NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
-INSERT INTO mod01.matriculas VALUES ('MAT-2026I-003', '2026-I', 'E0003', 'CEI', 'C1', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-13', 'U002', '2026-03-13', '', 'N', '2026-09-12 09:07:26-05', '2026-09-12 09:07:30-05');
-INSERT INTO mod01.matriculas VALUES ('MAT-2026I-004', '2026-I', 'E0004', 'CEI', 'C1', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-09-12', 'U002', '2026-09-12', '', NULL, '2026-09-12 09:07:30-05', '2026-09-12 09:07:30-05');
-INSERT INTO mod01.matriculas VALUES ('MAT-DEMO-EGR', '2026-I', 'E0006', 'CEI', 'C3', 'N', 'TM1', 'Promovido', 'Matriculado', 'Matriculado', true, true, NULL, NULL, '2026-09-12', NULL, NULL, '2026-09-12 09:07:28-05', '2026-09-12 09:07:28-05');
-INSERT INTO mod01.matriculas VALUES ('MAT-E2E', '2026-I', 'E0012', 'CON', 'C1', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, NULL, NULL, '2026-09-12', NULL, NULL, '2026-09-12 09:07:34-05', '2026-09-12 09:07:34-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-2026I-001', '2026-I', 'E0001', 'CEI', 'I', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-11', 'U002', '2026-03-11', '', NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-2026I-002', '2026-I', 'E0002', 'CON', 'I', 'N', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-12', 'U002', '2026-03-12', '', NULL, '2026-09-12 09:07:26-05', '2026-09-12 09:07:26-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-2026I-003', '2026-I', 'E0003', 'CEI', 'I', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-03-13', 'U002', '2026-03-13', '', 'N', '2026-09-12 09:07:26-05', '2026-09-12 09:07:30-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-2026I-004', '2026-I', 'E0004', 'CEI', 'I', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, '2026-09-12', 'U002', '2026-09-12', '', NULL, '2026-09-12 09:07:30-05', '2026-09-12 09:07:30-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-DEMO-EGR', '2026-I', 'E0006', 'CEI', 'III', 'N', 'TM1', 'Promovido', 'Matriculado', 'Matriculado', true, true, NULL, NULL, '2026-09-12', NULL, NULL, '2026-09-12 09:07:28-05', '2026-09-12 09:07:28-05');
+INSERT INTO mod01.matriculas VALUES ('MAT-E2E', '2026-I', 'E0012', 'CON', 'I', 'M', 'TM1', 'Ingresante', 'Matriculado', 'Matriculado', true, true, NULL, NULL, '2026-09-12', NULL, NULL, '2026-09-12 09:07:34-05', '2026-09-12 09:07:34-05');
 
 
 --
@@ -3325,6 +3481,20 @@ INSERT INTO mod07.encuestas_respuestas VALUES ('ER001', 'ENC01', 'E0001', '[5,4,
 
 
 --
+-- Data for Name: logs_acceso; Type: TABLE DATA; Schema: mod08; Owner: -
+--
+
+INSERT INTO mod08.logs_acceso OVERRIDING SYSTEM VALUE VALUES (1, NULL, 'intruso@test.pe', '192.168.1.66', NULL, false, 'password incorrecto', '2026-09-23 23:55:54.07829-05');
+
+
+--
+-- Data for Name: politicas_seguridad; Type: TABLE DATA; Schema: mod08; Owner: -
+--
+
+INSERT INTO mod08.politicas_seguridad OVERRIDING SYSTEM VALUE VALUES (1, 5, 15, 8, false, 90, '2026-09-23 23:54:44.151331-05');
+
+
+--
 -- Data for Name: sesiones; Type: TABLE DATA; Schema: mod08; Owner: -
 --
 
@@ -3340,6 +3510,12 @@ INSERT INTO mod08.sesiones VALUES ('bb32ad1cc936c488d2144773ac593a65a3ad928b3c0a
 INSERT INTO mod08.sesiones VALUES ('c814ba952e5557bc871fdc2c565c1ed6b8a86c6c24d22f0eca32043aec169672', 'U006', '2026-09-12 09:07:31-05', '2026-09-12 17:07:31-05');
 INSERT INTO mod08.sesiones VALUES ('cf7aa209723cc9c0268ac269655c8aa3d415b4af3562631fa6ae97d526d00d0a', 'U007', '2026-09-12 09:07:31-05', '2026-09-12 17:07:31-05');
 INSERT INTO mod08.sesiones VALUES ('ebfd5c41751610e8ecbd93ce5c74019c71e8a074815b0340fe9e296bf2e1cb72', 'U003', '2026-09-12 09:07:29-05', '2026-09-12 17:07:29-05');
+
+
+--
+-- Data for Name: tokens_recuperacion; Type: TABLE DATA; Schema: mod08; Owner: -
+--
+
 
 
 --
@@ -3679,7 +3855,7 @@ INSERT INTO public.meta VALUES ('denormalizaciones_aceptadas', 'carnes.estudiant
 - asignaciones.responsable → usuarios.id (decisión 2026-09-22, equipo inventario: FK elegida por integridad)
 - movimientos_bien.origen/destino texto libre SIN FK (decisión del usuario: áreas/personas externas al sistema)
 - atenciones_topico: es_alergico/detalle_alergia/seguro_salud del diseño del equipo viven en datos_salud_persona (1:1, mejora 3NF aprobada 2026-09-22); v_atenciones_topico_completa recompone la vista original');
-INSERT INTO public.meta VALUES ('schema_version', '3.1.0');
+INSERT INTO public.meta VALUES ('schema_version', '3.2.0');
 
 
 --
@@ -3745,6 +3921,13 @@ INSERT INTO public.secuencias_codigo VALUES ('expedientes', 'EXP-', 4, 5);
 
 
 --
+-- Name: administrativos_id_seq; Type: SEQUENCE SET; Schema: core; Owner: -
+--
+
+SELECT pg_catalog.setval('core.administrativos_id_seq', 3, true);
+
+
+--
 -- Name: aulas_id_seq; Type: SEQUENCE SET; Schema: core; Owner: -
 --
 
@@ -3790,7 +3973,7 @@ SELECT pg_catalog.setval('core.personas_id_seq', 22, true);
 -- Name: roles_id_seq; Type: SEQUENCE SET; Schema: core; Owner: -
 --
 
-SELECT pg_catalog.setval('core.roles_id_seq', 14, true);
+SELECT pg_catalog.setval('core.roles_id_seq', 16, true);
 
 
 --
@@ -3941,6 +4124,27 @@ SELECT pg_catalog.setval('mod06.expedientes_detalle_id_detalle_seq', 24, true);
 
 
 --
+-- Name: logs_acceso_id_seq; Type: SEQUENCE SET; Schema: mod08; Owner: -
+--
+
+SELECT pg_catalog.setval('mod08.logs_acceso_id_seq', 1, true);
+
+
+--
+-- Name: politicas_seguridad_id_seq; Type: SEQUENCE SET; Schema: mod08; Owner: -
+--
+
+SELECT pg_catalog.setval('mod08.politicas_seguridad_id_seq', 1, true);
+
+
+--
+-- Name: tokens_recuperacion_id_seq; Type: SEQUENCE SET; Schema: mod08; Owner: -
+--
+
+SELECT pg_catalog.setval('mod08.tokens_recuperacion_id_seq', 1, false);
+
+
+--
 -- Name: whatsapp_despachos_id_seq; Type: SEQUENCE SET; Schema: mod09; Owner: -
 --
 
@@ -4064,6 +4268,22 @@ ALTER TABLE ONLY academico.silabos
 
 
 --
+-- Name: administrativos administrativos_codigo_staff_key; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.administrativos
+    ADD CONSTRAINT administrativos_codigo_staff_key UNIQUE (codigo_staff);
+
+
+--
+-- Name: administrativos administrativos_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.administrativos
+    ADD CONSTRAINT administrativos_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: aulas aulas_pkey; Type: CONSTRAINT; Schema: core; Owner: -
 --
 
@@ -4108,7 +4328,7 @@ ALTER TABLE ONLY core.docentes
 --
 
 ALTER TABLE ONLY core.estudiantes
-    ADD CONSTRAINT estudiantes_pkey PRIMARY KEY (codigo);
+    ADD CONSTRAINT estudiantes_pkey PRIMARY KEY (codigo_estudiante);
 
 
 --
@@ -4208,6 +4428,14 @@ ALTER TABLE ONLY core.estudiantes
 
 
 --
+-- Name: personas uq_personas_dni; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.personas
+    ADD CONSTRAINT uq_personas_dni UNIQUE (dni);
+
+
+--
 -- Name: personas uq_personas_documento; Type: CONSTRAINT; Schema: core; Owner: -
 --
 
@@ -4236,7 +4464,15 @@ ALTER TABLE ONLY core.unidades_didacticas
 --
 
 ALTER TABLE ONLY core.usuarios
-    ADD CONSTRAINT uq_usuarios_codigo UNIQUE (codigo);
+    ADD CONSTRAINT uq_usuarios_codigo UNIQUE (codigo_institucional);
+
+
+--
+-- Name: usuarios uq_usuarios_email; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.usuarios
+    ADD CONSTRAINT uq_usuarios_email UNIQUE (email);
 
 
 --
@@ -4252,7 +4488,7 @@ ALTER TABLE ONLY core.usuarios
 --
 
 ALTER TABLE ONLY core.usuarios
-    ADD CONSTRAINT uq_usuarios_usuario UNIQUE (usuario);
+    ADD CONSTRAINT uq_usuarios_usuario UNIQUE (username);
 
 
 --
@@ -4268,7 +4504,7 @@ ALTER TABLE ONLY core.usuario_roles
 --
 
 ALTER TABLE ONLY core.usuarios
-    ADD CONSTRAINT usuarios_pkey PRIMARY KEY (codigo);
+    ADD CONSTRAINT usuarios_pkey PRIMARY KEY (codigo_institucional);
 
 
 --
@@ -4760,11 +4996,35 @@ ALTER TABLE ONLY mod07.encuestas_respuestas
 
 
 --
+-- Name: logs_acceso logs_acceso_pkey; Type: CONSTRAINT; Schema: mod08; Owner: -
+--
+
+ALTER TABLE ONLY mod08.logs_acceso
+    ADD CONSTRAINT logs_acceso_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: politicas_seguridad politicas_seguridad_pkey; Type: CONSTRAINT; Schema: mod08; Owner: -
+--
+
+ALTER TABLE ONLY mod08.politicas_seguridad
+    ADD CONSTRAINT politicas_seguridad_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: sesiones sesiones_pkey; Type: CONSTRAINT; Schema: mod08; Owner: -
 --
 
 ALTER TABLE ONLY mod08.sesiones
     ADD CONSTRAINT sesiones_pkey PRIMARY KEY (token);
+
+
+--
+-- Name: tokens_recuperacion tokens_recuperacion_pkey; Type: CONSTRAINT; Schema: mod08; Owner: -
+--
+
+ALTER TABLE ONLY mod08.tokens_recuperacion
+    ADD CONSTRAINT tokens_recuperacion_pkey PRIMARY KEY (id);
 
 
 --
@@ -4979,6 +5239,20 @@ CREATE INDEX idx_evaluaciones_creado_por_cod ON academico.evaluaciones USING btr
 --
 
 CREATE INDEX idx_silabos_subido_cod ON academico.silabos USING btree (subido_cod);
+
+
+--
+-- Name: idx_audit_fecha; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_audit_fecha ON core.auditoria_logs USING btree (fecha DESC);
+
+
+--
+-- Name: idx_audit_usuario; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_audit_usuario ON core.auditoria_logs USING btree (usuario_id);
 
 
 --
@@ -5689,6 +5963,20 @@ CREATE INDEX idx_encuestas_docente ON mod07.encuestas USING btree (docente);
 
 
 --
+-- Name: idx_logs_acceso_fecha; Type: INDEX; Schema: mod08; Owner: -
+--
+
+CREATE INDEX idx_logs_acceso_fecha ON mod08.logs_acceso USING btree (fecha_acceso DESC);
+
+
+--
+-- Name: idx_logs_acceso_identificador; Type: INDEX; Schema: mod08; Owner: -
+--
+
+CREATE INDEX idx_logs_acceso_identificador ON mod08.logs_acceso USING btree (identificador);
+
+
+--
 -- Name: idx_sesiones_expira; Type: INDEX; Schema: mod08; Owner: -
 --
 
@@ -5700,6 +5988,13 @@ CREATE INDEX idx_sesiones_expira ON mod08.sesiones USING btree (expira);
 --
 
 CREATE INDEX idx_sesiones_usuario ON mod08.sesiones USING btree (usuario_cod);
+
+
+--
+-- Name: idx_tokens_rec_usuario; Type: INDEX; Schema: mod08; Owner: -
+--
+
+CREATE INDEX idx_tokens_rec_usuario ON mod08.tokens_recuperacion USING btree (usuario_id);
 
 
 --
@@ -6317,7 +6612,7 @@ ALTER TABLE ONLY academico.certificados_externos
 --
 
 ALTER TABLE ONLY academico.certificados_externos
-    ADD CONSTRAINT fk_cert_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_cert_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -6325,7 +6620,7 @@ ALTER TABLE ONLY academico.certificados_externos
 --
 
 ALTER TABLE ONLY academico.evaluaciones
-    ADD CONSTRAINT fk_eval_creador FOREIGN KEY (creado_por_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_eval_creador FOREIGN KEY (creado_por_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6349,7 +6644,7 @@ ALTER TABLE ONLY academico.evaluaciones
 --
 
 ALTER TABLE ONLY academico.notas
-    ADD CONSTRAINT fk_notas_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_notas_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -6389,7 +6684,7 @@ ALTER TABLE ONLY academico.silabos
 --
 
 ALTER TABLE ONLY academico.silabos
-    ADD CONSTRAINT fk_silabos_subidor FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_silabos_subidor FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6409,11 +6704,35 @@ ALTER TABLE ONLY academico.unidades_prerequisitos
 
 
 --
+-- Name: administrativos administrativos_persona_id_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.administrativos
+    ADD CONSTRAINT administrativos_persona_id_fkey FOREIGN KEY (persona_id) REFERENCES core.personas(id) ON DELETE CASCADE;
+
+
+--
+-- Name: auditoria_logs fk_audit_usuario; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.auditoria_logs
+    ADD CONSTRAINT fk_audit_usuario FOREIGN KEY (usuario_id) REFERENCES core.usuarios(id) ON DELETE SET NULL;
+
+
+--
+-- Name: docentes fk_doc_carrera; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.docentes
+    ADD CONSTRAINT fk_doc_carrera FOREIGN KEY (carrera_principal_id) REFERENCES core.carreras(id) ON DELETE SET NULL;
+
+
+--
 -- Name: docentes fk_doc_usuario; Type: FK CONSTRAINT; Schema: core; Owner: -
 --
 
 ALTER TABLE ONLY core.docentes
-    ADD CONSTRAINT fk_doc_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo) ON UPDATE CASCADE;
+    ADD CONSTRAINT fk_doc_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo_institucional) ON UPDATE CASCADE;
 
 
 --
@@ -6429,7 +6748,15 @@ ALTER TABLE ONLY core.docentes
 --
 
 ALTER TABLE ONLY core.docentes
-    ADD CONSTRAINT fk_docentes_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_docentes_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
+
+
+--
+-- Name: estudiantes fk_est_periodo_ingreso; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.estudiantes
+    ADD CONSTRAINT fk_est_periodo_ingreso FOREIGN KEY (periodo_ingreso_id) REFERENCES core.periodos_academicos(id) ON DELETE RESTRICT;
 
 
 --
@@ -6445,7 +6772,7 @@ ALTER TABLE ONLY core.estudiantes
 --
 
 ALTER TABLE ONLY core.practicantes
-    ADD CONSTRAINT fk_prac_supervisor FOREIGN KEY (supervisor_cod) REFERENCES core.usuarios(codigo) ON UPDATE CASCADE;
+    ADD CONSTRAINT fk_prac_supervisor FOREIGN KEY (supervisor_cod) REFERENCES core.usuarios(codigo_institucional) ON UPDATE CASCADE;
 
 
 --
@@ -6461,7 +6788,7 @@ ALTER TABLE ONLY core.practicantes
 --
 
 ALTER TABLE ONLY core.practicantes
-    ADD CONSTRAINT fk_practicantes_supervisor FOREIGN KEY (supervisor_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_practicantes_supervisor FOREIGN KEY (supervisor_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6469,7 +6796,7 @@ ALTER TABLE ONLY core.practicantes
 --
 
 ALTER TABLE ONLY core.unidades_didacticas
-    ADD CONSTRAINT fk_ud_carrera FOREIGN KEY (carrera) REFERENCES core.carreras(codigo);
+    ADD CONSTRAINT fk_ud_carrera FOREIGN KEY (carrera_id) REFERENCES core.carreras(id) ON DELETE RESTRICT;
 
 
 --
@@ -6509,7 +6836,7 @@ ALTER TABLE ONLY core.usuario_roles
 --
 
 ALTER TABLE ONLY mod01.carnes
-    ADD CONSTRAINT fk_carnes_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_carnes_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -6549,7 +6876,7 @@ ALTER TABLE ONLY mod01.matriculas
 --
 
 ALTER TABLE ONLY mod01.matriculas
-    ADD CONSTRAINT fk_mat_conformidad FOREIGN KEY (conformidad_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_mat_conformidad FOREIGN KEY (conformidad_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6557,7 +6884,7 @@ ALTER TABLE ONLY mod01.matriculas
 --
 
 ALTER TABLE ONLY mod01.matriculas
-    ADD CONSTRAINT fk_mat_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_mat_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -6637,7 +6964,7 @@ ALTER TABLE ONLY mod02.asistencia_emergencia
 --
 
 ALTER TABLE ONLY mod02.asistencia_emergencia
-    ADD CONSTRAINT fk_aem_validador FOREIGN KEY (validado_por) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_aem_validador FOREIGN KEY (validado_por) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6765,7 +7092,7 @@ ALTER TABLE ONLY mod02.justificaciones_practicantes
 --
 
 ALTER TABLE ONLY mod02.justificaciones_practicantes
-    ADD CONSTRAINT fk_jus_revisor FOREIGN KEY (revisado_por) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_jus_revisor FOREIGN KEY (revisado_por) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6813,7 +7140,7 @@ ALTER TABLE ONLY mod02.sesiones_clase
 --
 
 ALTER TABLE ONLY mod02.auto_asistencia_ventanas
-    ADD CONSTRAINT fk_ventanas_creador FOREIGN KEY (creado_por_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_ventanas_creador FOREIGN KEY (creado_por_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6949,7 +7276,7 @@ ALTER TABLE ONLY mod05.equipos
 --
 
 ALTER TABLE ONLY mod05.incidencias
-    ADD CONSTRAINT fk_inc_asigna FOREIGN KEY (asignado_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_inc_asigna FOREIGN KEY (asignado_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -6973,7 +7300,7 @@ ALTER TABLE ONLY mod05.incidencias
 --
 
 ALTER TABLE ONLY mod05.incidencias
-    ADD CONSTRAINT fk_inc_reporta FOREIGN KEY (reportado_cod) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_inc_reporta FOREIGN KEY (reportado_cod) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -6989,7 +7316,7 @@ ALTER TABLE ONLY mod05.mantenimientos
 --
 
 ALTER TABLE ONLY mod05.mantenimientos
-    ADD CONSTRAINT fk_mt_realizado FOREIGN KEY (realizado_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_mt_realizado FOREIGN KEY (realizado_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -7005,7 +7332,7 @@ ALTER TABLE ONLY mod05.prestamos_equipos
 --
 
 ALTER TABLE ONLY mod05.prestamos_equipos
-    ADD CONSTRAINT fk_pre_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_pre_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7013,7 +7340,7 @@ ALTER TABLE ONLY mod05.prestamos_equipos
 --
 
 ALTER TABLE ONLY mod05.prestamos_equipos
-    ADD CONSTRAINT fk_pre_registrador FOREIGN KEY (registrado_por) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_pre_registrador FOREIGN KEY (registrado_por) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7045,7 +7372,7 @@ ALTER TABLE ONLY mod05.reservas_equipos
 --
 
 ALTER TABLE ONLY mod05.reservas_equipos
-    ADD CONSTRAINT fk_res_resuelve FOREIGN KEY (resuelto_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_res_resuelve FOREIGN KEY (resuelto_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -7053,7 +7380,7 @@ ALTER TABLE ONLY mod05.reservas_equipos
 --
 
 ALTER TABLE ONLY mod05.reservas_equipos
-    ADD CONSTRAINT fk_res_solicitante FOREIGN KEY (solicitante_cod) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_res_solicitante FOREIGN KEY (solicitante_cod) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7077,7 +7404,7 @@ ALTER TABLE ONLY mod06.egresos
 --
 
 ALTER TABLE ONLY mod06.egresos
-    ADD CONSTRAINT fk_egreso_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_egreso_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7085,7 +7412,7 @@ ALTER TABLE ONLY mod06.egresos
 --
 
 ALTER TABLE ONLY mod06.egresos
-    ADD CONSTRAINT fk_egreso_secretaria FOREIGN KEY (confirmado_por) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_egreso_secretaria FOREIGN KEY (confirmado_por) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7101,7 +7428,7 @@ ALTER TABLE ONLY mod06.expedientes
 --
 
 ALTER TABLE ONLY mod06.expedientes
-    ADD CONSTRAINT fk_exp_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_exp_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7109,7 +7436,7 @@ ALTER TABLE ONLY mod06.expedientes
 --
 
 ALTER TABLE ONLY mod06.expedientes_detalle
-    ADD CONSTRAINT fk_expdet_evaluador FOREIGN KEY (evaluado_por) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_expdet_evaluador FOREIGN KEY (evaluado_por) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7173,7 +7500,7 @@ ALTER TABLE ONLY mod07.encuestas_respuestas
 --
 
 ALTER TABLE ONLY mod07.encuestas_respuestas
-    ADD CONSTRAINT fk_respuestas_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_respuestas_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7181,7 +7508,23 @@ ALTER TABLE ONLY mod07.encuestas_respuestas
 --
 
 ALTER TABLE ONLY mod08.sesiones
-    ADD CONSTRAINT fk_sesiones_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_sesiones_usuario FOREIGN KEY (usuario_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE CASCADE;
+
+
+--
+-- Name: logs_acceso logs_acceso_usuario_id_fkey; Type: FK CONSTRAINT; Schema: mod08; Owner: -
+--
+
+ALTER TABLE ONLY mod08.logs_acceso
+    ADD CONSTRAINT logs_acceso_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES core.usuarios(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tokens_recuperacion tokens_recuperacion_usuario_id_fkey; Type: FK CONSTRAINT; Schema: mod08; Owner: -
+--
+
+ALTER TABLE ONLY mod08.tokens_recuperacion
+    ADD CONSTRAINT tokens_recuperacion_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES core.usuarios(id) ON DELETE CASCADE;
 
 
 --
@@ -7197,7 +7540,7 @@ ALTER TABLE ONLY mod09.avisos_destinatarios
 --
 
 ALTER TABLE ONLY mod09.avisos_destinatarios
-    ADD CONSTRAINT fk_ad_destinatario FOREIGN KEY (destinatario_cod) REFERENCES core.usuarios(codigo) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_ad_destinatario FOREIGN KEY (destinatario_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE CASCADE;
 
 
 --
@@ -7205,7 +7548,7 @@ ALTER TABLE ONLY mod09.avisos_destinatarios
 --
 
 ALTER TABLE ONLY mod09.avisos
-    ADD CONSTRAINT fk_avisos_remitente FOREIGN KEY (remitente_cod) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_avisos_remitente FOREIGN KEY (remitente_cod) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7229,7 +7572,7 @@ ALTER TABLE ONLY mod09.pagos
 --
 
 ALTER TABLE ONLY mod09.pagos
-    ADD CONSTRAINT fk_pagos_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_pagos_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7253,7 +7596,7 @@ ALTER TABLE ONLY mod09.pagos
 --
 
 ALTER TABLE ONLY mod09.pagos
-    ADD CONSTRAINT fk_pagos_validador FOREIGN KEY (validado_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_pagos_validador FOREIGN KEY (validado_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -7277,7 +7620,7 @@ ALTER TABLE ONLY mod09.tramite_requisitos
 --
 
 ALTER TABLE ONLY mod09.tramites
-    ADD CONSTRAINT fk_tramites_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo);
+    ADD CONSTRAINT fk_tramites_estudiante FOREIGN KEY (estudiante) REFERENCES core.estudiantes(codigo_estudiante);
 
 
 --
@@ -7365,7 +7708,7 @@ ALTER TABLE ONLY mod10.proyectos_categorias
 --
 
 ALTER TABLE ONLY mod10.proyectos
-    ADD CONSTRAINT fk_prj_aprueba FOREIGN KEY (aprobado_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_prj_aprueba FOREIGN KEY (aprobado_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
@@ -7373,7 +7716,7 @@ ALTER TABLE ONLY mod10.proyectos
 --
 
 ALTER TABLE ONLY mod10.proyectos
-    ADD CONSTRAINT fk_prj_autor FOREIGN KEY (autor_cod) REFERENCES core.usuarios(codigo);
+    ADD CONSTRAINT fk_prj_autor FOREIGN KEY (autor_cod) REFERENCES core.usuarios(codigo_institucional);
 
 
 --
@@ -7397,7 +7740,7 @@ ALTER TABLE ONLY mod10.proyectos
 --
 
 ALTER TABLE ONLY public.archivos
-    ADD CONSTRAINT fk_arch_subido FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo) ON UPDATE CASCADE;
+    ADD CONSTRAINT fk_arch_subido FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo_institucional) ON UPDATE CASCADE;
 
 
 --
@@ -7405,7 +7748,7 @@ ALTER TABLE ONLY public.archivos
 --
 
 ALTER TABLE ONLY public.archivos
-    ADD CONSTRAINT fk_arch_subidor FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_arch_subidor FOREIGN KEY (subido_cod) REFERENCES core.usuarios(codigo_institucional) ON DELETE SET NULL;
 
 
 --
