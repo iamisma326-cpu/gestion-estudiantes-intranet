@@ -1,0 +1,299 @@
+================================================================================
+CONTEXTO COMPLETO DE SESIÓN — BD INSTITUTO ARGENTINA (continuar en otra máquina)
+Fecha: 23 de septiembre de 2026 | Repo: gestion-estudiantes-intranet
+Autor de los cambios: Ismael + Hermes (asistente)
+Último commit: afdc41b (main, pusheado a GitHub)
+================================================================================
+
+■ 1. ESTADO ACTUAL DE TODO (lo primero que leer)
+
+TRES bases de datos PostgreSQL locales (servidor 127.0.0.1:5432, user postgres, sin contraseña):
+
+1) IstArgentina            → la BD de la app PHP de gestionest1. INTACTA, NO SE TOCA MÁS.
+2) db_intranet_iestp       → LA BD DE PROPUESTA al proyecto de Felipe. 84 tablas + 8 vistas,
+                             schema 3.2.0, arquitectura core+mod01..mod10+academico.
+                             Con la semántica del core de Felipe YA ADOPTADA (ver §3).
+3) db_intranet_iestp_felipe → STAGING: espejo del servidor de Felipe (35.206.81.32).
+                             Su core_schema.sql VERBATIM + su mod00 + su mod02 +
+                             NUESTROS 4 módulos portados (mod01, mod03, mod06, mod09).
+                             Todos los E2E pasados. Es la prueba de que "si pasa aquí,
+                             pasa en su servidor".
+
+Repositorio: /home/isma/projects/gestionest1 (GitHub: iamisma326-cpu/gestion-estudiantes-intranet)
+Proyecto de Felipe (referencia): /home/isma/projects/intranet-institucional-modular
+  - fork local en main al día con origin (commit 7ddf395 era el último visto)
+  - su core: src/01_Core/Sql/core_schema.sql (12 tablas, SERIAL INT, 7 roles SIN acentos)
+  - su mod00: src/02_Modulos/Intranet.Modulo00/Sql/schema.sql (3 tablas seguridad)
+  - su mod02: el DPI de Sheyla (6 tablas)
+  - .cursorrules: las reglas de oro (esquemas soberanos, core solo lectura, FKs a core)
+
+Servidor de Felipe: 35.206.81.32 → PostgreSQL 5432 ABIERTO, Adminer 8080, SSH 22.
+BD en su servidor: db_intranet_iestp. Usuarios DB por equipo: user_equipo01..09
+(credenciales las da Felipe; NO están en este archivo por seguridad).
+
+■ 2. ARQUITECTURA DE LA BD DE PROPUESTA (db_intranet_iestp local)
+
+Esquemas y dueños:
+  core (14 tablas): personas, usuarios, roles, usuario_roles, estudiantes, docentes,
+    practicantes, administrativos, carreras, ciclos, turnos, aulas,
+    periodos_academicos (ex-semestres), auditoria_logs (ex-bitacora)
+  mod01 (Ismael, 5): matriculas, matricula_cursos, vacantes, tipos_matricula, carnes
+  mod02 (Sheyla, 10): clases_docente, clase_horarios, sesiones_clase, asistencias,
+    justificaciones, configuracion, auto_asistencia_ventanas, asistencias_practicantes,
+    justificaciones_practicantes, asistencia_emergencia + v_resumen_asistencia_estudiante
+  mod03 (Brenda, 7): especialidades, jefaturas, ambientes, bienes, asignaciones,
+    movimientos_bien, inventarios + v_bienes_situacion
+  mod04 (Morales, 0): vacío, esperando su diseño (horarios: lo operativo vive en mod02)
+  mod05 (Oliva, 9): incidencias, equipos, tipos_equipo, prestamos/reservas/mantenimientos,
+    atenciones_topico, atenciones_psicologia, datos_salud_persona + 2 vistas
+  mod06 (Sandra, 5): egresos, seguimiento_egresados, requisitos_catalogo,
+    expedientes, expedientes_detalle + vw_expedientes
+  mod07 (Brayan, 2): encuestas, encuestas_respuestas + vw_encuesta_participacion
+  mod08 (Toro, 4): sesiones + logs_acceso, tokens_recuperacion, politicas_seguridad (adoptadas del mod00 de Felipe)
+  mod09 (Ismael, 14): pagos, conceptos_pago, tipos_pago, tipos_tramite, tramites,
+    tramite_requisitos, requisitos_tipos_tramite, feriados, whatsapp_registrados,
+    whatsapp_plantillas, whatsapp_mensajes, whatsapp_despachos, avisos, avisos_destinatarios
+  mod10 (Jimmy, 2): proyectos, proyectos_categorias  ← mod10 NO existe en el proyecto de
+    Felipe (llega a 09); es adición nuestra
+  academico (7+2 vistas): notas, evaluaciones, silabos, unidades_prerequisitos,
+    cursos_externos, certificados_externos, datos_remitente + vw_ocupadas, vw_promedio_ponderado
+    DECISIÓN: módulo compartido formal de largo plazo (Opción 2 de Ismael), con
+    COMMENT ON SCHEMA como manifiesto. Sin dueño único; se consume por nombre.
+  public (4): meta, secuencias_codigo, archivos, notificaciones (infraestructura)
+
+Tablas matrices medidas (FKs entrantes): usuarios 31, estudiantes 12, periodos 12,
+unidades_didacticas 10, personas 8, docentes 4, equipos 4, tramites 4, bienes 3, aulas 3.
+Estudiantes/docentes/practicantes son tablas de ROL con datos propios (NO son "tablas por
+rol": Secretaría/Tesorería no tienen tabla porque no tienen datos propios — patrón Party-Role).
+
+■ 3. LA ADOPCIÓN DE FELIPE (lo que ya está HECHO en la BD de propuesta)
+
+Migraciones: api/sql/migraciones/2026-09-23_adopt_felipe_a_core.sql (Fase A) y
+2026-09-23_adopt_felipe_b_seguridad.sql (Fase B). Ambas con reversa documentada.
+
+ADOPTADO de su core_schema.sql (sus nombres, para que su app .NET corra encima):
+- personas: CHECK sexo M/F/Otro; dni VARCHAR(50) GENERATED ALWAYS AS (numero_documento)
+  STORED + UNIQUE (columna generada: su app lee dni, nosotros conservamos
+  tipo_documento+numero_documento que es superior — soporta DNI/CE/pasaporte/Email);
+  correo→email_personal
+- usuarios: clave_hash→password_hash; codigo→codigo_institucional; usuario→username;
+  email NOT NULL UNIQUE (backfill desde personas, sintético u001@iestpargentina.edu.pe
+  para los 4 que no tenían); estado VARCHAR→BOOLEAN ('Activo'→true); +ultimo_acceso
+- estudiantes: codigo→codigo_estudiante; +periodo_ingreso_id FK (backfill desde la
+  primera matrícula real; default 2=2026-I donde no había); +condicion CHECK
+  (Regular/Irregular/Egresado/Titulado) — los 3 egresados reales quedaron en 'Egresado'
+  por su relación con mod06.egresos
+- docentes: +profesion (backfill desde especialidad), grado_academico, condicion
+  CHECK (Nombrado/Contratado), carrera_principal_id FK
+- NUEVA core.administrativos (codigo_staff, cargo, area) — 3 sembrados desde usuarios
+  staff (U002 Secretaría, U003 Tesorería, U006 Soporte)
+- unidades_didacticas: +carrera_id FK REAL (deuda técnica pagada: era texto);
+  +horas_semanales; ciclo C1..C6→I..VI (catálogo core.ciclos y mod01.matriculas
+  convertidos en cascada con session_replication_role=replica porque la FK
+  re-valida); tipo_ud→dominio de Felipe (Formativa/Transversal/Empleabilidad —
+  antes era Técnico Profesional/Transversal; el CHECK viejo se DROPEA primero,
+  session_replication_role NO desactiva CHECKs)
+- aulas: +aforo INT default 35
+- roles: +Director, +Coordinador (12 roles totales: sus 7 institucionales-style +
+  nuestros operativos Soporte/Practicante/Enfermería/Psicología/OTIS)
+- auditoria_logs: +usuario_id FK (36/53 registros vinculados por usuario_cod),
+  +modulo, +entidad, +detalle_json JSONB, +ip; los 53 históricos preservados
+- mod08: sus 3 tablas del mod00 (logs_acceso, tokens_recuperacion, politicas_seguridad
+  con 1 fila activa)
+
+CONSERVADO nuestro (lo superior, NO adoptado de él):
+- BIGINT GENERATED ALWAYS AS IDENTITY (serial es deprecado)
+- tipo_documento+numero_documento UNIQUE compuesto
+- carrera/ciclo/turno en matriculas (3NF: el ciclo cambia cada semestre; su
+  estudiantes.ciclo_actual es una cache que diverge) — SOLO adoptamos condicion
+  (estado del expediente) y periodo_ingreso_id (hecho único), NO su carrera/turno en estudiante
+- turnos/ciclos como CATÁLOGOS con FK (él los tiene como columnas CHECK sueltas)
+- practicantes (EFSRT real), distrito, flujo de foto completo (foto_estado,
+  motivo_rechazo_foto, reintentos_foto), creado+actualizado con triggers
+- password_hash SIN el DEFAULT '123456' suyo (mala práctica, no se adoptó)
+
+PENDIENTE DE NEGOCIACIÓN (único punto abierto): los ACENTOS de los roles.
+Nuestro catálogo: 'Administrador','Secretaría','Tesorería','Estudiante' (con acentos).
+Su app .NET filtra por 'Secretaria','Tesoreria' (sin acentos). Si Felipe dice que sí
+a nuestra BD, no se toca; si su app ya está cableada sin acentos, son 3 UPDATEs
+(+ las FKs de requisitos_catalogo.rol_autorizado que ya usan los suyos sin acento).
+
+■ 4. LOS 4 PUERTOS AL SERVIDOR DE FELIPE (staging)
+
+Archivos en api/sql/staging/ (cada uno ES también el Sql/schema.sql del PR al fork):
+- schema_mod01_felipe.sql (7 tablas): tipos_matricula (6 del TUPA real), turnos y
+  ciclos como CATÁLOGOS PROPIOS de mod01 (decisión de soberanía mientras core no los
+  adopte), vacantes, matriculas (dominios REALES del diseño original: condicion
+  Ingresante/Promovido/Promovido con curso a cargo/Repitente/Reingresante/Traslado;
+  estado En trámite/Matriculado/Reservada/Anulada; +uq_matricula_vigente UNIQUE
+  (estudiante_id, periodo_id) WHERE estado<>'Anulada' — regla que se perdió en el
+  primer puerto y el E2E E7 la destapó), detalles_matricula, carnes
+  (tramite_tupa como VARCHAR referencia débil — NO FK cruzada mod01→mod09, soberanía)
+- schema_mod03_felipe.sql (7): especialidades (UNIQUE carrera_id; sembradas con las 3
+  carreras de SU seed: DSI, CONT, ADM — ojo: nuestro "Computación e Informática"
+  corresponde a su "Desarrollo de Sistemas de Información" en la nomenclatura nueva),
+  jefaturas (histórico + índice parcial 1 vigente; Admin TI de su seed como interino),
+  ambientes (PROPIOS del módulo, no core.aulas), bienes (CBI+serie UNIQUE, dominios
+  completos), asignaciones (responsable→core.usuarios(id), índice parcial 1 vigente,
+  CHECK fechas), movimientos_bien (origen/destino texto libre — decisión de Ismael),
+  inventarios (UNIQUE bien+año)
+- schema_mod06_felipe.sql (5): egresos (UNIQUE estudiante+carrera, promedio 0-20,
+  confirmado_por→usuarios), seguimiento_egresados (dominios situación/rango/nivel +
+  CHECK condicional Trabajando exige empresa+cargo), requisitos_catalogo (roles
+  ADAPTADOS a los suyos sin acentos: Secretaria, Tesoreria; 6 requisitos reales
+  sembrados), expedientes (índice parcial 1 vigente por estudiante+carrera),
+  expedientes_detalle (CHECK bidireccional: Validado exige evaluador+fecha,
+  Pendiente los prohíbe)
+- schema_mod09_felipe.sql (10): tipos_pago (5: Efectivo/Yape/Plin/Transferencia/Tarjeta),
+  conceptos_pago (los 53 TUPA reales CT01..CT53 + CP01..CP05), tipos_tramite,
+  requisitos_tipos_tramite, feriados (10 reales 2026), tramites (datos JSONB, estados
+  Recibido/En evaluación/Aprobado/Observado/Rechazado/Entregado), tramite_requisitos,
+  pagos (CHECK monto>0, voucher Pendiente/Validado/Rechazado, validado_por→usuarios),
+  avisos, avisos_destinatarios
+
+E2E (mismos archivos e2e_staging_*.sql, corren con ROLLBACK final, no dejan basura):
+- e2e_staging_felipe.sql (mod01+09): matricula a EST-DSI-2026-001 en 2026-I ciclo III
+  turno N con DSI-201 inscrito, pago S/250 CT07 Validado; E6 pago negativo rechazado,
+  E7 matrícula duplicada rechazada. CORREGIDO: usaba estado 'Conforme' del primer
+  borrador; el dominio real es 'Matriculado' (fallo encontrado por la simulación
+  DBeaver completa, ya fixeado y commiteado).
+- e2e_staging_mod03.sql: alta bien→asignación LAB-COMP-01 responsable ADMIN-2026→
+  traslado con acta→inventario 2026 Físico; 6/6 negativas (CBI dup, doble asignación
+  vigente, inventario dup, serie dup, doble jefatura, estado inválido)
+- e2e_staging_mod06.sql: egreso promedio 15.5 confirmado por ADMIN-2026→seguimiento
+  Trabajando TechSur S/2500-4000→expediente con 2/3 validados por SEC-ACAD;
+  6/6 negativas (egreso dup, promedio 25, Trabajando sin empresa, doble expediente
+  vigente, Validado sin evaluador, Pendiente con evaluador)
+
+VERIFICACIÓN DE LA SIMULACIÓN COMPLETA (hecha 23/09): BD desde cero → core de Felipe →
+esquemas → 4 schemas → RE-EJECUCIÓN de los 4 (idempotencia OK) → 3 E2E OK.
+41 tablas en el espejo. Sin meta-comandos psql (\restrict etc.) — aptos para DBeaver.
+
+■ 5. ARCHIVOS CLAVE DEL PROYECTO
+
+- api/sql/backups/db_intranet_iestp_dbeaver.sql  ← EL ARCHIVO PARA EL EQUIPO/FELIPE
+  (dump con --inserts --no-owner, 84 tablas, sin COPY ni \restrict; probado
+  restaurando en BD limpia: exit 0, 0 errores). REGENERAR SIEMPRE al final de
+  cada sesión de cambios (regla adoptada: es la foto para repartir).
+- api/sql/backups/db_intranet_iestp.sql / .dump  (formatos estándar/custom)
+- api/sql/backups/db_intranet_iestp_felipe NO existe como dump — el staging es
+  una BD viva local; si se necesita exportar: pg_dump igual que arriba.
+- api/sql/ESTUDIO_BD.md  ← la documentación viva: 8 secciones (módulos DPI 2.3.0,
+  inventario 2.4.0, tópico 2.5.0, arquitectura modular 3.0.0, jefes/OTIS 3.1.0,
+  adopción Felipe 3.2.0). Leer esto primero en la otra máquina.
+- api/sql/migraciones/  ← TODAS las migraciones con su reversa documentada
+- api/sql/staging/      ← los 4 puertos + 3 E2E (§4)
+- /home/isma/guia_dbeaver_modulos.txt ← guía del usuario (subir módulos al server +
+  importar la BD de propuesta). En CASA de Ismael, no en el repo: si se quiere en el
+  repo, copiar a docs/.
+- /home/isma/mensaje_equipo_bd.txt  ← el mensaje para el equipo (formato párrafo,
+  módulo 05 como "Incidencias" — decisión de Ismael: NO mencionar tópico/psicología)
+
+■ 6. DECISIONES TOMADAS EN SESIÓN (no volver a preguntar)
+
+1. La BD de propuesta (db_intranet_iestp local) ADOPTÓ la semántica de Felipe para
+   poder proponérsela como base oficial del proyecto. El pitch: "mi BD es tu BD +
+   todo lo que te falta" (sus 12 tablas con sus nombres + 68 tablas de módulos
+   que su proyecto aún no tiene, 3 equipos ya integrados).
+2. Esquema academico = módulo compartido FORMAL (Opción 2 de Ismael), no parking
+   temporal. Si un módulo lo necesita, lo llama por nombre (academico.notas).
+3. Requerimientos TI: NO existen (Ismael decidió ni tabla ni rol Técnico TI).
+   El flujo TI queda cubierto por incidencias + rol Soporte.
+4. Módulo 03 = SOLO patrimonio (bienes/asignaciones/movimientos/inventario anual).
+   La prestación de equipos (préstamos/reservas/mantenimientos) y incidencias
+   viven en mod05. equipos/bienes son fichas independientes (un mismo computador
+   puede ser ambas).
+5. Módulo 05 se comunica como "Incidencias" (lo de tópico/psicología NO se menciona
+   en el mensaje al equipo — decisión de Ismael).
+6. Origen/destino en movimientos_bien = TEXTO LIBRE (decisión de Ismael);
+   responsable = FK a usuarios.
+7. WhatsApp (whatsapp_*) pertenece al MÓDULO 9, no al 8. El 8 es solo
+   login/seguridad/roles + su dashboard administrativo.
+8. La soberanía real en el servidor de Felipe es por GRANTs (user_equipoXX);
+   localmente somos superusuario y no aplica — documentado en ESTUDIO_BD.md.
+9. Para subir al servidor de Felipe: DBeaver Community conectado a 35.206.81.32:5432
+   con user_equipoXX, pegar el schema del módulo, Alt+X. NO usar Adminer por HTTP
+   plano ni compartir credenciales por chat (política de seguridad de la sesión).
+   El camino oficial alternativo: PR al fork → src/02_Modulos/Intranet.ModuloXX/Sql/schema.sql
+   (el mismo archivo del staging sirve).
+10. Turnos/ciclos suben como catálogos DENTRO de mod01 (soberanía) hasta que Felipe
+    los adopte en core.
+
+■ 7. LECCIONES TÉCNICAS DE LA SESIÓN (pitfalls para no repetir)
+
+- pg_dump 18.6 mete \restrict y COPY FROM stdin → INCOMPATIBLES con DBeaver y
+  psql16. Usar SIEMPRE: pg_dump --inserts --no-owner --no-privileges | grep -vE
+  '^\\\\(restrict|unrestrict)'. Probar restauración ANTES de entregar (la foto vieja
+  de la Cancha con especialidad 6 inexistente se detectó así).
+- session_replication_role=replica desactiva FKs y TRIGGERS pero NO CHECKs.
+  Para cambiar valores de un dominio CHECK: DROP CONSTRAINT → UPDATE → ADD CONSTRAINT.
+- Al renombrar códigos que tienen FKs (C1→I): actualizar el CATÁLOGO primero
+  dentro de session_replication_role=replica, luego las hijas, luego restaurar.
+  La FK re-valida en cada fila.
+- SET SCHEMA conserva datos/constraints/vistas por OID (las vistas se re-resuelven
+  solas), pero los triggers viajan con la tabla: mover las FUNCIONES antes.
+- IDENTITY no acepta ids explícitos sin OVERRIDING SYSTEM VALUE.
+- ambientes.id_especialidad es NOT NULL (diseño del equipo 03): no se puede
+  desvincular con SET NULL. La Cancha quedó en especialidad 3 (Administración).
+- dni GENERADO: VARCHAR(15) de Felipe rebota porque nuestros tipo_documento incluyen
+  Email (28 chars). Se usó VARCHAR(50).
+- TRUNCATE ... RESTART IDENTITY (no REUSE IDENTITY — no existe).
+- El E2E siempre destapa: la primera versión del puerto mod01 perdió
+  uq_matricula_vigente y el E7 lo cazó. PROBAR, no suponer.
+- Al agregar columnas FK nuevas, PG no crea los índices: la batería de salud
+  (anti-query de FKs sin índice del skill postgresql-architect) dio 6 deudas tras
+  la adopción — corregidas y verificadas en 0.
+- La anti-query correcta para FK targets usa ::regclass y conrelid::regclass::text,
+  no listas de nombres en OID.
+
+■ 8. QUÉ FALTA / SIGUIENTES PASOS (en orden)
+
+1. JUEVES: reunión con el equipo. Agenda ya cargada: propuesta de la BD a Felipe
+   (demo sugerida en la guía), coordinación de INSERTs alineados entre módulos,
+   feedback de cómo cada grupo maneja sus tablas, corregir el Drive del grupo de
+   Jimmy (les figura mod04 "Horarios" y su tema es Repositorio → mod10).
+2. Pendiente de Felipe: aceptar la BD como base → si acepta, nada; si su app filtra
+   roles sin acentos → 3 UPDATEs (ver §3 final).
+3. Puertos faltantes (si se piden): mod05 de Oliva (incidencias+tópico+psicología,
+   9 tablas — OJO: los triggers de rol chk_rol_atencion_topico/psico validan contra
+   core.usuarios.rol que en Felipe NO existe como columna → hay que adaptar a JOIN
+   con core.usuario_roles), mod07 de Brayan (encuestas, 2 tablas — fácil).
+4. El esquema de felipe para subir: credenciales user_equipoXX aún no entregadas.
+   Cuando Felipe las dé: DBeaver → conexión → pegar schema → Alt+X → correr el E2E
+   del módulo con el mismo usuario.
+5. Regla de la sesión: cada sesión de cambios en la BD termina con:
+   regenerar db_intranet_iestp_dbeaver.sql + probar restauración + commit + push.
+
+■ 9. CÓMO SEGUID TRABAJANDO EN LA OTRA MÁQUINA (arranque rápido)
+
+1. clonar/actualizar: git clone https://github.com/iamisma326-cpu/gestion-estudiantes-intranet
+   (y el de Felipe si se va a seguir porteando: felipeostosb/intranet-institucional-modular)
+2. tener PostgreSQL 16+ local con user postgres (trust local).
+3. restaurar la BD de propuesta: createdb db_intranet_iestp && psql -d db_intranet_iestp
+   -f api/sql/backups/db_intranet_iestp_dbeaver.sql
+   (verificar: 84 tablas, SELECT valor FROM meta WHERE clave='schema_version' → 3.2.0)
+4. para el staging: restaurar core de Felipe (su repo) + aplicar los 4 staging/*.sql.
+5. Leer ESTUDIO_BD.md (api/sql/) — es la crónica técnica completa de las 8 secciones.
+6. Esta carpeta docs/: este archivo es el mapa. La guía del usuario está en
+   /home/isma/guia_dbeaver_modulos.txt en la máquina original (copiarla si hace falta).
+7. Skill a usar para cualquier trabajo de BD: postgresql-architect (skill de Hermes,
+   tiene el workflow, gates, anti-queries y gotchas).
+
+■ 10. PARA LEL (asistente que retome esto)
+
+- El usuario (Ismael) comunica en español; quiere diagnose-and-fix: comandos reales,
+  resultados reales, sin preguntar de más. Le incomoda que le pidan confirmación
+  paso a paso: ejecutar autónomo y reportar.
+- Estándar de trabajo ya establecido en este proyecto: fases reversibles + backup
+  antes + pruebas negativas (los errores 23503/23505/23514 son el lenguaje común),
+  conteos antes/después, migraciones versionadas con reversa en el header, commit
+  con QUÉ SE DETECTÓ / QUÉ SE HIZO / CÓMO SE VERIFICÓ.
+- La BD de la app PHP (IstArgentina) NO SE TOCA salvo pedido explícito.
+- Nunca pedir ni aceptar credenciales por chat; usar el vault si un login es necesario.
+- La sesión anterior de la BD PHP real (gestionest1 MySQL) tiene su propio contexto;
+  este archivo cubre SOLO el trabajo PostgreSQL de la intranet.
+
+================================================================================
+FIN DEL CONTEXTO — generado tras el commit afdc41b (23/09/2026).
+Cualquier duda puntual: buscar en ESTUDIO_BD.md o en git log del repo.
+================================================================================
