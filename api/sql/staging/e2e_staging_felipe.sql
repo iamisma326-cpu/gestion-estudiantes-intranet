@@ -10,7 +10,7 @@ INSERT INTO mod01.matriculas (
   codigo_matricula, estudiante_id, periodo_id, carrera_id, ciclo_id, turno_id,
   tipo_matricula_id, condicion, estado, etapa, voucher_ok, foto_ok)
 SELECT 'MAT-2026-001', e.id, pa.id, e.carrera_id,
-       c.id, t.id, tm.id, 'Ingresante', 'Conforme', 'Cerrada', true, true
+       c.id, t.id, tm.id, 'Ingresante', 'Matriculado', 'Cerrada', true, true
 FROM core.estudiantes e
 JOIN core.periodos_academicos pa ON pa.codigo='2026-I'
 JOIN mod01.ciclos c ON c.codigo='III'

@@ -5242,6 +5242,13 @@ CREATE INDEX idx_silabos_subido_cod ON academico.silabos USING btree (subido_cod
 
 
 --
+-- Name: idx_admin_persona; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_admin_persona ON core.administrativos USING btree (persona_id);
+
+
+--
 -- Name: idx_audit_fecha; Type: INDEX; Schema: core; Owner: -
 --
 
@@ -5284,6 +5291,13 @@ CREATE INDEX idx_carreras_admite ON core.carreras USING btree (admite_ingreso);
 
 
 --
+-- Name: idx_doc_carrera; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_doc_carrera ON core.docentes USING btree (carrera_principal_id);
+
+
+--
 -- Name: idx_docentes_persona; Type: INDEX; Schema: core; Owner: -
 --
 
@@ -5295,6 +5309,13 @@ CREATE INDEX idx_docentes_persona ON core.docentes USING btree (persona_id);
 --
 
 CREATE INDEX idx_docentes_usuario_cod ON core.docentes USING btree (usuario_cod);
+
+
+--
+-- Name: idx_est_periodo_ingreso; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_est_periodo_ingreso ON core.estudiantes USING btree (periodo_ingreso_id);
 
 
 --
@@ -5337,6 +5358,13 @@ CREATE INDEX idx_practicantes_supervisor_cod ON core.practicantes USING btree (s
 --
 
 CREATE INDEX idx_ud_carrera ON core.unidades_didacticas USING btree (carrera);
+
+
+--
+-- Name: idx_ud_carrera_fk; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX idx_ud_carrera_fk ON core.unidades_didacticas USING btree (carrera_id);
 
 
 --
@@ -5631,6 +5659,13 @@ CREATE INDEX idx_bienes_estado ON mod03.bienes USING btree (estado);
 --
 
 CREATE INDEX idx_bienes_tipo ON mod03.bienes USING btree (tipo);
+
+
+--
+-- Name: idx_esp_jefe_fk; Type: INDEX; Schema: mod03; Owner: -
+--
+
+CREATE INDEX idx_esp_jefe_fk ON mod03.especialidades USING btree (jefe_persona_id);
 
 
 --
@@ -5974,6 +6009,13 @@ CREATE INDEX idx_logs_acceso_fecha ON mod08.logs_acceso USING btree (fecha_acces
 --
 
 CREATE INDEX idx_logs_acceso_identificador ON mod08.logs_acceso USING btree (identificador);
+
+
+--
+-- Name: idx_logsa_usuario; Type: INDEX; Schema: mod08; Owner: -
+--
+
+CREATE INDEX idx_logsa_usuario ON mod08.logs_acceso USING btree (usuario_id);
 
 
 --
